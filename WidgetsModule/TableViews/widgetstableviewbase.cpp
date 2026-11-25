@@ -96,10 +96,13 @@ public:
 
 WidgetsTableViewBase::WidgetsTableViewBase(QWidget* parent)
     : Super(parent)
+    , m_defaultRowHeight(42, 0, 1000)
 {
     horizontalHeader()->setFocusProxy(this);
     verticalHeader()->setFocusProxy(this);
-    verticalHeader()->setDefaultSectionSize(42);
+    m_defaultRowHeight.ConnectAndCall(CDL, [this](qint32 height){
+        verticalHeader()->setDefaultSectionSize(height);
+    });
     setMouseTracking(true);
 
     m_selectionColor.OnChanged.ConnectCombined(CDL, [this]{

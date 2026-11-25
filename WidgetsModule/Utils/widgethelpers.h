@@ -389,6 +389,9 @@ public:
 
     LocalPropertyBool& WidgetChecked() const;
     TranslatedStringPtr WidgetText() const;
+    // Counter badge on the right side of the button (QLabel[a_counter=true], styled in QSS); hidden while the value is 0.
+    // Created on the first call; SetControl(ButtonRole::AddIconCounter) creates it. Bind from outside: WidgetCounter().ConnectFrom(...).
+    LocalPropertyInt& WidgetCounter() const;
     Dispatcher& OnClicked() const;
     const WidgetAbstractButtonWrapper& SetIcon(const Name& iconId) const;
     const WidgetAbstractButtonWrapper& SetMenu(class QMenu* menu) const;
@@ -572,8 +575,8 @@ public:
     TranslatedStringPtr WidgetText() const;
 
     CommonDispatcher<const Name&>& OnLinkActivated() const;
-    // Иконка IconsManager в QLabel; размер = contentsRect() метки (задаётся стилем),
-    // пересчёт по Show/StyleChange/Resize и при смене NormalColor палитры иконки
+    // IconsManager icon in a QLabel; size = the label's contentsRect() (set by the style),
+    // recalculated on Show/StyleChange/Resize and when the icon palette NormalColor changes
     const WidgetLabelWrapper& SetIcon(const Name& iconId) const;
 };
 
@@ -825,6 +828,9 @@ public:
     static WidgetsObserver& GetInstance();
 
     void EnableAutoCollapsibleGroupboxes();
+    // Rounded context menus: QMenu gets a translucent window background (otherwise border-radius from QSS is not visible).
+    // Menus that contain only QWidgetAction (popup panels) are marked with the a_popup=true property and are not changed.
+    void EnableStyledMenus();
 
     CommonDispatcher<QWidget*> OnAdded;
 

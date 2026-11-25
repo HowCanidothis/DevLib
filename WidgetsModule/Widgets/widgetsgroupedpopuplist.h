@@ -14,9 +14,9 @@ class QLineEdit;
 class QPushButton;
 class QScrollArea;
 
-// Сгруппированный список для попапа: поиск по Title, группы по Group (порядок первого появления),
-// на строке звезда / pin / ⋮, футер Create New. Состояние кнопок ведёт только модель.
-// Наружу - диспетчеры, Qt-сигналов нет. Модель держит по SharedPointer (внешний владелец).
+// Grouped list for a popup: search by Title, groups by Group (order of first appearance),
+// star / pin / ⋮ on the row, Create New footer. Button state is driven only by the model.
+// Outward - dispatchers, no Qt signals. The model is held by SharedPointer (external owner).
 class WidgetsGroupedPopupList : public QWidget
 {
     Q_OBJECT
@@ -26,19 +26,19 @@ public:
     WidgetsGroupedPopupList(const WidgetsPopupListItemModelPtr& model, QWidget* parent = nullptr);
     ~WidgetsGroupedPopupList() override = default;
 
-    // Футер Create New: скрыть, если создание здесь не предусмотрено (например, detached-область).
+    // Create New footer: hide if creation is not provided here (e.g. a detached area).
     void SetCreateNewVisible(bool visible);
 
-    CommonDispatcher<const Name&> OnItemSelected;     // клик по Title, только для Enabled строк
-    CommonDispatcher<const Name&> OnFavoriteToggled;  // клик по звезде (BtnFavorite)
-    CommonDispatcher<const Name&> OnPinToggled;       // клик по BtnPin
-    CommonDispatcher<const Name&> OnMoreRequested;    // клик по BtnMore
-    CommonDispatcher<> OnCreateNewRequested;          // клик по BtnCreateNew
+    CommonDispatcher<const Name&> OnItemSelected;     // click on Title, only for Enabled rows
+    CommonDispatcher<const Name&> OnFavoriteToggled;  // click on the star (BtnFavorite)
+    CommonDispatcher<const Name&> OnPinToggled;       // click on BtnPin
+    CommonDispatcher<const Name&> OnMoreRequested;    // click on BtnMore
+    CommonDispatcher<> OnCreateNewRequested;          // click on BtnCreateNew
 
 private:
     struct RowWidgets
     {
-        WidgetsPopupListItem Item;  // снимок строки, по нему рисуется виджет
+        WidgetsPopupListItem Item;  // row snapshot, the widget is drawn from it
         qint32 ModelRow = -1;
         qint32 GroupIndex = -1;
         QFrame* Widget = nullptr;
@@ -51,7 +51,7 @@ private:
     struct GroupWidgets
     {
         QString Title;
-        QLabel* Header = nullptr;   // nullptr для пустого Group: строки без заголовка
+        QLabel* Header = nullptr;   // nullptr for an empty Group: rows without a header
     };
 
     void onAboutToRemoveRows(qint32 first, qint32 last);
@@ -71,9 +71,9 @@ private:
     QScrollArea* m_scroll;
     QWidget* m_content;
     QPushButton* m_createNew;
-    QVector<RowWidgets> m_rows;     // в порядке отображения (по группам)
+    QVector<RowWidgets> m_rows;     // in display order (by groups)
     QVector<GroupWidgets> m_groups;
-    DispatcherConnectionsSafe m_connections; // последним: лямбды ссылаются на члены выше
+    DispatcherConnectionsSafe m_connections; // last: lambdas refer to the members above
 };
 
 #endif // WIDGETSGROUPEDPOPUPLIST_H

@@ -11,7 +11,7 @@
 
 namespace {
 
-// Динамическое свойство для QSS ([disabled="true"]) + перепримение стиля.
+// Dynamic property for QSS ([disabled="true"]) + style re-application.
 void setStyleProperty(QWidget* widget, const char* name, bool value)
 {
     const QVariant current = widget->property(name);
@@ -23,7 +23,7 @@ void setStyleProperty(QWidget* widget, const char* name, bool value)
     widget->style()->polish(widget);
 }
 
-// Иконки и размеры - из QSS темы по objectName.
+// Icons and sizes - from the theme QSS by objectName.
 QPushButton* createRowButton(const char* objectName, bool checkable)
 {
     auto* button = new QPushButton();
@@ -73,17 +73,17 @@ WidgetsGroupedPopupList::WidgetsGroupedPopupList(const WidgetsPopupListItemModel
         OnCreateNewRequested();
     });
 
-    // Вставка может поменять порядок групп (первое появление) - полная перестройка.
+    // An insertion may change the group order (first appearance) - full rebuild.
     m_model->OnRowsInserted.Connect(CONNECTION_DEBUG_LOCATION, [this](qint32, qint32){
         rebuild();
     }).MakeSafe(m_connections);
 
-    // Таблица не вызывает OnAboutToRemoveRows (удаление идёт через OnReset); подписка на случай, если появится.
+    // The table does not call OnAboutToRemoveRows (removal goes via OnReset); subscription in case it appears.
     m_model->OnAboutToRemoveRows.Connect(CONNECTION_DEBUG_LOCATION, [this](qint32 first, qint32 count){
         onAboutToRemoveRows(first, first + count - 1);
     }).MakeSafe(m_connections);
 
-    // Второй аргумент - count, не last (см. TModelsTableWrapper::Edit).
+    // The second argument is count, not last (see TModelsTableWrapper::Edit).
     m_model->OnRowsChanged.Connect(CONNECTION_DEBUG_LOCATION, [this](qint32 index, qint32 count, const QSet<qint32>&){
         onRowsChanged(index, count);
     }).MakeSafe(m_connections);
@@ -97,7 +97,7 @@ WidgetsGroupedPopupList::WidgetsGroupedPopupList(const WidgetsPopupListItemModel
 
 void WidgetsGroupedPopupList::onAboutToRemoveRows(qint32 first, qint32 last)
 {
-    // Строим по снимку без удаляемых строк.
+    // Build from a snapshot without the rows being removed.
     WidgetsPopupListItemContainer rest;
     const qint32 size = m_model->GetSize();
     for(qint32 row = 0; row < size; ++row) {
@@ -118,13 +118,13 @@ void WidgetsGroupedPopupList::onRowsChanged(qint32 index, qint32 count)
         const WidgetsPopupListItem& item = m_model->At(row);
         RowWidgets* rowWidgets = findRowByModelRow(row);
         if(rowWidgets == nullptr || rowWidgets->Item.Id != item.Id || rowWidgets->Item.Group != item.Group) {
-            // Сменился Id или Group: точечно не сверить, порядок групп мог измениться.
+            // Id or Group changed: cannot reconcile point-wise, the group order may have changed.
             rebuild();
             return;
         }
         applyItem(*rowWidgets, item);
     }
-    applyFilter(); // Title мог измениться
+    applyFilter(); // Title may have changed
 }
 
 void WidgetsGroupedPopupList::rebuild()
@@ -148,7 +148,7 @@ void WidgetsGroupedPopupList::rebuildFrom(const WidgetsPopupListItemContainer& i
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
 
-    // Группы в порядке первого появления, строки внутри группы - в порядке модели.
+    // Groups in order of first appearance, rows within a group - in model order.
     QVector<QString> groupOrder;
     QVector<QVector<qint32>> groupRows;
     for(qint32 row = 0; row < items.size(); ++row) {
@@ -195,7 +195,7 @@ void WidgetsGroupedPopupList::clearContent()
     if(old == nullptr) {
         return;
     }
-    // Перестройка может прийти из обработчика клика (подписчик правит модель): удаляем отложенно.
+    // A rebuild may come from a click handler (the subscriber edits the model): delete deferred.
     for(auto* button : old->findChildren<QPushButton*>()) {
         disconnect(button, nullptr, this, nullptr);
     }
@@ -217,8 +217,8 @@ WidgetsGroupedPopupList::RowWidgets WidgetsGroupedPopupList::createRow(const Wid
 
     row.Title = createRowButton("BtnTitle", false);
     row.Title->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    row.Favorite = createRowButton("BtnFavorite", true);  // иконка из QSS (:checked)
-    row.Pin = createRowButton("BtnPin", true);            // иконка из QSS (:checked)
+    row.Favorite = createRowButton("BtnFavorite", true);  // icon from QSS (:checked)
+    row.Pin = createRowButton("BtnPin", true);            // icon from QSS (:checked)
     row.More = createRowButton("BtnMore", false);
     row.More->setText(QString(QChar(0x22EE)));            // ⋮
 
@@ -232,12 +232,12 @@ WidgetsGroupedPopupList::RowWidgets WidgetsGroupedPopupList::createRow(const Wid
     connect(row.Title, &QPushButton::clicked, this, [this, id]{
         RowWidgets* current = findRowById(id);
         if(current == nullptr || !current->Item.Enabled) {
-            return; // Enabled=false: выбор строки запрещён
+            return; // Enabled=false: row selection is not allowed
         }
         OnItemSelected(id);
     });
 
-    // Checkable-кнопка переключается сама до clicked: возвращаем состояние модели, наружу - только событие.
+    // A checkable button toggles itself before clicked: restore the model state, only the event goes out.
     connect(row.Favorite, &QPushButton::clicked, this, [this, id]{
         if(RowWidgets* current = findRowById(id)) {
             current->Favorite->setChecked(current->Item.Favorite);
@@ -268,7 +268,7 @@ void WidgetsGroupedPopupList::applyItem(RowWidgets& row, const WidgetsPopupListI
     row.Favorite->setChecked(item.Favorite);
     row.Pin->setChecked(item.Pinned);
 
-    // Серый текст - через QSS по свойству; звезда / pin / ⋮ остаются активными.
+    // Gray text - via QSS by property; star / pin / ⋮ stay active.
     const bool disabled = !item.Enabled;
     setStyleProperty(row.Widget, "disabled", disabled);
     setStyleProperty(row.Title, "disabled", disabled);

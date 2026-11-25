@@ -12,7 +12,7 @@
 
 #include "../Layouts/horizontalscrollstrip.h"
 
-// Строка данных полосы. Контейнер хранит только такие строки, кнопки живут отдельно.
+// Strip data row. The container stores only such rows, the buttons live separately.
 struct WidgetsStripItem
 {
     Name Id;
@@ -28,22 +28,22 @@ struct WidgetsStripItem
 };
 DECLARE_MODEL_BY_TYPE(WidgetsStripItem)
 
-// Реактивно синхронизирует кнопки HorizontalScrollStrip со строками WidgetsStripItemModel по Id.
-// Снаружи чёрный ящик: модель и полоса на входе, диспетчер ButtonClicked(Id) на выходе.
-// Модель держит по SharedPointer (внешний владелец), полоса - родитель обёртки или живёт дольше.
+// Reactively syncs HorizontalScrollStrip buttons with WidgetsStripItemModel rows by Id.
+// A black box from the outside: model and strip as input, ButtonClicked(Id) dispatcher as output.
+// The model is held by SharedPointer (external owner), the strip is the wrapper's parent or outlives it.
 class WidgetsReactiveStripButtons : public QObject
 {
     using Super = QObject;
 
 public:
-    // Клик по кнопке строки: Id строки.
+    // Click on a row button: the row Id.
     CommonDispatcher<const Name&> ButtonClicked;
-    // Id нажатой (checked) кнопки; остальные отжаты. Клик сам состояние не меняет - его задаёт владелец через CheckedId.
+    // Id of the pressed (checked) button; the others are released. A click does not change the state itself - the owner sets it via CheckedId.
     LocalPropertyName CheckedId;
 
     using FButtonFactory = std::function<QPushButton* (const WidgetsStripItem&)>;
 
-    // factory == nullptr -> new QPushButton (checkable) с Text / ToolTip / Enabled из строки.
+    // factory == nullptr -> new QPushButton (checkable) with Text / ToolTip / Enabled from the row.
     WidgetsReactiveStripButtons(HorizontalScrollStrip* strip, const WidgetsStripItemModelPtr& model,
                          const FButtonFactory& factory = nullptr, QObject* parent = nullptr);
     ~WidgetsReactiveStripButtons() override = default;
@@ -67,7 +67,7 @@ private:
     FButtonFactory m_factory;
     WidgetsStripItemModelPtr m_model;
     QHash<Name, QPointer<QPushButton>> m_buttons;
-    DispatcherConnectionsSafe m_connections; // последним: лямбды ссылаются на члены выше
+    DispatcherConnectionsSafe m_connections; // last: lambdas refer to the members above
 };
 
 #endif // WIDGETSREACTIVESTRIPBUTTONS_H

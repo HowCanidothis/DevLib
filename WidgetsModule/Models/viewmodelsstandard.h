@@ -39,6 +39,11 @@ public:
     using Super::Super;
 
     ViewModelsStandardComponentsBuilder& AddColumn(qint32 i, const FTranslationHandler& title);
+#ifdef UNITS_MODULE_LIB
+    // Column of values the caller has already converted to the current unit of measurement:
+    // title with "%un" (replaced by the unit), UnitRole in the header (right alignment, unit-aware views).
+    ViewModelsStandardComponentsBuilder& AddMeasurementColumn(qint32 i, const FTranslationHandler& title, const class Measurement* measurement);
+#endif
     ViewModelsStandardComponentsBuilder& SetColumn(qint32 i, const FTranslationHandler& title);
     ViewModelsStandardComponentsBuilder& SetColumnsCount(qint32 i);
 };

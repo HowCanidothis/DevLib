@@ -329,6 +329,79 @@ void WidgetsObserver::EnableAutoCollapsibleGroupboxes()
     } };
 }
 
+namespace {
+
+class WidgetsStyledMenusFilter : public QObject
+{
+public:
+    using QObject::QObject;
+
+    static bool IsPopupContainer(const QMenu* menu)
+    {
+        bool hasWidgetAction = false;
+        for(auto* action : menu->actions()) {
+            if(action->isSeparator()) {
+                continue;
+            }
+            if(qobject_cast<QWidgetAction*>(action) == nullptr) {
+                return false;
+            }
+            hasWidgetAction = true;
+        }
+        return hasWidgetAction;
+    }
+
+    static void UpdatePopupProperty(QMenu* menu)
+    {
+        const bool popup = IsPopupContainer(menu);
+        if(menu->property("a_popup").toBool() == popup) {
+            return;
+        }
+        menu->setProperty("a_popup", popup);
+        if(menu->testAttribute(Qt::WA_WState_Polished)) {
+            menu->style()->unpolish(menu);
+            menu->style()->polish(menu);
+            menu->update();
+        }
+    }
+
+    bool eventFilter(QObject* o, QEvent* e) override
+    {
+        switch(e->type()) {
+        case QEvent::ActionAdded:
+        case QEvent::ActionRemoved:
+        case QEvent::Polish: {
+            auto* menu = qobject_cast<QMenu*>(o);
+            if(menu == nullptr) {
+                break;
+            }
+            if(e->type() != QEvent::Polish) {
+                UpdatePopupProperty(menu);
+                break;
+            }
+            // Window flags are changed only before the native window is created, otherwise Qt recreates and hides it.
+            if(!menu->testAttribute(Qt::WA_WState_Created) && !menu->property("a_popup").toBool()) {
+                menu->setWindowFlag(Qt::FramelessWindowHint, true);
+                menu->setWindowFlag(Qt::NoDropShadowWindowHint, true);
+                menu->setAttribute(Qt::WA_TranslucentBackground, true);
+            }
+            break;
+        }
+        default:
+            break;
+        }
+        return false;
+    }
+};
+
+}
+
+void WidgetsObserver::EnableStyledMenus()
+{
+    static WidgetsStyledMenusFilter filter;
+    qApp->installEventFilter(&filter);
+}
+
 WidgetsObserver::WidgetsObserver()
 {
     qApp->installEventFilter(this);
@@ -665,7 +738,36 @@ const WidgetAbstractButtonWrapper& WidgetAbstractButtonWrapper::SetControl(Butto
     } else {
         GetWidget()->setProperty("a_control", (qint32)i);
     }
+    if(i == ButtonRole::AddIconCounter) {
+        WidgetCounter();
+    }
     return *this;
+}
+
+LocalPropertyInt& WidgetAbstractButtonWrapper::WidgetCounter() const
+{
+    auto* widget = GetWidget();
+    return *Injected<LocalPropertyInt>("a_counter", [widget]() -> LocalPropertyInt* {
+        // The badge is laid out at the right edge of the button; its size and right margin come from QSS
+        // (QLabel[a_counter=true]), the button reserves room for it with its right padding (role AddIconCounter).
+        auto* badge = new QLabel(widget);
+        badge->setProperty("a_counter", true);
+        badge->setAlignment(Qt::AlignCenter);
+        badge->setAttribute(Qt::WA_TransparentForMouseEvents);
+        auto* layout = new QHBoxLayout(widget);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->addStretch(1);
+        layout->addWidget(badge, 0, Qt::AlignVCenter);
+
+        auto* property = new LocalPropertyInt(0);
+        property->SetSetterHandler(ThreadHandlerMain);
+        // The badge is a child of the widget that owns the property: no MakeSafe needed.
+        property->ConnectAndCall(CONNECTION_DEBUG_LOCATION, [badge](qint32 value) {
+            badge->setText(QString::number(value));
+            badge->setVisible(value != 0);
+        });
+        return property;
+    });
 }
 
 const WidgetAbstractButtonWrapper& WidgetAbstractButtonWrapper::SetMenu(QMenu* menu) const
@@ -2643,7 +2745,7 @@ const WidgetLabelWrapper& WidgetLabelWrapper::SetIcon(const Name& iconId) const
         guard->setPixmap(icon.pixmap(size));
     };
 
-    // Фильтр ставится один раз; EventFilterObject — дочерний объект метки и удаляется вместе с ней
+    // The filter is installed once; EventFilterObject is a child object of the label and is deleted together with it
     if(!label->property("a_icon_filter").toBool()) {
         label->setProperty("a_icon_filter", true);
         auto updater = DelayedCallObjectCreate();
@@ -2661,8 +2763,8 @@ const WidgetLabelWrapper& WidgetLabelWrapper::SetIcon(const Name& iconId) const
         });
     }
 
-    // SvgIconEngineData сбрасывает кэш через ThreadHandlerNoCheckMainLowPriority;
-    // обновление ставится в ту же очередь и выполняется после сброса
+    // SvgIconEngineData resets the cache via ThreadHandlerNoCheckMainLowPriority;
+    // the update is put into the same queue and runs after the reset
     auto connections = Injected<DispatcherConnectionsSafe>("a_icon_connections");
     connections->clear();
     const auto& icon = IconsManager::GetInstance().GetIcon(iconId);

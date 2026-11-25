@@ -38,7 +38,7 @@ WidgetsReactiveStripButtons::WidgetsReactiveStripButtons(HorizontalScrollStrip* 
     }).MakeSafe(m_connections);
 
     m_model->OnAboutToRemoveRows.Connect(CONNECTION_DEBUG_LOCATION, [this](qint32 first, qint32 count){
-        onAboutToRemoveRows(first, count); // строки ещё в контейнере, Id можно прочитать
+        onAboutToRemoveRows(first, count); // rows are still in the container, Id can be read
     }).MakeSafe(m_connections);
 
     m_model->OnRowsChanged.Connect(CONNECTION_DEBUG_LOCATION, [this](qint32 first, qint32 count, const QSet<qint32>&){
@@ -63,7 +63,7 @@ QPushButton* WidgetsReactiveStripButtons::getButton(const Name& id)
         return nullptr;
     }
     if(it.value().isNull()) {
-        m_buttons.erase(it); // кнопку удалили извне
+        m_buttons.erase(it); // the button was deleted externally
         return nullptr;
     }
     return it.value().data();
@@ -98,7 +98,7 @@ void WidgetsReactiveStripButtons::onRowsChanged(qint32 first, qint32 count)
         const WidgetsStripItem& item = itemAt(row);
         QPushButton* button = getButton(item.Id);
         if(button == nullptr) {
-            // Id сменился или кнопку удалили извне: точечно не сверить.
+            // Id changed or the button was deleted externally: cannot reconcile point-wise.
             rebuild();
             return;
         }
@@ -129,26 +129,26 @@ void WidgetsReactiveStripButtons::updateChecked()
 
 void WidgetsReactiveStripButtons::createButton(const WidgetsStripItem& item, qint32 index)
 {
-    removeButton(item.Id); // дубликат Id заменяет старую кнопку
+    removeButton(item.Id); // a duplicate Id replaces the old button
 
     QPushButton* button = m_factory(item);
     if(button == nullptr) {
-        return; // фабрика вернула nullptr: строка без кнопки
+        return; // the factory returned nullptr: a row without a button
     }
 
     applyItem(button, item);
     button->setChecked(item.Id == CheckedId.Native());
-    // Контекст - this: Qt снимет соединение при уничтожении обёртки.
+    // Context - this: Qt removes the connection when the wrapper is destroyed.
     WidgetPushButtonWrapper(button).SetOnClicked([this, id = item.Id]{
         ButtonClicked(id);
-        // checkable-кнопка переключилась кликом: возвращаем состояние по CheckedId (обработчик мог удалить кнопку).
+        // a checkable button was toggled by a click: restore the state by CheckedId (the handler may have deleted the button).
         QPushButton* clicked = getButton(id);
         if(clicked != nullptr) {
             clicked->setChecked(id == CheckedId.Native());
         }
     });
 
-    // Порядок кнопок совпадает с порядком строк модели; индекс не больше числа созданных кнопок.
+    // The button order matches the model row order; the index is not greater than the number of created buttons.
     const qint32 position = qMin(index, static_cast<qint32>(m_buttons.size()));
     m_strip->InsertWidget(position, button);
     m_buttons.insert(item.Id, button);

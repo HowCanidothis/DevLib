@@ -512,10 +512,8 @@ public:
                     return result;
                 }
                 case Qt::ForegroundRole: return SharedSettings::GetInstance().StyleSettings.DisabledTableCellTextColor.Native();
-                case Qt::DisplayRole: return tr("Add");
                 case Qt::BackgroundRole: return SharedSettings::GetInstance().StyleSettings.EnabledTableCellColor.Native();
                 case BackgroundAltRole: return SharedSettings::GetInstance().StyleSettings.EnabledTableCellAltColor.Native();
-                case Qt::DecorationRole: return Super::m_iconsContext.PlusIcon;
                 default: break;
                 }
             }

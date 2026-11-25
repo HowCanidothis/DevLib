@@ -3,7 +3,7 @@
 
 #include <PropertiesModule/Models/wrappers.h>
 
-// Строка данных WidgetsGroupedPopupList. Группы строятся по Group в порядке первого появления в модели.
+// WidgetsGroupedPopupList data row. Groups are built by Group in order of first appearance in the model.
 struct WidgetsPopupListItem
 {
     Name Id;

@@ -30,22 +30,25 @@ void WidgetsDialog::Initialize(const std::function<bool (qint32)>& onDone, const
     ui->widget->setVisible(m_buttons.size() > 0);
 
     auto sortedByRole = m_buttons;
-    /*Cancel/Discard/Save/Action*/
-    static auto priorityMap = Factory<qint32, qint32>().Insert((qint32)ButtonRole::Cancel, 0)
-                                                           .Insert((qint32)ButtonRole::Reset, 1)
-                                                           .Insert((qint32)ButtonRole::Save, 2);
-    std::sort(sortedByRole.begin(), sortedByRole.end(), [this](auto* f, auto* s) {
-        auto frole = (qint32)m_roles.value(f, ButtonRole::Save);
-        auto srole = (qint32)m_roles.value(s, ButtonRole::Save);
-        return priorityMap.value(frole, 3) < priorityMap.value(srole, 3);
+    // Order: Cancel / Discard / Save / Action (Action buttons are then moved to the left edge).
+    auto priority = [](QDialogButtonBox::ButtonRole role) {
+        switch(role) {
+        case QDialogButtonBox::NoRole:
+        case QDialogButtonBox::ResetRole:
+        case QDialogButtonBox::RejectRole: return 0;
+        case QDialogButtonBox::DestructiveRole: return 1;
+        case QDialogButtonBox::ActionRole: return 3;
+        default: return 2;
+        }
+    };
+    std::sort(sortedByRole.begin(), sortedByRole.end(), [this, priority](auto* f, auto* s) {
+        return priority(m_roles.value(f, QDialogButtonBox::AcceptRole)) < priority(m_roles.value(s, QDialogButtonBox::AcceptRole));
     });
     for(auto* button : sortedByRole) {
-        auto bRole = m_roles.value(button, ButtonRole::Save);
-        switch(bRole) {
-        case ButtonRole::IconWithText: ui->horizontalLayout->insertWidget(0, button);
-            break;
-        default: ui->horizontalLayout->addWidget(button);
-            break;
+        if(m_roles.value(button, QDialogButtonBox::AcceptRole) == QDialogButtonBox::ActionRole) {
+            ui->horizontalLayout->insertWidget(0, button);
+        } else {
+            ui->horizontalLayout->addWidget(button);
         }
     }
     if(handler != nullptr) {
@@ -73,9 +76,9 @@ QAbstractButton* WidgetsDialog::AddButton(const WidgetsDialogsManagerButtonStruc
 {
     auto* button = new QPushButton();
 
-    auto setRole = [this](QAbstractButton* button, ButtonRole role) {
+    m_roles.insert(button, b.Role);
+    auto setRole = [](QAbstractButton* button, ButtonRole role) {
          WidgetPushButtonWrapper((QPushButton*)button).SetControl(role, true);
-         m_roles.insert(button, role);
     };
 
     switch(b.Role) {

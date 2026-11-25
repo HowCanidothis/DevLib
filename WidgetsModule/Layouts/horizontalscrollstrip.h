@@ -9,9 +9,9 @@ class QScrollArea;
 class QPushButton;
 class QHBoxLayout;
 
-// Горизонтальная полоса виджетов, обрезаемая по ширине.
-// Скроллбары скрыты, прокрутка - стрелками по краям (опционально колесом).
-// Стилей нет: цвета, размеры и иконки задаёт пользователь (QSS по objectName кнопок).
+// Horizontal strip of widgets clipped by width.
+// Scrollbars are hidden, scrolling - by arrows at the edges (optionally by the wheel).
+// No styles: colors, sizes and icons are set by the user (QSS by the buttons' objectName).
 class HorizontalScrollStrip : public QFrame
 {
     Q_OBJECT
@@ -21,17 +21,17 @@ class HorizontalScrollStrip : public QFrame
 public:
     HorizontalScrollStrip(QWidget* parent = nullptr);
 
-    void Clear();                        // удаляет все элементы (deleteLater)
-    void AddWidget(QWidget* widget);     // виджет становится дочерним полосы
-    void InsertWidget(qint32 index, QWidget* widget); // вставка по индексу в раскладку
-    void RemoveWidget(QWidget* widget);  // снимает с полосы, владение у вызывающего
+    void Clear();                        // removes all items (deleteLater)
+    void AddWidget(QWidget* widget);     // the widget becomes a child of the strip
+    void InsertWidget(qint32 index, QWidget* widget); // insertion by index into the layout
+    void RemoveWidget(QWidget* widget);  // removes from the strip, ownership goes to the caller
 
-    // true (по умолчанию): стрелки видны только при переполнении.
-    // false: стрелки видны всегда, на краях неактивны.
+    // true (default): arrows are visible only on overflow.
+    // false: arrows are always visible, inactive at the edges.
     void SetAutoHideArrows(bool autoHide);
     bool IsAutoHideArrows() const { return m_autoHideArrows; }
 
-    // Горизонтальная прокрутка колесом мыши (через WidgetScrollAreaWrapper::AddScrollByWheel).
+    // Horizontal scrolling by the mouse wheel (via WidgetScrollAreaWrapper::AddScrollByWheel).
     void EnableWheelScrolling();
 
     QPushButton* GetLeftButton() const { return m_leftButton; }
@@ -40,7 +40,7 @@ public:
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
-    LocalPropertyInt Spacing;            // расстояние между элементами, по умолчанию 8
+    LocalPropertyInt Spacing;            // spacing between items, 8 by default
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -48,8 +48,8 @@ protected:
     void showEvent(QShowEvent* event) override;
 
 private:
-    void scrollByStep(qint32 direction); // -1 влево, +1 вправо
-    void updateArrowsVisibility();       // единственное место политики видимости стрелок
+    void scrollByStep(qint32 direction); // -1 left, +1 right
+    void updateArrowsVisibility();       // the only place of the arrow visibility policy
     void updateArrowsEnabled();
     bool isOverflow() const;
 

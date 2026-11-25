@@ -1,7 +1,7 @@
 @cbg.1:rgb(24,24,24);
 @cbg.2: rgb(33,33,33);
 @cbg.3: rgba(60, 60, 60, 1);
-@cbg.control: rgb(24,24,24);
+@cbg.control: #121212;
 @cbg.alt: rgb(39,39,39);
 @cbg.selected: rgba(62, 166, 255, 0.24);
 @cbg.cell: rgba(62, 166, 255, 0.08);
@@ -14,8 +14,8 @@
 @cbg.widget: rgba(255, 255, 255, 0.03);
 @cbg.hover1: rgba(62, 166, 255, 0.08);
 @cbg.hover: rgb(50,50,50);
-@cbg.disabled: rgba(255, 255, 255, 0.12);
-@cbr.normal: rgba(255, 255, 255, 0.24);
+@cbg.disabled: rgb(60, 60, 60);    /* Figma: white 12% over cbg.2, opaque (borders and fills) */
+@cbr.normal: rgb(86, 86, 86);    /* Figma: white 24% over cbg.2, opaque so rounded borders have no double pixels */
 @cbr.hover: rgb(255,255,255);
 @ctext.disabled: rgb(120,120,120);
 @ctext.label: rgb(200,200,200);
@@ -32,6 +32,58 @@
 @c.areaAlpha: 0.2;
 @cRadius.1: 8px;
 @cRadius.1n: 8;
+/* Figma palette: icons */
+@cIcon.success: #4CAF50;
+@cIcon.warning: #FB8C00;
+@cIcon.error: #FF5252;
+@cIcon.white: #FFFFFF;
+@cIcon.disabled: #FFFFFF;
+@cIcon.disabledOpacity: 0.5;
+/* Figma palette: borders */
+@cbr.inputActive: #3EA6FF;
+@cbr.inputError: #FF5252;
+@cbr.scroll: #787878;
+/* Figma palette: buttons */
+@cbtn.primary: #3EA6FF;
+@cbtn.secondary: #303030;
+@cbtn.basicHover: rgba(0, 0, 0, 0.16);
+/* Figma palette: backgrounds */
+@cbg.overlay: rgba(0, 0, 0, 0.5);
+@cbg.chip: #555555;
+@cbg.switcher: #121212;
+@cbg.switcherButton: rgba(255, 255, 255, 0.18);
+@c.white: #FFFFFF;
+/* Controls: sizes and inner paddings */
+@cControl.height: 30px;
+@cControl.padding: 8px;
+@cControl.paddingV: 8px;
+@cControl.spacing: 4px;
+@cControl.spacingN: 4;
+@cControl.iconSize: 20px;
+@cControl.iconPadding: 6px;
+@cControl.imageSize: 20px;
+/* Counter badge: counterPadding = counterSize + cControl.spacing + cControl.padding */
+@cControl.counterSize: 16px;
+@cControl.counterRadius: 8px;
+@cControl.counterPadding: 28px;
+/* Window */
+@cWindow.titleBarHeight: 48px;
+/* Containers: panels, groups, pages, menus */
+@cContainer.padding: 8px;
+@cContainer.spacing: 8px;
+/* Scroll bars */
+@cScroll.thickness: 6px;
+@cScroll.radius: 0px;
+@cScroll.minLength: 16px;
+/* Item views */
+@cTable.rowHeight: 42;
+@cItem.iconSize: 18px;
+@cTree.indentation: 16;
+/* Fonts */
+@cFont.text: 14px;
+@cFont.small: 12px;
+@cFont.title: 20px;
+@cFont.dialogTitle: 24px;
 @cPath:@temp;
 @cLogoPath:@temp/full_logo_white.svg;
 @cIcon.f1:rgb(200,200,200);
@@ -43,9 +95,7 @@
 @import url("style/style.qss");
 @import url("style/palette.qss");
 @import url("style/widgets.qss");
-@import url("style/notify.qss");
 @import url("style/visualization.qss");
-@import url("style/progressbar.qss");
 @import url("aispaces/style.qss");
 @import url("aispaces/palette.qss");
 @import url("style/dock.qss");

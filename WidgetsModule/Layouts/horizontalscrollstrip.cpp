@@ -19,20 +19,22 @@ HorizontalScrollStrip::HorizontalScrollStrip(QWidget* parent)
 {
     Spacing.EditSilent() = 8;
 
-    // Стрелки: только функция, без размеров и стилей.
+    // Arrows: function only; size from role Icon, images by object name (widgets.qss).
     m_leftButton->setObjectName(QStringLiteral("btnPrevious"));
     m_rightButton->setObjectName(QStringLiteral("btnNext"));
+    WidgetAbstractButtonWrapper(m_leftButton).SetControl(ButtonRole::Icon);
+    WidgetAbstractButtonWrapper(m_rightButton).SetControl(ButtonRole::Icon);
     m_leftButton->setAutoRepeat(true);
     m_rightButton->setAutoRepeat(true);
     m_leftButton->setFocusPolicy(Qt::NoFocus);
     m_rightButton->setFocusPolicy(Qt::NoFocus);
 
-    // Контент: размер строго по sizeHint раскладки.
+    // Content: size strictly by the layout sizeHint.
     m_layout->setContentsMargins(0, 0, 0, 0);
     m_layout->setSpacing(Spacing);
     m_layout->setSizeConstraint(QLayout::SetFixedSize);
 
-    // Область прокрутки: скроллбары скрыты.
+    // Scroll area: scrollbars are hidden.
     m_scrollArea->setFrameShape(QFrame::NoFrame);
     m_scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -53,14 +55,14 @@ HorizontalScrollStrip::HorizontalScrollStrip(QWidget* parent)
 
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
-    // Qt-сигналы.
+    // Qt signals.
     connect(m_leftButton, &QPushButton::clicked, this, [this]{ scrollByStep(-1); });
     connect(m_rightButton, &QPushButton::clicked, this, [this]{ scrollByStep(1); });
     QScrollBar* bar = m_scrollArea->horizontalScrollBar();
     connect(bar, &QScrollBar::rangeChanged, this, [this]{ updateArrowsEnabled(); });
     connect(bar, &QScrollBar::valueChanged, this, [this]{ updateArrowsEnabled(); });
 
-    // Свойство DevLib: как в FlowWidget (Subscribe без MakeSafe, источник и подписчик - один объект).
+    // DevLib property: as in FlowWidget (Subscribe without MakeSafe, source and subscriber are the same object).
     Spacing.Subscribe([this]{
         m_layout->setSpacing(Spacing);
     });
@@ -153,7 +155,7 @@ void HorizontalScrollStrip::showEvent(QShowEvent* event)
 
 void HorizontalScrollStrip::scrollByStep(qint32 direction)
 {
-    // Шаг - половина видимой ширины; QScrollBar сам ограничит диапазон.
+    // Step - half of the visible width; QScrollBar limits the range itself.
     QScrollBar* bar = m_scrollArea->horizontalScrollBar();
     const qint32 step = qMax(1, m_scrollArea->viewport()->width() / 2);
     bar->setValue(bar->value() + direction * step);
@@ -161,8 +163,8 @@ void HorizontalScrollStrip::scrollByStep(qint32 direction)
 
 bool HorizontalScrollStrip::isOverflow() const
 {
-    // Сравниваем с шириной самой полосы, а не с диапазоном скроллбара: показ стрелок
-    // сужает viewport, и без этого решение мигало бы на границе.
+    // Compare with the width of the strip itself, not with the scrollbar range: showing the arrows
+    // narrows the viewport, and without this the decision would flicker at the boundary.
     return m_content->sizeHint().width() > contentsRect().width();
 }
 

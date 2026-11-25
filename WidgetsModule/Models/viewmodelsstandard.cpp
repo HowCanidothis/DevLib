@@ -32,6 +32,16 @@ ViewModelsStandardComponentsBuilder& ViewModelsStandardComponentsBuilder::AddCol
     return *this;
 }
 
+#ifdef UNITS_MODULE_LIB
+ViewModelsStandardComponentsBuilder& ViewModelsStandardComponentsBuilder::AddMeasurementColumn(qint32 i, const FTranslationHandler& title, const Measurement* measurement)
+{
+    Q_ASSERT(measurement != nullptr);
+    AddColumn(i, [title, measurement]{ return MeasurementManager::MakeMeasurementString(title(), measurement); });
+    Super::SetColumnMeasurement(i, measurement);
+    return *this;
+}
+#endif
+
 ViewModelsStandardComponentsBuilder& ViewModelsStandardComponentsBuilder::SetColumn(qint32 i, const FTranslationHandler& title)
 {
     m_viewModel->ColumnComponents.ChangeComponent(Qt::DisplayRole, i).SetHeader([title]{

@@ -104,18 +104,18 @@ struct WidgetsDialogsManagerButtonStruct
     {}
 };
 
+// Button look in QSS: the a_control property (number = value). A button without a role is the default button.
 enum class ButtonRole
 {
-    Action,
-    Icon = 1,
-    Save = 2,
-    Reset = 3,
-    Cancel = 4,
-    AddIcon = 5,
-    Add = 6,
-    Tab = 7,
-    FloatingButton = 9,
-    IconWithText = 13
+    Icon = 1,          // square icon button
+    Save = 2,          // primary (accent fill)
+    Reset = 3,         // destructive (error fill)
+    Cancel = 4,        // drawn as the default button
+    AddIcon = 5,       // icon + text, checked - accent text
+    AddIconAccented = 6, // icon + text in the accent color
+    Tab = 7,           // tab button, checked - accent underline
+    AddIconCounter = 8, // icon + text + counter badge on the right (WidgetAbstractButtonWrapper::WidgetCounter)
+    IconWithText = 13  // icon + text, left aligned, checked - accent text
 };
 
 struct WidgetsDialogsManagerDefaultButtons

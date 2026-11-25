@@ -1,285 +1,14 @@
-QPushButton#AddButton {
-    qproperty-icon: url("@cPath/plus.svg");
-}
+/* Rules by #objectName: images of concrete widgets (on top of style.qss).
+   All #objectName selectors of the base layer live here; style.qss uses only classes and properties. */
 
-QPushButton#AddButton:hover {
-    background: @cbg.hover;
-}
-
-QPushButton#DeleteButton {
-    qproperty-icon: url("@cPath/delete.svg");
-}
-
-QPushButton#DeleteButton:hover {
-    background: @cbg.3;
-}
-
-QPushButton#BtnMinimize {
-    qproperty-text: "";
-    image: url("@cPath/minimize.svg");
-    background: transparent;
-    border-radius: none;
-    border: none;
-    padding: 12 5 12 5;
-    max-width: 30px;
-}
-
-QPushButton#BtnMinimize:hover {
-    border: none;
-    border-radius: none;
-    background: @cbg.hover;
-}
-
-QPushButton#BtnMaximize[windowMaximized=true] {
-    padding: 12 5 12 5;
-    image: url("@cPath/detach-button.svg");
-}
-
-QPushButton#BtnMaximize[windowMaximized=false] {
-    image: url("@cPath/square.svg");
-}
-
-QPushButton#BtnMaximize {
-    qproperty-text: "";
-    image: url("@cPath/square.svg");
-    border-radius: none;
-    background: transparent;
-    padding: 12 5 12 5;
-    border: none;
-    max-width: 30px;
-}
-
-QPushButton#BtnMaximize:hover {
-    border: none;
-    border-radius: none;
-    background: @cbg.hover;
-}
-
-QPushButton#BtnClose {
-    qproperty-text: "";
-    image: url("@cPath/close.svg");
-    border-radius: none;
-    background: none;
-    padding: 12 5 12 5;
-    border: none;
-    max-width: 30px;
-}
-
-QPushButton#BtnClose:hover {
-    background: @c.error;
-}
-
-QPushButton#BtnCloseMinor {
-    qproperty-text: "";
-    image: url("@cPath/close.svg");
-    max-width: 12px;
-    border: none;
-    background: transparent;
-}
-
-QPushButton#BtnCloseMinor:hover {
-    background: @cbg.hover;
-}
-
-QPushButton#btnDrawer
-{
-    qproperty-text: "";
-    min-width: 12px;
-    min-height: 60px;
-    max-width: 12px;
-    max-height: 60px;
-    border: 1px solid @cbg.3;
-    padding: 0px;
-    border-top-right-radius: 0px;
-    border-bottom-right-radius: 0px;
-    margin-left: 23px;
-    margin-right: 0px;
-    background: @ctext.1;
-}
-
-QPushButton#btnDrawerM
-{
-    qproperty-text: "";
-    min-width: 12px;
-    min-height: 60px;
-    max-width: 12px;
-    max-height: 60px;
-    border: 1px solid @cbg.3;
-    padding: 0px;
-    border-top-left-radius: 0px;
-    border-bottom-left-radius: 0px;
-    margin-right: 18px;
-    margin-left: 0px;
-    background: @ctext.1;
-}
-
-QPushButton#btnDrawer[isOpen=false]
-{
-    image: url("@cPath/chevron-left-alt.svg");
-}
-
-QPushButton#btnDrawer[isOpen=true]
-{
-    image: url("@cPath/chevron-right-alt.svg");
-}
-
-QPushButton#btnDrawerM[isOpen=true]
-{
-    image: url("@cPath/chevron-left-alt.svg");
-}
-
-QPushButton#btnDrawerM[isOpen=false]
-{
-    image: url("@cPath/chevron-right-alt.svg");
-}
-
-QPushButton#btnDrawerVertical
-{
-    qproperty-text: "";
-    min-width: 60px;
-    min-height: 12px;
-    max-width: 60px;
-    max-height: 12px;
-    padding: 0px;
-    border-bottom-left-radius: 0px;
-    border-bottom-right-radius: 0px;
-    border: 1px solid @cbg.3;
-    margin-top: 23px;
-    margin-bottom: 0px;
-    background: @ctext.1;
-}
-
-QPushButton#btnDrawerVerticalM
-{
-    qproperty-text: "";
-    min-width: 60px;
-    min-height: 12px;
-    max-width: 60px;
-    max-height: 12px;
-    padding: 0px;
-    border-bottom-left-radius: 0px;
-    border-bottom-right-radius: 0px;
-    border: 1px solid @cbg.3;
-    margin-top: 18px;
-    margin-bottom: 0px;
-    background: @ctext.1;
-}
-
-QPushButton#btnDrawerVertical[isOpen=false]
-{
-    image: url("@cPath/chevron-up-alt.svg");
-}
-
-QPushButton#btnDrawerVertical[isOpen=true]
-{
-    image: url("@cPath/chevron-down-alt.svg");
-}
-
-QPushButton#btnDrawerVerticalM[isOpen=true]
-{
-    image: url("@cPath/chevron-up-alt.svg");
-}
-
-QPushButton#btnDrawerVerticalM[isOpen=false]
-{
-    image: url("@cPath/chevron-down-alt.svg");
-}
-
-QFrame#WidgetsTVRAWidget {
-    background: @cbg.2;
-    border: 1px solid @ctext.1;
-    border-radius: 5px;
-    margin: 0px;
-    padding: 0px;
-    min-height: 30px;
-}
-
-QFrame#TreeViewActionAttachment {
-    background: #323232;
-    border: none;
-    margin: 0px;
-    padding: 0px;
-    min-height: 28px;
-}
-
-QWidget#ThemesSpacer {
-    background: transparent;
-}
-
-TopNotifierFrame {
-    background: @cbg.error;
-    border-radius: @cRadius.1;
-}
-
-TopNotifierFrame QLabel{
-    color: @c.error;
-}
-
-QPushButton#BtnGridSettings {
-    qproperty-text: "";
-    image: url("@cPath/grid_edit.svg");
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    padding: 4px;
-}
-
-QPushButton#BtnShowGrid {
-    qproperty-text: "";
-    image: url("@cPath/grid.svg");
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    padding: 4px;
-}
-
-WidgetsMonthPicker {
-    background: @cbg.2;
-}
-
-QPushButton#BtnShowPassword {
-    image: url("@cPath/eye-off.svg");
-    padding: 0px;
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-}
-
-QPushButton#BtnShowPassword:hover {
-    background: none;
-}
-
-QPushButton#BtnShowPassword:checked {
-    image: url("@cPath/eye.svg");
-    background: none;
-}
-
-QLabel#CurrentErrorState {
-    color: @c.error;
-}
-
-WidgetsHeaderLayout[hasLockButton=true]{
-    margin-left: 0px;
-}
-
-QPushButton#BtnLocked {
-    min-width: 16px;
-    min-height: 16px;
-    max-width: 16px;
-    max-height: 16px;
-    padding: 0px;
-}
-
-QPushButton#BtnLocked:hover {
-    background: none;
-}
-
+/* ---------------- View header ---------------- */
+/* Lock button in a view header (QPushButton#BtnLocked, checkable, role Icon). Locked = checked: no fill, only the image. */
 QPushButton#BtnLocked:checked {
     image: url("@cPath/lock.svg");
-    background: none;
+}
+
+QPushButton#BtnLocked:checked:!hover {
+    background: transparent;
 }
 
 QPushButton#BtnLocked:!checked {
@@ -290,127 +19,116 @@ QPushButton#BtnLocked:checked:disabled {
     image: url("@cPath/lock_disabled.svg");
 }
 
-QPushButton#btnNext {
-    qproperty-text: "";
-    image: url("@cPath/chevron-right.svg");
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    padding: 4px;
+/* The lock button stands first in the header, so no left margin. */
+WidgetsHeaderLayout[hasLockButton=true] {
+    margin-left: 0px;
 }
 
-QPushButton#btnAdd {
-    qproperty-text: "";
-    image: url("@cPath/plus.svg");
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    padding: 4px;
+/* ---------------- Image buttons ---------------- */
+/* Square image buttons: role Icon (a_control = 1) sets the size, the rules below set only the image. */
+QPushButton#BtnGridSettings {
+    image: url("@cPath/grid_edit.svg");
 }
 
-QPushButton#btnPrevious {
-    qproperty-text: "";
-    image: url("@cPath/chevron-left.svg");
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    padding: 4px;
+QPushButton#BtnShowGrid {
+    image: url("@cPath/grid.svg");
 }
 
 QPushButton#btnFirst {
-    qproperty-text: "";
     image: url("@cPath/double-left.svg");
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    padding: 4px;
+}
+
+QPushButton#btnPrevious {
+    image: url("@cPath/chevron-left.svg");
+}
+
+QPushButton#btnNext {
+    image: url("@cPath/chevron-right.svg");
 }
 
 QPushButton#btnLast {
-    qproperty-text: "";
     image: url("@cPath/double-right.svg");
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    padding: 4px;
+}
+
+QPushButton#btnAdd {
+    image: url("@cPath/plus.svg");
 }
 
 QPushButton#btnBold {
-    qproperty-text: "";
     image: url("@cPath/format-bold.svg");
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    padding: 4px;
-}
-
-QPushButton#btnRedo {
-    qproperty-text: "";
-    image: url("@cPath/redo.svg");
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    padding: 4px;
-}
-
-QPushButton#btnUndo {
-    qproperty-text: "";
-    image: url("@cPath/undo.svg");
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    padding: 4px;
 }
 
 QPushButton#btnItalic {
-    qproperty-text: "";
     image: url("@cPath/format-italic.svg");
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    padding: 4px;
 }
 
-QPushButton#BtnBack {
-    qproperty-icon: url("@cPath/chevron-left.svg");
-    qproperty-iconSize: 20px 20px;
-    padding-left: 4px;
+QPushButton#btnUndo {
+    image: url("@cPath/undo.svg");
 }
 
-QPushButton#ColumnsSelector {
-    background: @cbg.hover;
+QPushButton#btnRedo {
+    image: url("@cPath/redo.svg");
+}
+/* ---------------- Collapsable groups ---------------- */
+/* Collapse chevron of a collapsable group (QLabel#groupIcon, property a_opened): down - collapsed, up (accent) - opened.
+   Size cControl.imageSize. Shared by WidgetsTabBarLayout and WidgetsGroupBoxLayout. */
+QLabel#groupIcon {
+    min-width: @cControl.imageSize;
+    max-width: @cControl.imageSize;
+    min-height: @cControl.imageSize;
+    max-height: @cControl.imageSize;
 }
 
-PropertiesToolView {
-    padding-right: 0px;
-    padding-left: 0px;
+QLabel#groupIcon[a_opened=false] {
+    image: url("@cPath/chevron-down.svg");
 }
 
-QFrame#CloseSectionLine {
-    border-bottom: 1px solid @cbg.3;
+QLabel#groupIcon[a_opened=true] {
+    image: url("@cPath/chevron-up-active.svg");
+}
+
+WidgetsTabBarLayout QLabel#groupIcon {
+    margin: @cContainer.spacing;
+}
+
+/* ---------------- Window title bar ---------------- */
+/* Window buttons are square image buttons: outer size = cControl.iconSize + 2 * padding (cControl.iconPadding, cControl.padding). */
+QPushButton#BtnMinimize,
+QPushButton#BtnMaximize,
+QPushButton#BtnClose {
+    qproperty-text: "";
+    min-width: @cControl.iconSize;
+    max-width: @cControl.iconSize;
+    min-height: @cControl.iconSize;
+    max-height: @cControl.iconSize;
+    padding: @cControl.iconPadding @cControl.padding;
+    border: none;
+    border-radius: 0px;
     background: transparent;
 }
 
-QWidget[a_ptvRight=true] {
-    margin-right: 8px;
+QPushButton#BtnMinimize:hover,
+QPushButton#BtnMaximize:hover {
+    background: @cbg.hover;
 }
 
-QWidget[a_ptvLeft=true] {
-    margin-left: 8px;
+QPushButton#BtnClose:hover {
+    background: @c.error;
 }
 
-QLabel[GroupTitle=true] {
-    font-size: 14px;
-    color: @ctext.label;
-    margin-bottom: 5px;
-    margin-left: 4px;
+QPushButton#BtnMinimize {
+    image: url("@cPath/minimize.svg");
+}
+
+QPushButton#BtnMaximize,
+QPushButton#BtnMaximize[windowMaximized=false] {
+    image: url("@cPath/square.svg");
+}
+
+QPushButton#BtnMaximize[windowMaximized=true] {
+    image: url("@cPath/detach-button.svg");
+}
+
+QPushButton#BtnClose {
+    image: url("@cPath/close.svg");
 }

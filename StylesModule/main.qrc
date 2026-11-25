@@ -1,8 +1,6 @@
 <RCC>
     <qresource prefix="/">
-        <file>style/ads.qss</file>
         <file>style/dock.qss</file>
-        <file>style/main.qss</file>
         <file>style/notify.qss</file>
         <file>style/palette.qss</file>
         <file>style/style.qss</file>
@@ -11,6 +9,7 @@
         <file>style/res/arrow-down.svg</file>
         <file>style/res/arrow-right.svg</file>
         <file>style/res/arrow-up.svg</file>
+        <file>style/res/arrow-up-active.svg</file>
         <file>style/res/burger.svg</file>
         <file>style/res/checkbox-blank-outline.svg</file>
         <file>style/res/chevron-down.svg</file>

@@ -728,6 +728,17 @@ public:
 
 
 #ifdef UNITS_MODULE_LIB
+    // Marks a column the caller fills with values already in the current unit (AddString, AddColumn) as a measurement
+    // column: UnitRole in the header (right alignment, unit-aware views). The title keeps the unit the caller put in it.
+    TViewModelsColumnComponentsBuilder& SetColumnMeasurement(qint32 column, const Measurement* measurement)
+    {
+        Q_ASSERT(measurement != nullptr);
+        m_viewModel->ColumnComponents.AddComponent(UnitRole, column, ViewModelsTableColumnComponents::ColumnComponentData().SetHeader([measurement]{
+            return QVariant::fromValue(measurement);
+        }));
+        return *this;
+    }
+
     TViewModelsColumnComponentsBuilder& SetCurrentMeasurement(const Measurement* measurement)
     {
         if(m_currentMeasurement != measurement){

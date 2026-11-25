@@ -16,7 +16,7 @@ ToolTipArrowWidget {
 }
 
 ToolTipWidget QWidget{
-    font-size: 12px;
+    font-size: @cFont.small;
 }
 
 VisualizationLegendWidget {
