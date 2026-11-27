@@ -28,6 +28,8 @@ VisualizationLegendWidget {
 VisualizationLegendWidget QLabel {
     font-size: 10px;
     margin-left: 1px;
+    /* room for the selection button (WidgetsHoverButton, shown on hover in the top-right corner of the item) */
+    margin-right: @cHoverControl.size;
 }
 
 VisualizationLegendWidget QLabel[a_selected=true] {

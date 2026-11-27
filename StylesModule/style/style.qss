@@ -163,6 +163,17 @@ QPushButton::menu-indicator:open, QToolButton::menu-indicator:open {
     image: url("@cPath/arrow-up-active.svg");
 }
 
+/* WidgetsCaptionButton: default button with an icon, a caption and a text (two lines). Its inner layout is not styled
+   by QSS: paddings by the int tokens cControl.paddingN (left / right) and cControl.spacingN (icon - text). */
+WidgetsCaptionButton {
+    qproperty-contentsPadding: @cControl.paddingN;
+    qproperty-contentsSpacing: @cControl.spacingN;
+}
+
+WidgetsCaptionButton QLabel[a_label=true] {
+    color: @ctext.label;
+}
+
 /* ---------------- Check boxes ---------------- */
 /* QCheckBox and check boxes in item views: indicator cControl.imageSize (20px), gap to the text cControl.spacing. */
 
@@ -233,8 +244,10 @@ QPushButton[a_play]:!checked {
     border-image: url("@cPath/play.svg");
 }
 
-/* Square buttons have no end icon: hide the menu indicator (burgers and other icon-only menu buttons). */
-QPushButton[a_control="1"]::menu-indicator, QToolButton[a_control="1"]::menu-indicator {
+/* No end icon: square buttons (burgers and other icon-only menu buttons) and role MenuNoArrow (a menu button
+   without the arrow). The hidden indicator takes no width. */
+QPushButton[a_control="1"]::menu-indicator, QToolButton[a_control="1"]::menu-indicator,
+QPushButton[a_control="9"]::menu-indicator, QToolButton[a_control="9"]::menu-indicator {
     image: none;
     width: 0px;
 }
@@ -602,4 +615,25 @@ QHeaderView::down-arrow {
 
 QHeaderView::up-arrow {
     image: url("@cPath/arrow-up-sort.svg");
+}
+
+/* Hover button (WidgetsHoverButton): the dock tab close button, the legend item button. Painted by the widget
+   (plate circle, shadow, tinted icon), the style sheet sets only the sizes and colors (tokens cHoverControl.*).
+   The icon - by the user (code or qproperty-icon by objectName). */
+WidgetsHoverButton {
+    min-width: @cHoverControl.size;
+    max-width: @cHoverControl.size;
+    min-height: @cHoverControl.size;
+    max-height: @cHoverControl.size;
+    padding: 0px;
+    margin: 0px;
+    border: none;
+    background: transparent;
+    qproperty-iconSize: @cHoverControl.icon @cHoverControl.icon;
+    qproperty-plateSize: @cHoverControl.plateN;
+    qproperty-plateColor: @cbg.2;
+    qproperty-plateHoverColor: @cbg.hover;
+    qproperty-glyphColor: @ctext.label;
+    qproperty-glyphHoverColor: @ctext.active;
+    qproperty-shadowColor: @cHoverControl.shadow;
 }

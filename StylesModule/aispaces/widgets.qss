@@ -1,0 +1,40 @@
+/* Overrides of particular widgets by #objectName (after aispaces/style.qss, which holds the rules by type and role).
+   Comments in English only, without the at sign. */
+
+/* ---------------- Header (MenuBar) ---------------- */
+/* The window icon of the title bar is hidden (the logo is a separate label). */
+MenuBar MenuBarMovePane QLabel#Icon {
+    min-width: 0px;
+    max-width: 0px;
+    padding: 0px;
+    image: none;
+}
+
+MenuBar QPushButton#BtnClose {
+    margin-right: @cContainer.spacing;
+}
+
+/* ---------------- Tree bar ---------------- */
+/* Collapsed tree panel (TreeBarPanelController): the rail width is set here.
+   Rows of the rail are tree rows, the icons stay where the tree icons are. The highlight of a rail row is a square of the
+   tree row highlight height (rowHeight - highlightSpacing = 32, an icon button: icon 20 + 2 * iconPadding 6):
+   rowInset 8 + 32 + view padding-right 8 = 48. */
+QFrame#TreeBarRail {
+    background: @cbg.1;
+    border: none;
+    min-width: 48px;
+    max-width: 48px;
+}
+
+/* ---------------- Tree style lists ---------------- */
+/* Templates popup (WPSCTemplateControls::AttachPopup): rows start at the list edge, as the Search field above. */
+WidgetsStyledTreeView#TemplatePopupView {
+    qproperty-rowInset: 0;
+}
+
+/* ---------------- Window open path (WPSCOpenChainBar) ---------------- */
+WPSCOpenChainBar QLabel#OpenChainSeparator {
+    padding: 0px @cControl.spacing;
+    font-size: @cFont.title;
+    color: @ctext.disabled;
+}

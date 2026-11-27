@@ -32,6 +32,7 @@
         <file>style/res/tabs-menu-button.svg</file>
         <file>aispaces/palette.qss</file>
         <file>aispaces/style.qss</file>
+        <file>aispaces/widgets.qss</file>
         <file>aispaces/res/logo.svg</file>
         <file>aispaces_dark.qss</file>
         <file>aispaces/res/discard.svg</file>
@@ -110,6 +111,7 @@
         <file>style/res/minus-box.svg</file>
         <file>style/res/filter-variant.svg</file>
         <file>style/res/pin2.svg</file>
+        <file>style/res/pin-outline.svg</file>
         <file>style/res/pin-off-outline.svg</file>
         <file>style/res/arrow-expand-horizontal.svg</file>
         <file>style/res/arrow-expand-vertical.svg</file>

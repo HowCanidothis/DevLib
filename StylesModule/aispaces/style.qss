@@ -8,18 +8,92 @@ MenuBar MenuBarMovePane {
     padding-top: 1px;
 }
 
-MenuBar MenuBarMovePane QLabel#Icon {
-    min-width: 0px;
-    max-width: 0px;
-    padding: 0px;
-    image: none;
-}
-
-MenuBar QPushButton#BtnClose {
-    margin-right: @cContainer.spacing;
-}
-
 /* ---------------- Tree bar ---------------- */
 TreeBar {
     background: @cbg.1;
+}
+
+/* ---------------- Tree style lists ---------------- */
+/* WidgetsStyledTreeView: DD Space tree, + Add Widget, rail, templates popup. The row highlight, section headers and
+   the checked state of row buttons are drawn by WidgetsStyledTreeDelegate. Numbers are in px.
+   Row buttons pop up on hover (WidgetsAbstractViewRowAttachment) and are icon buttons (role Icon). */
+/* Rows are laid out as buttons: height 32 (an icon button), the start icon, end icon and row buttons inset by
+   cControl.iconPadding from the highlight edges. */
+WidgetsStyledTreeView {
+    qproperty-rowHeight: 40; /* highlight 32 (an icon button: icon 20 + 2 * iconPadding 6) + highlightSpacing */
+    qproperty-highlightOpenColor: @cbg.selected;
+    qproperty-highlightHoverColor: @cbg.hover;
+    qproperty-highlightRadius: @cRadius.1n;
+    qproperty-highlightSpacing: @cControl.paddingN; /* gap between backgrounds of adjacent rows, half above and half below */
+    qproperty-childHighlightInset: @cTree.indentation; /* left edge of a child row background */
+    qproperty-sectionTextColor: @ctext.label;
+    qproperty-rowButtonsMargin: 0; /* row buttons (role Icon) at the highlight edge: their own iconPadding insets the icon */
+    qproperty-iconSize: @cControl.iconSize @cControl.iconSize;
+    qproperty-rowInset: @cControl.paddingN; /* rows start here; left of it - marks (bookmark line) at the panel edge */
+    padding-left: 0px;
+    padding-right: @cContainer.padding;
+}
+
+WidgetsStyledTreeView::item {
+    padding-left: @cControl.iconPadding; /* the icon inside the highlight as in an icon button */
+    background: none;
+}
+
+/* Open row (active item, expanded folder): text color; the background is qproperty-highlightOpenColor. */
+WidgetsStyledTreeView::item:open {
+    color: @ctext.1;
+}
+
+/* No selection outline. */
+WidgetsStyledTreeView::item:selected {
+    border: 1px solid transparent;
+    background: none;
+}
+
+/* Folder arrows are drawn by the delegate. */
+WidgetsStyledTreeView::branch {
+    image: none;
+    border-image: none;
+}
+
+/* DD Space parts (WPSCSpaceTreeDelegate). */
+WPSCSpaceStyleTreeView {
+    /* Bookmark row under the cursor: background inset, drag handle position and size, icon and text shift */
+    qproperty-bookmarkHoverInset: @cControl.paddingN; /* as rowInset: the bookmark highlight matches other rows */
+    qproperty-bookmarkGripLeft: 7;
+    qproperty-bookmarkGripTop: 0;
+    qproperty-bookmarkGripSize: 16;
+    qproperty-bookmarkContentShift: 5;
+    /* Bookmark mark on the left */
+    qproperty-pinnedLineWidth: 3;
+    qproperty-pinnedLineColor: @ctext.1;
+    /* Line under Dashboard and under the last bookmark */
+    qproperty-separatorColor: @cbg.3;
+    qproperty-separatorSpacing: @cControl.paddingN; /* gap between the line and the row highlights above and below it */
+    /* Folder arrow at the right edge: an end icon inset as in a button (iconPadding) */
+    qproperty-arrowSize: @cControl.iconSizeN;
+    qproperty-arrowMarginRight: @cControl.iconPaddingN;
+}
+
+/* ---------------- Window open path (WPSCOpenChainBar) ---------------- */
+/* Path above the Dashboard work area: elements separated by a slash, the last one is the current window. */
+WPSCOpenChainBar {
+    background: transparent;
+    padding: @cControl.paddingV @cContainer.padding;
+}
+
+WPSCPathButton {
+    border: none;
+    background: transparent;
+    padding: 0px @cControl.spacing;
+    font-size: @cFont.title;
+    color: @ctext.active;
+}
+
+WPSCPathButton:hover {
+    color: @ctext.1;
+}
+
+WPSCPathButton[Current="true"]:hover {
+    color: @ctext.active;
 }

@@ -69,6 +69,35 @@ QPushButton#btnUndo {
 QPushButton#btnRedo {
     image: url("@cPath/redo.svg");
 }
+/* ---------------- Tree intro actions ---------------- */
+/* TreeIntroActionsBar and the window header (WidgetsCaptionButton): the icon of each button. */
+QPushButton#BtnSelectWellbore {
+    qproperty-icon: url("@cPath/plus-normal.svg");
+}
+
+QPushButton#BtnSelectJob {
+    qproperty-icon: url("@cPath/plus-normal.svg");
+}
+
+QPushButton#BtnSelectCase {
+    qproperty-icon: url("@cPath/plus-normal.svg");
+}
+
+QPushButton#BtnCreateLocalDatabase {
+    qproperty-icon: url("@cPath/plus-normal.svg");
+}
+
+QPushButton#BtnImportFromCloud {
+    qproperty-icon: url("@cPath/cloud-normal.svg");
+}
+
+QPushButton#BtnConnectToServer {
+    qproperty-icon: url("@cPath/database-normal.svg");
+}
+
+QPushButton#BtnImportEDM {
+    qproperty-icon: url("@cPath/out-normal.svg");
+}
 /* ---------------- Collapsable groups ---------------- */
 /* Collapse chevron of a collapsable group (QLabel#groupIcon, property a_opened): down - collapsed, up (accent) - opened.
    Size cControl.imageSize. Shared by WidgetsTabBarLayout and WidgetsGroupBoxLayout. */

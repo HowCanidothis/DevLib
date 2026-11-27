@@ -59,6 +59,9 @@
 @cControl.paddingV: 4px;
 @cControl.spacing: 4px;
 @cControl.spacingN: 4;
+@cControl.paddingN: 8;
+@cControl.iconSizeN: 20;
+@cControl.iconPaddingN: 6;
 @cControl.iconSize: 20px;
 @cControl.iconPadding: 6px;
 @cControl.imageSize: 20px;
@@ -66,6 +69,11 @@
 @cControl.counterSize: 16px;
 @cControl.counterRadius: 8px;
 @cControl.counterPadding: 28px;
+/* Hover button (WidgetsHoverButton: dock tab close button, legend item button): widget square, plate circle, icon, shadow */
+@cHoverControl.size: 18px;
+@cHoverControl.plateN: 16;
+@cHoverControl.icon: 14px;
+@cHoverControl.shadow: #EEEEF0;
 /* Window */
 @cWindow.titleBarHeight: 48px;
 /* Containers: panels, groups, pages, menus */
@@ -99,5 +107,6 @@
 @import url("style/visualization.qss");
 @import url("style/progressbar.qss");
 @import url("aispaces/style.qss");
+@import url("aispaces/widgets.qss");
 @import url("aispaces/palette.qss");
 @import url("style/dock.qss");
