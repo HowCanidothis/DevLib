@@ -4,6 +4,7 @@
 @cbg.control: #ffffff;
 @cbg.alt: #EEEEF0;
 @cbg.selected: rgba(25, 118, 210, 0.24);
+@cbg.selectedHover: rgba(25, 118, 210, 0.32); /* cbg.selected, a little stronger (hover of filled accent rows) */
 @cbg.cell: rgba(25, 118, 210, 0.16);
 @cbg.cell2: rgba(25, 118, 210, 0.08);
 @cbg.ecell: rgba(255, 82, 82, 0.12);
@@ -60,6 +61,12 @@
 @cControl.spacing: 4px;
 @cControl.spacingN: 4;
 @cControl.paddingN: 8;
+@cDock.tabHeight: 28px;
+@cDock.iconSize: 16px;
+@cDrawer.padding: 12px;
+@cDrawer.headerHeight: 48px;
+@cDrawer.rowHeight: 40px;
+@cFooter.height: 48px;
 @cControl.iconSizeN: 20;
 @cControl.iconPaddingN: 6;
 @cControl.iconSize: 20px;
@@ -88,12 +95,14 @@
 @cItem.iconSize: 18px;
 @cTree.indentation: 16;
 /* Fonts */
-@cFont.text: 14px;
-@cFont.small: 12px;
+@cFont.text: 16px;
+@cFont.small: 14px;
 @cFont.title: 20px;
 @cFont.dialogTitle: 24px;
 @cPath:@temp;
 @cLogoPath:@temp/full_logo_black.svg;
+@cbg.progressTrack: rgba(0, 0, 0, 0.12); /* track of the intro progress line */
+@cFont.intro: 28px; /* title of the intro (loading) window */
 @cIcon.f1:rgb(120,120,120);
 @cIcon.1:rgb(25, 118, 210);
 @cIcon.hover:rgb(238,238,238);
@@ -103,10 +112,12 @@
 @import url("style/style.qss");
 @import url("style/palette.qss");
 @import url("style/widgets.qss");
+@import url("style/drawer.qss");
 @import url("style/notify.qss");
 @import url("style/visualization.qss");
 @import url("style/progressbar.qss");
 @import url("aispaces/style.qss");
 @import url("aispaces/widgets.qss");
+@import url("aispaces/notify.qss");
 @import url("aispaces/palette.qss");
 @import url("style/dock.qss");

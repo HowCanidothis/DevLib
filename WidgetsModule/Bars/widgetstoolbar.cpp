@@ -78,12 +78,24 @@ QPushButton* WidgetsToolBar::CreateButton(const QString& objectName)
     return result;
 }
 
-LocalPropertyBool* WidgetsToolBar::BindDrawerButton(QAbstractButton* button, QWidget* drawer, qint32 drawerSize)
+LocalPropertyBool* WidgetsToolBar::BindDrawerButton(QAbstractButton* button, QWidget* drawer, qint32 drawerSize, DrawerCloseMode mode)
 {
     Q_ASSERT(button != nullptr);
     Q_ASSERT(drawer != nullptr);
     WidgetAbstractButtonWrapper buttonWrapper(button);
     button->setCheckable(true);
+    drawer->setProperty("a_drawer", true); // drawer.qss: the shared look of side drawers
+    drawer->setAttribute(Qt::WA_StyledBackground); // a QWidget subclass paints the QSS background and border only with it
+    if(mode == DrawerCloseMode::Independent) {
+        // Gear is the "wanted open" flag; the close button only hides the panel and does not touch the gear.
+        auto* independentExpanded = &WidgetWrapper(drawer).WidgetCollapsing(Qt::Horizontal, drawerSize);
+        buttonWrapper.SetOnClicked([button, independentExpanded]{
+            *independentExpanded = button->isChecked();
+        });
+        button->setChecked(true);
+        *independentExpanded = true;
+        return independentExpanded;
+    }
     auto forceExpanded = ::make_shared<bool>(false);
     auto* expanded = &WidgetWrapper(drawer).WidgetCollapsing(Qt::Horizontal, drawerSize);
     buttonWrapper.SetOnClicked([forceExpanded, buttonWrapper, expanded]{
@@ -97,15 +109,20 @@ LocalPropertyBool* WidgetsToolBar::BindDrawerButton(QAbstractButton* button, QWi
     return expanded;
 }
 
-void WidgetsToolBar::CreateDrawerCloseButton(QWidget* drawer, QAbstractButton* toggleButton)
+void WidgetsToolBar::CreateDrawerCloseButton(QWidget* drawer, QAbstractButton* toggleButton, LocalPropertyBool* independentExpanded)
 {
     Q_ASSERT(drawer != nullptr);
     Q_ASSERT(toggleButton != nullptr);
     QPointer<QAbstractButton> toggle(toggleButton);
     WidgetPushButtonWrapper closeButton(new QPushButton(drawer));
-    closeButton->setObjectName("BtnCloseMinor");
+    closeButton->setObjectName("BtnCloseMinor"); // close image: widgets.qss
+    closeButton.SetControl(ButtonRole::Icon);
     closeButton.LocateToParent(DescWidgetsLocationAttachmentParams(QuadTreeF::Location_TopRight).SetOffset(QPoint(9,9)));
-    closeButton.SetOnClicked([toggle]{
+    closeButton.SetOnClicked([toggle, independentExpanded]{
+        if(independentExpanded != nullptr) {
+            *independentExpanded = false;
+            return;
+        }
         if(toggle != nullptr && toggle->isChecked()) {
             toggle->click();
         }

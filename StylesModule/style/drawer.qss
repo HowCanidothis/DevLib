@@ -1,0 +1,109 @@
+/* Side drawers (WidgetsToolBar::BindDrawerButton, WPSCVisualizationFiltersDrawer, WPSCVisualizationTCDrawer): property a_drawer.
+   One look for all of them (Figma "3D View", "BHA"): a panel with a header (title + icon buttons) and the contents.
+   The contents use the common rules of style.qss (check boxes, combo boxes, fields); here only what differs in a drawer.
+   Tokens: cDrawer.padding (contents), cDrawer.headerHeight (title line), cDrawer.rowHeight (check box rows). */
+
+/* Panel: cbg.1 with a 1px border (Figma Border-12% = cbg.disabled). */
+QWidget[a_drawer=true] {
+    background: @cbg.1;
+    border: 1px solid @cbg.disabled;
+    padding: @cDrawer.padding;
+}
+
+QWidget[a_drawer=true] QScrollArea,
+QWidget[a_drawer=true] QScrollArea > QWidget > QWidget {
+    background: transparent;
+    border: none;
+}
+
+/* Header: the title line. */
+QWidget[a_drawer=true] QLabel[Title=true] {
+    min-height: @cDrawer.headerHeight;
+    max-height: @cDrawer.headerHeight;
+    font-size: @cFont.title;
+    color: @ctext.active;
+}
+
+/* Rows with a check box. */
+QWidget[a_drawer=true] QCheckBox {
+    min-height: @cDrawer.rowHeight;
+}
+
+/* Section separator: a horizontal line over the whole width. */
+QWidget[a_drawer=true] QFrame[frameShape="HLine"] {
+    border: none;
+    min-height: 1px;
+    max-height: 1px;
+    background: @cbg.disabled;
+}
+
+/* Tabs inside a drawer (Figma "BHA": Comments | Uploads | Failures): underlined, not filled. */
+QWidget[a_drawer=true] QAbstractButton[a_control="7"] {
+    color: @ctext.label;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid @cbg.disabled;
+    border-radius: 0px;
+}
+
+QWidget[a_drawer=true] QAbstractButton[a_control="7"]:hover {
+    color: @ctext.active;
+}
+
+QWidget[a_drawer=true] QAbstractButton[a_control="7"]:checked {
+    color: @ctext.1;
+    border-bottom-color: @ctext.1;
+}
+
+/* ---------------- Property forms (PropertiesToolView / PropertiesToolFolderView: component, catalog drawers) ---------------- */
+/* Rows are built in code: a label (ElidedLabel HorizontalLabel) and an editor; the editors use the common rules (fields
+   with a border, like Figma "BHA"). Paddings from the drawer tokens. */
+QWidget[a_ptvLeft=true] {
+    margin-left: @cDrawer.padding;
+}
+
+QWidget[a_ptvRight=true] {
+    margin-right: @cDrawer.padding;
+}
+
+/* Field label: small grey text (Figma "BHA Name", "Assigned to Run"), the row height of a control. */
+ElidedLabel[HorizontalLabel=true] {
+    min-height: @cControl.height;
+    font-size: @cFont.small;
+    color: @ctext.label;
+}
+
+/* Folder header (group "Specific" / "Bit Nozzles"): a line over the whole width, text left, expand icon.
+   Collapsed - transparent (cbg.hover on hover); opened (checked) - filled with the translucent accent (cbg.selected),
+   accent text, a little stronger on hover. */
+QPushButton[PropertiesToolBarButton=true] {
+    text-align: left;
+    font-size: @cFont.text;
+    color: @ctext.active;
+    background: transparent;
+    border: none;
+    border-radius: 0px;
+    min-height: @cDrawer.rowHeight;
+    padding: 0px @cDrawer.padding;
+}
+
+QPushButton[PropertiesToolBarButton=true]:hover {
+    background: @cbg.hover;
+}
+
+QPushButton[PropertiesToolBarButton=true]:checked {
+    color: @ctext.1;
+    background: @cbg.selected;
+}
+
+QPushButton[PropertiesToolBarButton=true]:checked:hover {
+    background: @cbg.selectedHover;
+}
+
+/* Section title inside a form and the line that closes the section. */
+QLabel[GroupTitle=true] {
+    font-size: @cFont.text;
+    color: @ctext.label;
+    margin-top: @cControl.spacing;
+    margin-bottom: @cControl.spacing;
+}

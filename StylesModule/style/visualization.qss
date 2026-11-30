@@ -19,14 +19,15 @@ ToolTipWidget QWidget{
     font-size: @cFont.small;
 }
 
+/* Legend under a chart: the same fixed height as the footer over it (cFooter.height). */
 VisualizationLegendWidget {
-    max-height: 52px;
-    min-height: 52px;
+    min-height: @cFooter.height;
+    max-height: @cFooter.height;
     spacing: 0px;
 }
 
 VisualizationLegendWidget QLabel {
-    font-size: 10px;
+    font-size: @cFont.small;
     margin-left: 1px;
     /* room for the selection button (WidgetsHoverButton, shown on hover in the top-right corner of the item) */
     margin-right: @cHoverControl.size;
@@ -43,4 +44,20 @@ VisualizationLegendColorItemWidget {
     min-width: 10px;
 }
 
+/* ---------------- Footers of visualizations ---------------- */
+/* One look for every header line of a view or a chart (property Footer: WPSCVisualizationFooter, WPSCVisualizationSeriesFooter,
+   WPSCSimulationTitleBar, analysis charts, Wall Plot): lies on the panel (transparent), no frame, fixed height
+   cFooter.height (48, Figma view header), left and right padding cContainer.padding. Title cFont.title, controls cFont.text
+   (the default), icon buttons - role Icon. The legend under a chart (VisualizationLegendWidget) uses cFont.small. */
+[Footer=true] {
+    background: transparent;
+    border: none;
+    border-radius: 0px;
+    min-height: @cFooter.height;
+    max-height: @cFooter.height;
+    padding: 0px @cContainer.padding;
+}
 
+[Footer=true] QLabel[Title=true] {
+    font-size: @cFont.title;
+}

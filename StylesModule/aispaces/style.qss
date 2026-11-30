@@ -75,6 +75,13 @@ WPSCSpaceStyleTreeView {
     qproperty-arrowMarginRight: @cControl.iconPaddingN;
 }
 
+/* ---------------- Empty state (WPSCEmptyState) ---------------- */
+/* Placeholder over an empty area: the work area without data (MainWindow), Dashboard without a template.
+   Illustration lines take the title color. */
+WPSCEmptyState {
+    background: @cbg.1;
+}
+
 /* ---------------- Window open path (WPSCOpenChainBar) ---------------- */
 /* Path above the Dashboard work area: elements separated by a slash, the last one is the current window. */
 WPSCOpenChainBar {

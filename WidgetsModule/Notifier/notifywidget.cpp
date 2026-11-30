@@ -31,6 +31,7 @@ NotifyWidget::NotifyWidget(const NotifyDataPtr& data, QWidget *parent)
     QString typeStr = typeToText(data->Type);
 
     setObjectName(typeStr + "notify-background");
+    setProperty("a_type", typeStr); // notify.qss: NotifyWidget[a_type="info|error|warning"]
     ui->Body->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
     ui->Body->setTextFormat(Qt::RichText);
     ui->Body->setWordWrap(true);

@@ -1,0 +1,14 @@
+/* Notifications of the project (Spaces): the errors frame of engineering calculations (EngineeringModule). */
+
+NotifierErrorsFrame {
+    background: @cbg.error;
+    border-radius: @cRadius.1;
+}
+
+NotifierErrorsFrame QWidget {
+    background: transparent;
+}
+
+NotifierErrorsFrame QLabel {
+    color: @c.error;
+}

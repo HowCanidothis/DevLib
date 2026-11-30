@@ -25,6 +25,9 @@
    </property>
    <item>
     <widget class="QPushButton" name="BtnIcon">
+     <property name="a_control" stdset="0">
+      <number>1</number>
+     </property>
      <property name="enabled">
       <bool>false</bool>
      </property>

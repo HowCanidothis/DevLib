@@ -1,1 +1,71 @@
-/* Cleared for the style composition redesign. Previous version: _qss_backup_2026-11-24 in the wps-client root. */
+/* Notifications of DevLib (WidgetsModule/Notifier): popups, the bell with its counter, the console, the top frame.
+   Sizes come from the roles (buttons - role Icon), only colors and images here. */
+
+/* ---------------- Popup (NotifyWidget, property a_type) ---------------- */
+NotifyWidget {
+    border: 1px solid @cbr.normal;
+    border-radius: @cRadius.1;
+}
+
+NotifyWidget[a_type="info"] {
+    background: @c.success;
+}
+
+NotifyWidget[a_type="warning"] {
+    background: @c.warning;
+}
+
+NotifyWidget[a_type="error"] {
+    background: @c.error;
+}
+
+NotifyWidget QLabel {
+    color: @ctext.active;
+}
+
+/* ---------------- Bell (NotifyButton) and its counter ---------------- */
+NotifyButton {
+    qproperty-offset: 0px 0px;
+}
+
+/* The counter is the shared badge (QLabel a_counter, style.qss), red for notifications. It is not a child of the
+   button (placed by an attachment), so it is matched by its name. */
+QLabel#NotificationCounter[a_counter=true] {
+    background: @c.error;
+}
+
+/* ---------------- Console (NotifyConsole) ---------------- */
+NotifyConsole QLabel#label {
+    padding-right: @cContainer.padding;
+}
+
+NotifyConsole WidgetsTreeViewBase {
+    qproperty-indentation: 0;
+    font-size: @cFont.small;
+    color: @ctext.active;
+    qproperty-gridlineColor: @cbg.disabled;
+}
+
+/* Visibility of a category: eye / eye off. */
+NotifyConsole QTreeView::indicator {
+    width: @cControl.iconSize;
+    height: @cControl.iconSize;
+}
+
+NotifyConsole QTreeView::indicator:unchecked {
+    image: url("@cPath/eye-off.svg");
+}
+
+NotifyConsole QTreeView::indicator:checked {
+    image: url("@cPath/eye.svg");
+}
+
+/* ---------------- Top frame of errors (TopNotifierFrame) ---------------- */
+TopNotifierFrame {
+    background: @cbg.error;
+    border-radius: @cRadius.1;
+}
+
+TopNotifierFrame QLabel {
+    color: @c.error;
+}

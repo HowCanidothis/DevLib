@@ -4,6 +4,7 @@
 @cbg.control: #121212;
 @cbg.alt: rgb(39,39,39);
 @cbg.selected: rgba(62, 166, 255, 0.24);
+@cbg.selectedHover: rgba(62, 166, 255, 0.32); /* cbg.selected, a little stronger (hover of filled accent rows) */
 @cbg.cell: rgba(62, 166, 255, 0.08);
 @cbg.cell2: rgba(62, 166, 255, 0.04);
 @cbg.ecell: rgba(255, 82, 82, 0.12);
@@ -60,6 +61,12 @@
 @cControl.spacing: 4px;
 @cControl.spacingN: 4;
 @cControl.paddingN: 8;
+@cDock.tabHeight: 28px;
+@cDock.iconSize: 16px;
+@cDrawer.padding: 12px;
+@cDrawer.headerHeight: 48px;
+@cDrawer.rowHeight: 40px;
+@cFooter.height: 48px;
 @cControl.iconSizeN: 20;
 @cControl.iconPaddingN: 6;
 @cControl.iconSize: 20px;
@@ -94,6 +101,8 @@
 @cFont.dialogTitle: 24px;
 @cPath:@temp;
 @cLogoPath:@temp/full_logo_white.svg;
+@cbg.progressTrack: rgba(255, 255, 255, 0.24); /* track of the intro progress line */
+@cFont.intro: 28px; /* title of the intro (loading) window */
 @cIcon.f1:rgb(200,200,200);
 @cIcon.1:rgb(62, 166, 255);
 @cIcon.hover:rgb(200,200,200);
@@ -103,8 +112,12 @@
 @import url("style/style.qss");
 @import url("style/palette.qss");
 @import url("style/widgets.qss");
+@import url("style/notify.qss");
+@import url("style/drawer.qss");
 @import url("style/visualization.qss");
+@import url("style/progressbar.qss");
 @import url("aispaces/style.qss");
 @import url("aispaces/widgets.qss");
+@import url("aispaces/notify.qss");
 @import url("aispaces/palette.qss");
 @import url("style/dock.qss");

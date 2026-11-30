@@ -244,6 +244,15 @@ QPushButton[a_play]:!checked {
     border-image: url("@cPath/play.svg");
 }
 
+/* Checked square button (role Icon): no fill, the accent icon shows the state; filled only on hover. */
+QPushButton[a_control="1"]:checked, QToolButton[a_control="1"]:checked {
+    background: transparent;
+}
+
+QPushButton[a_control="1"]:checked:hover, QToolButton[a_control="1"]:checked:hover {
+    background: @cbg.hover;
+}
+
 /* No end icon: square buttons (burgers and other icon-only menu buttons) and role MenuNoArrow (a menu button
    without the arrow). The hidden indicator takes no width. */
 QPushButton[a_control="1"]::menu-indicator, QToolButton[a_control="1"]::menu-indicator,

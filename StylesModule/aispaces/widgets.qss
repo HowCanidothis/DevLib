@@ -32,9 +32,62 @@ WidgetsStyledTreeView#TemplatePopupView {
     qproperty-rowInset: 0;
 }
 
+/* ---------------- Empty state (WPSCEmptyState) ---------------- */
+WPSCEmptyState QLabel#EmptyStateTitle {
+    font-size: 16px;
+    font-weight: bold;
+    color: @ctext.active;
+}
+
+WPSCEmptyState QLabel#EmptyStateHint {
+    font-size: 13px;
+    color: @ctext.label;
+}
+
 /* ---------------- Window open path (WPSCOpenChainBar) ---------------- */
 WPSCOpenChainBar QLabel#OpenChainSeparator {
     padding: 0px @cControl.spacing;
     font-size: @cFont.title;
     color: @ctext.disabled;
+}
+
+/* ---------------- Intro (loading window) ---------------- */
+/* IntroProgressBar: the logo (qproperty-path, theme token cLogoPath), a thin progress line cbg.progressTrack / ctext.active. */
+IntroProgressBar {
+    background: @cbg.1;
+    qproperty-path: "@cLogoPath";
+}
+
+IntroProgressBar QProgressBar {
+    background: @cbg.progressTrack;
+    max-height: 4px;
+}
+
+IntroProgressBar QProgressBar::chunk {
+    background: @ctext.active;
+}
+
+IntroProgressBar QLabel#Label {
+    font-size: @cFont.intro;
+}
+
+/* ---------------- Actions ---------------- */
+/* Reset of a date range (WPSCDateTimeRange, role Icon). */
+QPushButton#ResetButton {
+    image: url("@cPath/refresh.svg");
+}
+
+/* Back to the summary (WPSCNavigatedWidget): icon + text. */
+QPushButton#BtnBack {
+    qproperty-icon: url("@cPath/chevron-left.svg");
+}
+
+/* Adjust of a wellplan target (WPSWellplanTargetView, role Icon). */
+WPSWellplanTargetView QPushButton#BtnAdjust {
+    image: url("@cPath/adjust.svg");
+}
+
+/* Save changes of a tree node (floating button of WPSCTreeViewControlPane, icon only). */
+WPSCTreeViewControlPane QPushButton#BtnSave {
+    image: url("@cPath/save.svg");
 }

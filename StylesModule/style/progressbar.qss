@@ -1,1 +1,22 @@
-/* Cleared for the style composition redesign. Previous version: _qss_backup_2026-11-24 in the wps-client root. */
+/* Progress bars: the main round progress (MainProgressBar / QRoundProgressBar) and the plain QProgressBar. */
+
+MainProgressBar {
+    background: @cbg.1;
+    qproperty-windowOpacity: 0.8;
+}
+
+MainProgressBar QRoundProgressBar {
+    alternate-background-color: @ctext.1;
+    color: @ctext.active;
+    font-size: @cFont.small;
+    qproperty-ringWidth: 12;
+    qproperty-ringSize: 70;
+}
+
+QProgressBar {
+    color: @ctext.label;
+}
+
+QProgressBar::chunk {
+    background-color: @ctext.active;
+}

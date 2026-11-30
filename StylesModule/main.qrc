@@ -6,6 +6,7 @@
         <file>style/style.qss</file>
         <file>style/visualization.qss</file>
         <file>style/widgets.qss</file>
+        <file>style/drawer.qss</file>
         <file>style/res/arrow-down.svg</file>
         <file>style/res/arrow-right.svg</file>
         <file>style/res/arrow-up.svg</file>
@@ -33,6 +34,7 @@
         <file>aispaces/palette.qss</file>
         <file>aispaces/style.qss</file>
         <file>aispaces/widgets.qss</file>
+        <file>aispaces/notify.qss</file>
         <file>aispaces/res/logo.svg</file>
         <file>aispaces_dark.qss</file>
         <file>aispaces/res/discard.svg</file>
@@ -85,7 +87,9 @@
         <file>style/res/redo.svg</file>
         <file>style/res/undo.svg</file>
         <file>style/res/cube.svg</file>
+        <file>style/res/cube-active.svg</file>
         <file>style/res/ruler.svg</file>
+        <file>style/res/ruler-active.svg</file>
         <file>aispaces/res/full_logo_black.svg</file>
         <file>aispaces/res/full_logo_white.svg</file>
         <file>aispaces/res/aidriller_logo.svg</file>

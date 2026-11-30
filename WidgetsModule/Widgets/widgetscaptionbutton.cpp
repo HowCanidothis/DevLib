@@ -17,7 +17,7 @@ WidgetsCaptionButton::WidgetsCaptionButton(QWidget* parent)
     , m_iconKey(0)
 {
     setCursor(Qt::PointingHandCursor);
-    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    // Size policy - QPushButton default (Minimum, Fixed): fills a vertical panel; a header sets Fixed itself.
 
     // The labels only show: the press, hover and the menu belong to the button.
     for(auto* label : { m_icon, m_caption, m_text }) {

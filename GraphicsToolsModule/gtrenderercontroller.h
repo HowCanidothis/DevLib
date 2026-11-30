@@ -199,6 +199,7 @@ public:
     void SetVisibilityMask(qint32 mask);
     // Show flags of this view (WPS: WPSVisualizationShowFlag); a drawable tests its flag with isShown. Default: all.
     void SetShowFlags(qint32 flags);
+    qint32 GetShowFlags() const { return m_showFlags; } // render thread
     // Identity of this view (not a bit, no limit): drawables with an owner view are drawn only in it (SetOwnerView).
     void SetViewId(qint64 viewId);
     qint64 GetViewId() const { return m_viewId; } // render thread

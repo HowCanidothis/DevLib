@@ -161,3 +161,76 @@ QPushButton#BtnMaximize[windowMaximized=true] {
 QPushButton#BtnClose {
     image: url("@cPath/close.svg");
 }
+
+/* PropertiesToolView: the line that closes a section. */
+QFrame#CloseSectionLine {
+    border: none;
+    min-height: 1px;
+    max-height: 1px;
+    background: @cbg.disabled;
+}
+
+/* Footer progress bar: no frame. */
+QWidget#FooterProgressBar {
+    border: none;
+}
+
+/* ---------------- Visualization footer ---------------- */
+QPushButton#btnRuler {
+    image: url("@cPath/ruler.svg");
+}
+
+QPushButton#btnIsometric {
+    image: url("@cPath/cube.svg");
+}
+
+/* Checked: the accent image (the checked square button has no fill, see style.qss). */
+QPushButton#btnRuler:checked {
+    image: url("@cPath/ruler-active.svg");
+}
+
+QPushButton#btnIsometric:checked {
+    image: url("@cPath/cube-active.svg");
+}
+
+/* ---------------- Close buttons of drawers and panels ---------------- */
+/* BtnCloseMinor: the close cross of drawers (WidgetsToolBar::CreateDrawerCloseButton and own drawers), chart title bars,
+   the console; size - role Icon. */
+QPushButton#BtnCloseMinor {
+    image: url("@cPath/close.svg");
+}
+
+/* ---------------- Password field ---------------- */
+/* BtnShowPassword (checkable): hidden text - eye-off, shown (checked) - eye. */
+QPushButton#BtnShowPassword {
+    image: url("@cPath/eye-off.svg");
+}
+
+QPushButton#BtnShowPassword:checked {
+    image: url("@cPath/eye.svg");
+}
+
+/* ---------------- Actions ---------------- */
+/* WidgetsPicturePicker: add / remove (icon + text, role IconWithText). */
+QPushButton#AddButton {
+    qproperty-icon: url("@cPath/plus.svg");
+}
+
+QPushButton#DeleteButton {
+    qproperty-icon: url("@cPath/delete.svg");
+}
+
+/* Save / Discard panel (WidgetsEditingObjectSaveCancelButtons): icon + text (Figma "Save", "Discard").
+   Dialog buttons with the same names keep only the text. */
+WidgetsEditingObjectSaveCancelButtons QPushButton#BtnSave {
+    qproperty-icon: url("@cPath/save.svg");
+}
+
+WidgetsEditingObjectSaveCancelButtons QPushButton#BtnCancel {
+    qproperty-icon: url("@cPath/discard.svg");
+}
+
+/* Save with a text (role IconWithText, Wall Plot template). */
+QPushButton#BtnSave[a_control="13"] {
+    qproperty-icon: url("@cPath/save.svg");
+}

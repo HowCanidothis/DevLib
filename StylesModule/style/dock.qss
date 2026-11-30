@@ -36,17 +36,64 @@ DockTabBar {
     background: transparent;
 }
 
-DockTabBar::tab:top {
+/* Tabs of a dock area (Figma "Projections | Survey | Plan"): height cDock.tabHeight, left and right padding cControl.padding,
+   text cFont.text in ctext.label. The selected tab is filled with the panel color (cbg.2) and rounded on top,
+   the others lie on the strip (transparent); text of the selected and the hovered tab - ctext.active.
+   The same look for the tabs of tabified QDockWidget in a QMainWindow (DrillCaseView): their QTabBar is a child of the window. */
+DockTabBar::tab:top,
+QMainWindow > QTabBar::tab:top {
+    height: @cDock.tabHeight;
+    padding: 0px @cControl.padding;
+    font-size: @cFont.text;
+    color: @ctext.label;
     border-top-left-radius: @cRadius.1;
     border-top-right-radius: @cRadius.1;
 }
 
-DockTabBar::tab:top:!selected {
-    background: @cbg.1;
+DockTabBar::tab:top:!selected,
+QMainWindow > QTabBar::tab:top:!selected {
+    background: transparent;
 }
 
-DockTabBar::tab:top:selected {
+DockTabBar::tab:top:!selected:hover,
+QMainWindow > QTabBar::tab:top:!selected:hover {
+    color: @ctext.active;
+}
+
+DockTabBar::tab:top:selected,
+QMainWindow > QTabBar::tab:top:selected {
+    color: @ctext.active;
     background: @cbg.2;
+}
+
+/* Tab bar of tabified QDockWidget (DrillCaseView): a flat strip like the DockArea one. */
+QMainWindow > QTabBar {
+    qproperty-documentMode: true;
+    background: @cbg.1;
+    border-top-left-radius: @cRadius.1;
+    border-top-right-radius: @cRadius.1;
+}
+
+/* Close button of a tab: the close image cDock.iconSize, without the native frame; filled on hover. */
+QMainWindow > QTabBar::close-button {
+    image: url("@cPath/close.svg");
+    subcontrol-position: right;
+    width: @cDock.iconSize;
+    height: @cDock.iconSize;
+    border: none;
+    border-radius: @cRadius.1;
+    background: transparent;
+}
+
+QMainWindow > QTabBar::close-button:hover {
+    background: @cbg.hover;
+}
+
+QDockWidget {
+    titlebar-close-icon: url("@cPath/close.svg");
+    titlebar-normal-icon: url("@cPath/detach-button.svg");
+    background: @cbg.2;
+    border: none;
 }
 
 DockFloatingWindow {

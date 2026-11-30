@@ -365,9 +365,29 @@ public:
         }
     }
 
+    // A press outside the menu only closes it, the press is not replayed to the widget below. Qt replays it with
+    // postEvent: after a fast click the replayed press comes after the real release, the widget keeps the implicit
+    // mouse grab (no Enter / Leave, hover and cursor stop updating until the next click). Set on the press itself,
+    // before QMenu handles it: Qt clears the attribute while the menu is open. Every open menu: the replay is
+    // decided when the last popup of the chain (the root menu) closes.
+    static void SetNoMouseReplay()
+    {
+        for(auto* widget : QApplication::topLevelWidgets()) {
+            auto* menu = qobject_cast<QMenu*>(widget);
+            if(menu != nullptr && menu->isVisible()) {
+                menu->setAttribute(Qt::WA_NoMouseReplay, true);
+            }
+        }
+    }
+
     bool eventFilter(QObject* o, QEvent* e) override
     {
         switch(e->type()) {
+        case QEvent::MouseButtonPress:
+            if(qobject_cast<QMenu*>(o) != nullptr) {
+                SetNoMouseReplay();
+            }
+            break;
         case QEvent::ActionAdded:
         case QEvent::ActionRemoved:
         case QEvent::Polish: {
