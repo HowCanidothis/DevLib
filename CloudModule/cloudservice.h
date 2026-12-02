@@ -57,6 +57,8 @@ public:
 
     AsyncRequest Request(const CloudServiceRequestParams& params) const;
     AsyncRequest PostFile(const CloudServiceRequestParams& params, const QString& filePath) const;
+    // Requests of all services not finished yet (sent or queued): the automation API waits for the cloud by it.
+    static qint32 PendingRequests();
 
     //CommonDispatcher<qint64, const class QNetworkReply&> OnReplyGot;
 

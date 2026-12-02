@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QPainterPath>
 #include <QTimer>
+#include <QScreen>
 #include <SharedModule/internal.hpp>
 
 #include "notifywidget.h"
@@ -28,15 +29,6 @@ NotifyManager::NotifyManager(QObject *parent)
     m_onLayoutChanged.Connect(CONNECTION_DEBUG_LOCATION, [this]{
         rearrange();
     });
-
-    m_icons[Info] = IconsManager::GetInstance().GetIcon("InfoIcon");
-    m_icons[Warning] = IconsManager::GetInstance().GetIcon(ModelsIconsContext::WarningIconId);
-    m_icons[Error] = IconsManager::GetInstance().GetIcon("ErrorIcon");
-}
-
-void NotifyManager::SetNotifyWidgetIcon(MessageType type, const IconsSvgIcon& icon)
-{
-    m_icons[type] = icon;
 }
 
 NotifyManager::~NotifyManager()
@@ -90,12 +82,14 @@ void NotifyManager::rearrange()
 {
     auto desktopRect = this->desktopRect();
     QPoint bottomRignt = desktopRect.bottomRight();
+    // Popups are centered horizontally on the active screen and stacked up from its bottom.
+    const qint32 left = desktopRect.left() + (desktopRect.width() - Width) / 2;
 
     qint32 index = 1;
     qint32 height = 0;
     for(NotifyWidget* notifyWidget : m_notifyList) {
         height += notifyWidget->height() + Spacing;
-        QPoint pos = bottomRignt - QPoint(Width + RightMargin, height + BottomMargin);
+        QPoint pos(left, bottomRignt.y() - height - BottomMargin);
         notifyWidget->setFixedWidth(Width);
         //notifyWidget->setFixedHeight(Height);
         notifyWidget->setProperty("pos", pos);
@@ -133,16 +127,12 @@ void NotifyManager::showNext()
 
     QRect desktopRect = this->desktopRect();
 
-    notify->ShowGriant(DisplayTime, m_icons[data->Type]);
+    notify->ShowGriant(DisplayTime);
 
     qint32 usedSpace = notify->height() + Spacing;
     QPoint bottomRignt = desktopRect.bottomRight();
-    QPoint pos = bottomRignt - QPoint(notify->width() + RightMargin, (bottomRignt.y() - m_freeHeight - ReservedHeight) + usedSpace + BottomMargin);
-
-    // TODO. Due to limitations of OS and Qt. Synchronize this values with styleSheets borders
-    QPainterPath path;
-    path.addRoundedRect(notify->rect(), 3.0, 3.0);
-    notify->setMask(path.toFillPolygon().toPolygon());
+    QPoint pos(desktopRect.left() + (desktopRect.width() - notify->width()) / 2,
+               m_freeHeight + ReservedHeight - usedSpace - BottomMargin);
 
     m_freeHeight -= usedSpace;
 
@@ -160,15 +150,12 @@ void NotifyManager::showNext()
 
 QRect NotifyManager::desktopRect() const
 {
-    QDesktopWidget *desktop = QApplication::desktop();
-    auto* focusWidget = qApp->focusWidget();
-    focusWidget = focusWidget == nullptr ? DefaultWindow : focusWidget;
-    QRect desktopRect;
-    if(focusWidget == nullptr) {
-        desktopRect = desktop->screenGeometry(desktop->primaryScreen());
-    } else {
-        desktopRect = desktop->screenGeometry(focusWidget);
-    }
-    return desktopRect;
+    // Active screen: the screen of the active window, else of DefaultWindow, else the primary one.
+    // Available geometry - without the task bar.
+    QWidget* window = QApplication::activeWindow();
+    window = window == nullptr ? DefaultWindow : window;
+    QScreen* screen = window != nullptr ? window->screen() : nullptr;
+    screen = screen == nullptr ? QGuiApplication::primaryScreen() : screen;
+    return screen->availableGeometry();
 }
 

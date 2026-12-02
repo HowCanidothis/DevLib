@@ -84,19 +84,19 @@ QPushButton#BtnSelectCase {
 }
 
 QPushButton#BtnCreateLocalDatabase {
-    qproperty-icon: url("@cPath/plus-normal.svg");
+    qproperty-icon: url("@cPath/plus-active.svg"); /* accent: role AddIconAccented */
 }
 
 QPushButton#BtnImportFromCloud {
-    qproperty-icon: url("@cPath/cloud-normal.svg");
+    qproperty-icon: url("@cPath/cloud-active.svg"); /* accent: role AddIconAccented */
 }
 
 QPushButton#BtnConnectToServer {
-    qproperty-icon: url("@cPath/database-normal.svg");
+    qproperty-icon: url("@cPath/database-active.svg"); /* accent: role AddIconAccented */
 }
 
 QPushButton#BtnImportEDM {
-    qproperty-icon: url("@cPath/out-normal.svg");
+    qproperty-icon: url("@cPath/out-active.svg"); /* accent: role AddIconAccented */
 }
 /* ---------------- Collapsable groups ---------------- */
 /* Collapse chevron of a collapsable group (QLabel#groupIcon, property a_opened): down - collapsed, up (accent) - opened.

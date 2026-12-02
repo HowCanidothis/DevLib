@@ -170,6 +170,11 @@ WidgetsCaptionButton {
     qproperty-contentsSpacing: @cControl.spacingN;
 }
 
+/* Accented caption button (role AddIconAccented): the text label in the accent color; the caption below keeps its color. */
+WidgetsCaptionButton[a_control="6"] QLabel {
+    color: @ctext.1;
+}
+
 WidgetsCaptionButton QLabel[a_label=true] {
     color: @ctext.label;
 }
@@ -296,13 +301,14 @@ QAbstractButton[a_control="8"] { /* AddIconCounter: the right padding reserves r
     padding-right: @cControl.counterPadding;
 }
 
-/* Counter badge of AddIconCounter (WidgetAbstractButtonWrapper::WidgetCounter). */
+/* Counter badge of AddIconCounter (WidgetAbstractButtonWrapper::WidgetCounter): a circle cControl.counterSize. */
 QLabel[a_counter=true] {
     min-width: @cControl.counterSize;
+    max-width: @cControl.counterSize;
     min-height: @cControl.counterSize;
     max-height: @cControl.counterSize;
     margin-right: @cControl.padding;
-    padding: 0px @cControl.spacing;
+    padding: 0px;
     border-radius: @cControl.counterRadius;
     background: @cIcon.warning;
     color: @c.white;
@@ -332,8 +338,8 @@ QAbstractButton[a_control="7"]:hover { /* Tab */
     background: @cbg.hover;
 }
 
-QAbstractButton[a_control="7"]:checked { /* Tab */
-    color: @ctext.1;
+QAbstractButton[a_control="7"]:checked { /* Tab: no accent text on the accent fill */
+    color: @ctext.active;
     background: @cbg.selected;
 }
 
@@ -527,6 +533,12 @@ WidgetsDateTimeWidget {
     background: @cbg.control;
 }
 
+/* ---------------- Dialogs ---------------- */
+QDialog {
+    background: @cbg.2;
+    border: 1px solid @cbg.3;
+}
+
 /* ---------------- Item views ---------------- */
 /* A cell is a control: left cControl.padding, right cControl.spacing. */
 
@@ -553,6 +565,48 @@ QTreeView::item, QTableView::item {
 
 QTreeView::item:hover {
     background: @cbg.hover;
+}
+
+/* Selected item: accent outline, active text (restored from the backup). */
+QTreeView::item:selected, QListView::item:selected, QColumnView::item:selected {
+    border: 1px solid @ctext.1;
+    color: @ctext.active;
+}
+
+QListView::item {
+    border: 1px solid transparent;
+    color: @ctext.label;
+}
+
+QTableView::item:selected {
+    background-color: @ctext.1;
+    color: @ctext.label;
+}
+
+QTableView::item:selected:!active {
+    background: none;
+    border: none;
+    border-bottom: 1px solid @cbg.disabled;
+    color: @ctext.label;
+}
+
+/* Branches: no lines and no fill, arrows for folders. */
+QTreeView::branch:selected, QTreeView::branch:hover {
+    background: none;
+}
+
+QTreeView::branch:has-siblings:!adjoins-item,
+QTreeView::branch:has-siblings:adjoins-item,
+QTreeView::branch:!has-children:!has-siblings:adjoins-item {
+    border-image: none;
+}
+
+QTreeView::branch:has-children:closed {
+    image: url("@cPath/arrow-right.svg");
+}
+
+QTreeView::branch:has-children:open {
+    image: url("@cPath/arrow-down.svg");
 }
 
 QTableView {

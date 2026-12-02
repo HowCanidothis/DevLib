@@ -11,7 +11,23 @@ void StateProperty::SetState(bool state)
 
 DispatcherConnections StateProperty::ConnectFromStateProperty(const char* location, const StateProperty& property)
 {
-    return Super::ConnectFrom(location, [this](bool valid) { return valid ? Super::m_value : valid; }, property);
+    // Every write gives "requested && source": a direct SetState(true) while the source is invalid (e.g. a restore of
+    // IsValid while the calculator recalculates) gives false; the requested value is applied when the source becomes valid.
+    // The previous validator (a custom one or of an earlier ConnectFromStateProperty) is kept.
+    auto requested = ::make_shared<bool>(Super::m_value);
+    auto previous = Super::m_validator;
+    SetValidator([requested, previous, &property](const bool& value) {
+        *requested = value;
+        return previous(value) && property.Native();
+    });
+    auto result = Super::ConnectFrom(location, [requested](bool) { return *requested; }, property);
+#ifdef QT_DEBUG
+    result += OnChanged.Connect(location, [this, &property]{
+        Q_ASSERT_X(!Native() || property.Native(), "StateProperty::ConnectFromStateProperty",
+                   "valid while its source is invalid: the validator was replaced after ConnectFromStateProperty?");
+    });
+#endif
+    return result;
 }
 
 bool StateProperty::Wait(const char* cdl, const QVector<const StateProperty*>& stateProperties, qint32 msecs)

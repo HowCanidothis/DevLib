@@ -92,7 +92,7 @@ QPushButton[PropertiesToolBarButton=true]:hover {
 }
 
 QPushButton[PropertiesToolBarButton=true]:checked {
-    color: @ctext.1;
+    color: @ctext.active;
     background: @cbg.selected;
 }
 

@@ -2,8 +2,9 @@
    Sizes come from the roles (buttons - role Icon), only colors and images here. */
 
 /* ---------------- Popup (NotifyWidget, property a_type) ---------------- */
+/* The popup window has a translucent background: the rounded corners are drawn by this rule. */
 NotifyWidget {
-    border: 1px solid @cbr.normal;
+    border: none;
     border-radius: @cRadius.1;
 }
 

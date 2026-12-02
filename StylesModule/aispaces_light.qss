@@ -73,9 +73,9 @@
 @cControl.iconPadding: 6px;
 @cControl.imageSize: 20px;
 /* Counter badge: counterPadding = counterSize + cControl.spacing + cControl.padding */
-@cControl.counterSize: 16px;
-@cControl.counterRadius: 8px;
-@cControl.counterPadding: 28px;
+@cControl.counterSize: 20px;
+@cControl.counterRadius: 10px;
+@cControl.counterPadding: 32px;
 /* Hover button (WidgetsHoverButton: dock tab close button, legend item button): widget square, plate circle, icon, shadow */
 @cHoverControl.size: 18px;
 @cHoverControl.plateN: 16;
@@ -116,8 +116,12 @@
 @import url("style/notify.qss");
 @import url("style/visualization.qss");
 @import url("style/progressbar.qss");
+/* TEMP: backup rules under review */
+@import url("style/legacy.qss");
 @import url("aispaces/style.qss");
 @import url("aispaces/widgets.qss");
 @import url("aispaces/notify.qss");
+/* TEMP: backup rules under review */
+@import url("aispaces/legacy.qss");
 @import url("aispaces/palette.qss");
 @import url("style/dock.qss");

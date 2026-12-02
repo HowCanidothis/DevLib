@@ -1,0 +1,236 @@
+/* TEMP: rules carried over from the QSS backup (_qss_backup_2026-11-24) as is, to be reviewed one by one and moved
+   to the regular files (tokens, roles, images only by objectName). Delete a block once it is reviewed. */
+
+/* Not carried over (they would break the new look): LeftBar QPushButton[a_control="1"]; TopControlBar QComboBox; TreeIntroActionsBar QPushButton[a_addrole=true]; TreeIntroActionsBar QPushButton[a_hoverButton]:hover; TreeIntroActionsBar QPushButton[a_addrole=true]:hover; TreeIntroActionsBar QPushButton[a_importrole=true]; TreeIntroActionsBar QPushButton[a_importrole=true]:hover; MenuBar QPushButton[a_hoverButton]:hover, WPSCDashboardBar QPushButton[a_hoverButton]:hover; TreeIntroActionsBar QPushButton; TreeIntroActionsBar QLabel (also the labels of WidgetsCaptionButton). */
+
+/* TEMP (backup aispaces/style.qss) */
+LeftBar {
+    padding: 20px 0 0 0;
+    min-width: 48;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+LeftBar QFrame {
+    background: white;
+    min-width: 0;
+    max-width: 0;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+MenuBar QLabel#LogoIcon {
+    min-width: 28px;
+    padding: @cControl.paddingV @cContainer.padding;
+    border: none;
+    image: url(@cPath/logo.svg);
+}
+
+/* TEMP (backup aispaces/style.qss) */
+OffsetView {
+    padding: @cContainer.padding;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+WPSCSectionSummaryView QTreeView:branch:!has-children:!has-siblings:adjoins-item {
+    border-image: none;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+WPSCSectionSummaryView QTreeView::item {
+    min-height: 30px;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+LeftBar QFrame {
+    background: @ctext.1;
+    min-width: 1;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+LeftBar {
+    background: @cbg.1;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+BHACatalogWidget QListView::item {
+    height: 30px;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+OffsetView QProgressBar {
+    max-height: 3px;
+    border: none;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+BHAHeaderView {
+    padding-left: @cControl.padding;
+    padding-right: @cControl.padding;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+WallPlotRulerView {
+    font-family: "Arial";
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+WPSProjectBackSelector,
+WPSProjectionSelector,
+WPSBackToPlanSelector,
+WPSHoldSelector,
+WPSSWellSelector,
+WPSJWellSelector,
+WPSDLSToTargetSelector,
+WPSWellplanTargetView {
+    background: @cbg.2;
+    padding: @cContainer.padding;
+    border-radius: @cRadius.1;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+WPSCPartialImportDialog QLabel#WarningLabel {
+    color: @c.warning;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+TopControlBar {
+    min-height: 32px;
+    max-height: 32px;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+TopControlBar QFrame#lbRefColor {
+    margin-left: @cContainer.spacing;
+    margin-right: 0px;
+    min-width: 10px;
+    max-width: 10px;
+    min-height: 1px;
+    max-height: 1px;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+TTView QTableView#AvailableTargets {
+    margin-right: @cContainer.spacing;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+TTView QTableView#SelectedTargets {
+    margin-left: @cContainer.spacing;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+TTView QTableView#WellplanPreview {
+    margin-top: @cContainer.spacing;
+    margin-bottom: @cContainer.spacing;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+TTView QSplitter#splitter {
+    margin-bottom: @cContainer.spacing;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+WPSTextFormatingView {
+    min-width: 300px;
+    max-width: 300px;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+QPushButton#VerticalDrillingIcon {
+    qproperty-icon: url("@cPath/arrow-expand-vertical.svg");
+}
+
+/* TEMP (backup aispaces/style.qss) */
+QPushButton#HorizontalDrillingIcon {
+    qproperty-icon: url("@cPath/arrow-expand-horizontal.svg");
+}
+
+/* TEMP (backup aispaces/style.qss) */
+WPSCProjectionsView QWidget#ProjectionsTable {
+    background: @cbg.2;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+WPSCProjectionView {
+    background: @cbg.2;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+QLabel#uploadIcon {
+    image: url("@cPath/cloud-upload-filled.svg");
+}
+
+/* TEMP (backup aispaces/style.qss) */
+QToolButton#QTabBarBurger {
+    min-width: 18px;
+    min-height: 20px;
+    qproperty-icon: url("@cPath/burger.svg");
+}
+
+/* TEMP (backup aispaces/style.qss) */
+ProjectionWidget {
+    background: @cbg.3
+}
+
+/* TEMP (backup aispaces/style.qss) */
+MenuBar QLabel#LogoIcon[a_aidriller=true] {
+    min-width: 114px;
+    max-width: 114px;
+    min-height: 32px;
+    max-height: 32px;
+    padding: 0px;
+    image: url(@cPath/aidriller_logo.svg);
+}
+
+/* TEMP (backup aispaces/style.qss) */
+TopControlBar QFrame[VSeparator] {
+    min-height: 28px;
+    max-height: 28px;
+    margin-left: @cControl.spacing;
+    margin-right: @cControl.spacing;
+    border: none;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+TopControlBar QLabel#lbRef {
+    margin-left: @cControl.spacing;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+TopControlBar QPushButton#BtnSettings {
+    padding: @cControl.iconPadding;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+TopControlBar WidgetsUserProfile#BtnUser {
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
+    padding: 0px;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+WPSCDashboardBar QLabel#BtnChangeViewTemplateId {
+    border-radius: @cRadius.1;
+    border: 1px solid @cbg.2;
+    padding-top: -2px;
+    padding-bottom: -2px;
+    padding-right: 32px;
+    color: @ctext.active;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+WPSCDashboardBar QLabel#BtnChangeViewTemplateId:hover {
+    background: @cbg.hover;
+}
+
+/* TEMP (backup aispaces/style.qss) */
+WPSCDashboardBar QPushButton#BtnCustomize {
+    min-height: 16px;
+    max-height: 16px;
+    padding: @cControl.iconPadding;
+    border-radius: @cRadius.1;
+    font-size: 12px;
+}

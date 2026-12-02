@@ -211,12 +211,35 @@ const GtFontPtr& GtRenderer::GetFont(const Name& fontName) const
     return m_sharedData->Fonts[fontName];
 }
 
+namespace {
+// Controller reference inside a render thread task: every copy gives it back to the main thread in its destructor.
+// The controllers container deletes QObjects of the main thread, so the last reference must not go in the render thread:
+// neither after the task ran nor when the task is dropped un-run (Quit clears the queue in the render thread).
+struct MainThreadControllerRef
+{
+    GtRendererControllerPtr Controller;
+
+    MainThreadControllerRef(const GtRendererControllerPtr& controller)
+        : Controller(controller)
+    {}
+    MainThreadControllerRef(const MainThreadControllerRef& another)
+        : Controller(another.Controller)
+    {}
+    ~MainThreadControllerRef()
+    {
+        if(Controller != nullptr) {
+            ThreadsBase::FreeAtMainThread(Controller);
+        }
+    }
+};
+} // namespace
+
 void GtRenderer::AddController(const GtRendererControllerPtr& controller)
 {
     if(IsRunning()) {
-        Asynch([this, controller]{
-            controller->onInitialize();
-            m_controllers.insert(controller.get(), controller);
+        Asynch([this, ref = MainThreadControllerRef(controller)]{
+            ref.Controller->onInitialize();
+            m_controllers.insert(ref.Controller.get(), ref.Controller);
         });
     } else {
         m_controllers.insert(controller.get(), controller);
@@ -230,10 +253,9 @@ void GtRenderer::AddController(const GtRendererControllerPtr& controller)
 void GtRenderer::RemoveController(const GtRendererControllerPtr& controller)
 {
     if(IsRunning()) {
-        Asynch([this, controller]{
-            controller->onDestroy();
-            m_controllers.remove(controller.get());
-            ThreadsBase::FreeAtMainThread(controller);
+        Asynch([this, ref = MainThreadControllerRef(controller)]{
+            ref.Controller->onDestroy();
+            m_controllers.remove(ref.Controller.get());
         });
     } else {
         m_controllers.remove(controller.get());

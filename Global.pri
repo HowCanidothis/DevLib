@@ -74,7 +74,7 @@ win32-g++ {
     QMAKE_CXXFLAGS += -Wno-missing-field-initializers
 }
 
-#setBuildDirectory([buildPath])
+#setBuildDirectory([buildPath]); BUILD_DIR_SUFFIX (optional) is appended to DESTDIR: bin_debug + _testlib
 defineTest(setBuildDirectory) {
     buildPath = $$1
 
@@ -91,6 +91,7 @@ defineTest(setBuildDirectory) {
             DESTDIR = $$join(buildPath,,,_release)
         }
     }
+    !isEmpty(BUILD_DIR_SUFFIX): DESTDIR = $$join(DESTDIR,,,$$BUILD_DIR_SUFFIX)
 
     message($$DESTDIR)
 

@@ -41,7 +41,7 @@ WidgetsStyledTreeView::item {
 
 /* Open row (active item, expanded folder): text color; the background is qproperty-highlightOpenColor. */
 WidgetsStyledTreeView::item:open {
-    color: @ctext.1;
+    color: @ctext.active;
 }
 
 /* No selection outline. */
@@ -73,6 +73,12 @@ WPSCSpaceStyleTreeView {
     /* Folder arrow at the right edge: an end icon inset as in a button (iconPadding) */
     qproperty-arrowSize: @cControl.iconSizeN;
     qproperty-arrowMarginRight: @cControl.iconPaddingN;
+}
+
+/* ---------------- Data trees (WPSCTreeViewBase) ---------------- */
+/* Item text color comes from the model (ForegroundRole), not from the style. */
+WPSCTreeViewBase::item {
+    color: none;
 }
 
 /* ---------------- Empty state (WPSCEmptyState) ---------------- */

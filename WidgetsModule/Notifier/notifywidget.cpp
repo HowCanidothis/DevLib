@@ -27,6 +27,8 @@ NotifyWidget::NotifyWidget(const NotifyDataPtr& data, QWidget *parent)
     ui->setupUi(this);
 
     setWindowFlags(Qt::FramelessWindowHint|Qt::WindowSystemMenuHint| Qt::Tool | Qt::WindowStaysOnTopHint);
+    // Transparent window corners: the rounded background comes from QSS (notify.qss), no window mask.
+    setAttribute(Qt::WA_TranslucentBackground);
 
     QString typeStr = typeToText(data->Type);
 
@@ -59,9 +61,8 @@ NotifyWidget::~NotifyWidget()
     delete ui;
 }
 
-void NotifyWidget::ShowGriant(qint32 displayTime, const IconsSvgIcon& icon)
+void NotifyWidget::ShowGriant(qint32 displayTime)
 {
-    ui->BtnIcon->setIcon(icon);
     QPropertyAnimation* animation = new QPropertyAnimation(this, "windowOpacity", this);
     animation->setStartValue(0);
     animation->setEndValue(1);
