@@ -20,6 +20,11 @@ protected:
     ViewModelsTableBase* m_viewModel;
 };
 
+template<class V, class = void>
+struct ViewModelsHasErrorsMember : std::false_type {};
+template<class V>
+struct ViewModelsHasErrorsMember<V, std::void_t<decltype(std::declval<const V&>().Errors)>> : std::true_type {};
+
 template<class T>
 struct ReferenceHelper
 {
@@ -99,6 +104,8 @@ public:
         : Super(viewModel)
         , m_modelGetter(modelGetter)
         , m_currentColumn(-1)
+        , m_errorsFirstColumn(-1)
+        , m_errorsLastColumn(-1)
 #ifdef UNITS_MODULE_LIB
         , m_currentMeasurement(nullptr)
 #endif
@@ -206,6 +213,62 @@ public:
                                                         return component->ErrorString(extractor(data), errorsStackCopy);
                                                     }));
         }
+        return *this;
+    }
+
+    // Errors of the current column: named errors of the row's own errors model (row.Errors / row->Errors).
+    // FieldHasErrorRole - severity of the first found error (1 - error, 2 - warning, 3 - info), ToolTip - texts of all found errors.
+    // Descriptions are taken from the global error descriptions (DECLARE_GLOBAL_ERROR / IMPLEMENT_GLOBAL_ERROR)
+    TViewModelsColumnComponentsBuilder& AddErrors(const QVector<Name>& errorIds)
+    {
+        Q_ASSERT(m_currentColumn != -1);
+        return AddErrors(m_currentColumn, errorIds);
+    }
+
+    TViewModelsColumnComponentsBuilder& AddErrors(qint32 column, const QVector<Name>& errorIds)
+    {
+        Q_ASSERT(!errorIds.isEmpty());
+        m_errorsFirstColumn = m_errorsFirstColumn == -1 ? column : qMin(m_errorsFirstColumn, column);
+        m_errorsLastColumn = qMax(m_errorsLastColumn, column);
+
+        auto modelGetter = m_modelGetter;
+        m_viewModel->ColumnComponents.AddComponent(FieldHasErrorRole, column, ViewModelsTableColumnComponents::ColumnComponentData()
+                                                   .SetGetter([modelGetter, errorIds](const QModelIndex& index) -> std::optional<QVariant> {
+                                                        const auto* errors = rowErrors(modelGetter, index);
+                                                        if(errors == nullptr) {
+                                                            return 0;
+                                                        }
+                                                        for(const auto& id : errorIds) {
+                                                            if(errors->Has(id)) {
+                                                                return severityCode(id);
+                                                            }
+                                                        }
+                                                        return 0;
+                                                    }));
+        m_viewModel->ColumnComponents.AddComponent(Qt::ToolTipRole, column, ViewModelsTableColumnComponents::ColumnComponentData()
+                                                   .SetGetter([modelGetter, errorIds](const QModelIndex& index) -> std::optional<QVariant> {
+                                                        const auto* errors = rowErrors(modelGetter, index);
+                                                        if(errors == nullptr) {
+                                                            return QString();
+                                                        }
+                                                        QStringList texts;
+                                                        for(const auto& id : errorIds) {
+                                                            if(errors->Has(id)) {
+                                                                auto foundIt = internal::GlobalErrorDescriptions.constFind(id);
+                                                                texts.append(foundIt != internal::GlobalErrorDescriptions.cend() && foundIt->Text != nullptr ? foundIt->Text->Native() : id.AsString());
+                                                            }
+                                                        }
+                                                        return texts.join("\n");
+                                                    }));
+        return *this;
+    }
+
+    // Repaints the columns registered by AddErrors (from the first to the last one) when the dispatcher fires,
+    // usually the aggregated errors of all rows (LocalPropertyErrorsModel::OnChanged)
+    TViewModelsColumnComponentsBuilder& AttachErrorsDependence(const char* cdl, const Dispatcher* dispatcher)
+    {
+        Q_ASSERT(m_errorsFirstColumn != -1);
+        m_viewModel->AttachDependence(cdl, dispatcher, m_errorsFirstColumn, m_errorsLastColumn);
         return *this;
     }
 
@@ -929,8 +992,44 @@ private:
 
 #endif
 private:
+    template<class V>
+    static const LocalPropertyErrorsModel& rowErrorsModel(const V& row)
+    {
+        if constexpr (ViewModelsHasErrorsMember<V>::value) {
+            return row.Errors;
+        } else {
+            return (*row).Errors;
+        }
+    }
+
+    static const LocalPropertyErrorsModel* rowErrors(const FModelModelGetter& modelGetter, const QModelIndex& index)
+    {
+        const auto* model = modelGetter();
+        if(model == nullptr || index.row() >= model->GetSize()) {
+            return nullptr;
+        }
+        ConstValueType row = model->At(index.row());
+        const auto& errors = rowErrorsModel(row);
+        return errors.IsEmpty() ? nullptr : &errors;
+    }
+
+    static qint32 severityCode(const Name& id)
+    {
+        auto foundIt = internal::GlobalErrorDescriptions.constFind(id);
+        if(foundIt == internal::GlobalErrorDescriptions.cend()) {
+            return 1;
+        }
+        switch(foundIt->Severity) {
+        case QtWarningMsg: return 2;
+        case QtInfoMsg: return 3;
+        default: return 1;
+        }
+    }
+
     FModelModelGetter m_modelGetter;
     qint32 m_currentColumn;
+    qint32 m_errorsFirstColumn;
+    qint32 m_errorsLastColumn;
 #ifdef UNITS_MODULE_LIB
     const class Measurement* m_currentMeasurement;
     Array<qint32> m_currentMeasurementColumns;
