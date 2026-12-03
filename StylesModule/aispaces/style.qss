@@ -110,3 +110,19 @@ WPSCPathButton:hover {
 WPSCPathButton[Current="true"]:hover {
     color: @ctext.active;
 }
+
+/* Reference selectors (Dashboard bar and copy headers, WPSCDDToolboxManager): text color by the reference.
+   Survey - red, Plan - blue. A copy with Default takes the color of its Dashboard reference. Prototypes - default color. */
+QPushButton[a_reference="survey"],
+QPushButton[a_reference="survey"]:hover,
+QPushButton[a_reference="survey"]:pressed,
+QPushButton[a_reference="survey"]:open {
+    color: @c.error;
+}
+
+QPushButton[a_reference="plan"],
+QPushButton[a_reference="plan"]:hover,
+QPushButton[a_reference="plan"]:pressed,
+QPushButton[a_reference="plan"]:open {
+    color: @ctext.1;
+}

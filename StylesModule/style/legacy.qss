@@ -62,33 +62,9 @@ WidgetsDoubleSpinBoxLayout QCheckBox {
 }
 
 /* TEMP (backup style/style.qss) */
-WidgetsDoubleSpinBoxLayout QRadioButton {
-    margin: 0px;
-    padding: 0px;
-}
-
-/* TEMP (backup style/style.qss) */
 WidgetsDoubleSpinBoxLayout QLineEdit#lineedit,
 WidgetsSpinBoxLayout QLineEdit#lineedit {
     max-width: 40px;
-}
-
-/* TEMP (backup style/style.qss) */
-QCalendarWidget QToolButton#qt_calendar_nextmonth {
-    qproperty-icon: url("@cPath/chevron-right.svg");
-}
-
-/* TEMP (backup style/style.qss) */
-QCalendarWidget QToolButton#qt_calendar_prevmonth {
-    qproperty-icon: url("@cPath/chevron-left.svg");
-}
-
-/* TEMP (backup style/style.qss) */
-WidgetsCalendarWidget {
-    qproperty-outOfRangeBorder: transparent;
-    qproperty-outOfRangeColor: @ctext.disabled;
-    qproperty-outOfRangeBackground: transparent;
-    qproperty-selectedDatesBackground: @ctext.1;
 }
 
 /* TEMP (backup style/style.qss) */

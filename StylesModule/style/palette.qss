@@ -10,7 +10,7 @@ WidgetsStyleSettings {
     qproperty-enabledTableColor: @cbg.cell;
     qproperty-enabledTableAltColor: @cbg.cell2;
     qproperty-enabledTableTextColor: @ctext.active;
-    qproperty-disabledTableColor: @cbg.widget;
+    qproperty-disabledTableColor: transparent; /* read-only cells: no fill, only editable cells are tinted */
     qproperty-disabledTableAltColor: transparent;
     qproperty-disabledTableTextColor: @ctext.label;
     qproperty-showFocusMinFrame: 3;

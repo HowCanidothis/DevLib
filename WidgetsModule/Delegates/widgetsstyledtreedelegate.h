@@ -25,7 +25,7 @@ public:
     WidgetsStyledTreeDelegate(QObject* parent);
 
     FIndexPredicate IsOpenRow;    // open row (active item, expanded folder): open background, QSS :open, icon in the On state
-    FIndexPredicate IsSectionRow; // section header: no highlight, no buttons room and checked icons, text sectionTextColor
+    FIndexPredicate IsSectionRow; // section header: no highlight, no buttons room and checked icons, text sectionTextColor, sectionFontSize, sectionTextOffset
     // Narrow panel: rows are drawn as in the full tree and cut at the right edge of the highlight square (the row highlight
     // cut to a square of its height, rounded on the right); no buttons room and checked icons.
     bool Compact = false;

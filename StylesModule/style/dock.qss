@@ -106,15 +106,7 @@ QFrame#DockTitleBar {
     background: @cbg.1;
 }
 
-QToolButton#DockTitleBarClose {
-    qproperty-icon: url(@cPath/close.svg);
-    background: transparent;
-    border: none;
-}
-
-QToolButton#DockTitleBarClose:hover {
-    background: @c.error;
-}
+/* Window buttons of DockTitleBar (BtnMinimize, BtnMaximize, BtnClose): the window title bar rules in widgets.qss. */
 
 /* Tab close button of the area (DockTabCloser): the shared hover button (WidgetsHoverButton in style.qss), only the icon here. */
 WidgetsHoverButton#DockTabCloser {

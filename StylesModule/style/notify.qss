@@ -29,9 +29,17 @@ NotifyButton {
     qproperty-offset: 0px 0px;
 }
 
-/* The counter is the shared badge (QLabel a_counter, style.qss), red for notifications. It is not a child of the
-   button (placed by an attachment), so it is matched by its name. */
+/* The counter is the shared badge (QLabel a_counter, style.qss), small and red on the icon corner. It is not a child of
+   the button (placed by an attachment), so it is matched by its name. */
 QLabel#NotificationCounter[a_counter=true] {
+    min-width: @cControl.counterSmallSize;
+    max-width: @cControl.counterSmallSize;
+    min-height: @cControl.counterSmallSize;
+    max-height: @cControl.counterSmallSize;
+    border-radius: @cControl.counterSmallRadius;
+    margin: 0px;
+    font-size: @cFont.counterSmall;
+    font-weight: bold;
     background: @c.error;
 }
 

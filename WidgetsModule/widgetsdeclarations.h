@@ -342,6 +342,7 @@ DECLARE_GLOBAL_CHAR(Footer)
 DECLARE_GLOBAL_CHAR(InvertedModel)
 DECLARE_GLOBAL_CHAR(ActionWidget)
 DECLARE_GLOBAL_CHAR(Highlighted)
+DECLARE_GLOBAL_CHAR(VSeparator) // QFrame - vertical separator line between groups of controls (QSS QFrame[VSeparator=true])
 }
 
 #endif // WIDGETSDECLARATIONS_H

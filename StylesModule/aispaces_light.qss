@@ -13,6 +13,7 @@
 @cbg.wcell2: rgba(251,140,0, 0.08);
 @cbg.error: rgb(230,230,230);
 @cbg.widget: rgba(0, 0, 0, 0.03);
+@cbg.plate: rgb(247,247,247); /* opaque cbg.widget over cbg.2: tab plate, table header */
 @cbg.hover1: rgba(25, 118, 210, 0.08);
 @cbg.hover: rgb(238,238,238);
 @cbg.disabled: rgb(224, 224, 224); /* Figma: black 12% over cbg.2, opaque (borders and fills) */
@@ -72,6 +73,12 @@
 @cControl.iconSize: 20px;
 @cControl.iconPadding: 6px;
 @cControl.imageSize: 20px;
+/* Splitter handle thickness (QSplitter::handle) */
+@cSplitter.handleSize: 5px;
+/* Small counter on an icon corner (the bell) */
+@cControl.counterSmallSize: 12px;
+@cControl.counterSmallRadius: 6px;
+@cFont.counterSmall: 8px;
 /* Counter badge: counterPadding = counterSize + cControl.spacing + cControl.padding */
 @cControl.counterSize: 20px;
 @cControl.counterRadius: 10px;

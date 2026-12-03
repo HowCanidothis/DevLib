@@ -234,3 +234,21 @@ WidgetsEditingObjectSaveCancelButtons QPushButton#BtnCancel {
 QPushButton#BtnSave[a_control="13"] {
     qproperty-icon: url("@cPath/save.svg");
 }
+
+/* ---------------- Row actions on hover (WidgetsAbstractViewRowAttachment) ---------------- */
+/* The pane with row buttons over a table / tree row: the header plate (cbg.plate), rounded.
+   Default name WidgetsTVRAWidget; WPSCDrillCaseView names its pane TreeViewActionAttachment. */
+#WidgetsTVRAWidget,
+#TreeViewActionAttachment {
+    background: @cbg.plate;
+    border-radius: @cRadius.1;
+}
+
+/* ---------------- Calendar month arrows (QCalendarWidget navigation bar) ---------------- */
+QCalendarWidget QToolButton#qt_calendar_nextmonth {
+    qproperty-icon: url("@cPath/chevron-right.svg");
+}
+
+QCalendarWidget QToolButton#qt_calendar_prevmonth {
+    qproperty-icon: url("@cPath/chevron-left.svg");
+}

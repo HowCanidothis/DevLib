@@ -30,6 +30,8 @@ QFrame#TreeBarRail {
 /* Templates popup (WPSCTemplateControls::AttachPopup): rows start at the list edge, as the Search field above. */
 WidgetsStyledTreeView#TemplatePopupView {
     qproperty-rowInset: 0;
+    qproperty-sectionFontSize: 12; /* group headers (Favorites, My Templates) smaller than the rows */
+    qproperty-sectionTextOffset: -6; /* minus the item padding-left (cControl.iconPadding): headers at the Search field edge */
 }
 
 /* ---------------- Empty state (WPSCEmptyState) ---------------- */

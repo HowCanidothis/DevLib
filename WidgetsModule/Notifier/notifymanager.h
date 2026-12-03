@@ -49,7 +49,10 @@ public:
 private Q_SLOTS:
     void rearrange();
     void showNext();
-    QRect desktopRect() const;
+    // Area the popups are placed in: the active window, else DefaultWindow, else the primary screen.
+    QRect hostRect() const;
+    // Room above the stack kept free: ReservedHeight, at most a third of the area height (small windows).
+    qint32 reservedHeight(const QRect& host) const;
 
 private:
     QQueue<NotifyDataPtr> m_dataQueue;

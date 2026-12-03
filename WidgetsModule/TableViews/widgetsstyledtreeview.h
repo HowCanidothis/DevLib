@@ -19,6 +19,8 @@ class WidgetsStyledTreeView : public QTreeView
     Q_PROPERTY(int rowInset MEMBER RowInset)                           // left inset of every row: highlight, icon, text, left row buttons (marks like a bookmark line stay left of it)
     Q_PROPERTY(int childHighlightInset MEMBER ChildHighlightInset)     // left edge of the background of a child row
     Q_PROPERTY(QColor sectionTextColor MEMBER SectionTextColor)        // text of section headers (invalid - as other rows)
+    Q_PROPERTY(int sectionFontSize MEMBER SectionFontSize)             // font of section headers, px (0 - as other rows)
+    Q_PROPERTY(int sectionTextOffset MEMBER SectionTextOffset)         // shift of section header text from the row text place, px (< 0 - to the left)
     Q_PROPERTY(int rowButtonsMargin MEMBER RowButtonsMargin)           // gap between row buttons (WidgetsAbstractViewRowAttachment) and the row edge
 public:
     explicit WidgetsStyledTreeView(QWidget* parent = nullptr);
@@ -35,6 +37,8 @@ public:
     qint32 RowInset;
     qint32 ChildHighlightInset;
     QColor SectionTextColor;
+    qint32 SectionFontSize;
+    qint32 SectionTextOffset;
     qint32 RowButtonsMargin;
 
 private:

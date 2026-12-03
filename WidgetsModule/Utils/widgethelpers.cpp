@@ -783,8 +783,7 @@ LocalPropertyInt& WidgetAbstractButtonWrapper::WidgetCounter() const
         property->SetSetterHandler(ThreadHandlerMain);
         // The badge is a child of the widget that owns the property: no MakeSafe needed.
         property->ConnectAndCall(CONNECTION_DEBUG_LOCATION, [badge](qint32 value) {
-            badge->setText(QString::number(value));
-            badge->setVisible(value != 0);
+            badge->setText(QString::number(value)); // shown for 0 too
         });
         return property;
     });

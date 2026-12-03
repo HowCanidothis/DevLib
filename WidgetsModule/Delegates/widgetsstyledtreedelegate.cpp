@@ -75,14 +75,22 @@ void WidgetsStyledTreeDelegate::paint(QPainter* painter, const QStyleOptionViewI
     if(view != nullptr) {
         if(!section) {
             paintHighlight(painter, optCopy, index, view);
-        } else if(view->SectionTextColor.isValid()) {
-            optCopy.palette.setColor(QPalette::Text, view->SectionTextColor);
+        } else {
+            if(view->SectionTextColor.isValid()) {
+                optCopy.palette.setColor(QPalette::Text, view->SectionTextColor);
+            }
+            if(view->SectionFontSize > 0) {
+                optCopy.font.setPixelSize(view->SectionFontSize);
+            }
         }
         // Background is drawn: the style gets only :open (text color), without background and frame states.
         optCopy.state &= ~(QStyle::State_MouseOver | QStyle::State_Selected | QStyle::State_HasFocus);
     }
     if(view != nullptr) {
         optCopy.rect.setLeft(optCopy.rect.left() + view->RowInset); // the content starts at the row inset (sections too)
+        if(section) {
+            optCopy.rect.setLeft(optCopy.rect.left() + view->SectionTextOffset);
+        }
     }
     const auto* itemView = qobject_cast<const QAbstractItemView*>(option.widget);
     if(!Compact && !section && itemView != nullptr) {

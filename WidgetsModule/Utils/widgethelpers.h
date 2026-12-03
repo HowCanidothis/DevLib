@@ -389,7 +389,7 @@ public:
 
     LocalPropertyBool& WidgetChecked() const;
     TranslatedStringPtr WidgetText() const;
-    // Counter badge on the right side of the button (QLabel[a_counter=true], styled in QSS); hidden while the value is 0.
+    // Counter badge on the right side of the button (QLabel[a_counter=true], styled in QSS); shown for 0 too.
     // Created on the first call; SetControl(ButtonRole::AddIconCounter) creates it. Bind from outside: WidgetCounter().ConnectFrom(...).
     LocalPropertyInt& WidgetCounter() const;
     Dispatcher& OnClicked() const;

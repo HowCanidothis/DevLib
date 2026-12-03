@@ -80,16 +80,15 @@ NotifyManager& NotifyManager::GetInstance()
 
 void NotifyManager::rearrange()
 {
-    auto desktopRect = this->desktopRect();
-    QPoint bottomRignt = desktopRect.bottomRight();
-    // Popups are centered horizontally on the active screen and stacked up from its bottom.
-    const qint32 left = desktopRect.left() + (desktopRect.width() - Width) / 2;
+    const QRect host = hostRect();
+    // Popups are centered horizontally on the active window and stacked up from its bottom.
+    const qint32 left = host.left() + (host.width() - Width) / 2;
 
     qint32 index = 1;
     qint32 height = 0;
     for(NotifyWidget* notifyWidget : m_notifyList) {
         height += notifyWidget->height() + Spacing;
-        QPoint pos(left, bottomRignt.y() - height - BottomMargin);
+        QPoint pos(left, host.bottom() - height - BottomMargin);
         notifyWidget->setFixedWidth(Width);
         //notifyWidget->setFixedHeight(Height);
         notifyWidget->setProperty("pos", pos);
@@ -105,11 +104,19 @@ void NotifyManager::rearrange()
         index++;
     }
 
-    m_freeHeight = bottomRignt.y() - height - ReservedHeight;
+    // Free room left in the area for the next popups (pixels).
+    m_freeHeight = host.height() - height - reservedHeight(host);
 }
 
 void NotifyManager::showNext()
 {
+    // The area can change between popups (another window became active): the room is counted from the shown popups.
+    qint32 taken = 0;
+    for(NotifyWidget* notifyWidget : m_notifyList) {
+        taken += notifyWidget->height() + Spacing;
+    }
+    const QRect host = hostRect();
+    m_freeHeight = host.height() - taken - reservedHeight(host);
     if(m_freeHeight < 0 || m_dataQueue.isEmpty()) {
         return;
     }
@@ -125,14 +132,11 @@ void NotifyManager::showNext()
     notify->setFixedWidth(Width);
     //notify->setFixedHeight(Height);
 
-    QRect desktopRect = this->desktopRect();
-
     notify->ShowGriant(DisplayTime);
 
     qint32 usedSpace = notify->height() + Spacing;
-    QPoint bottomRignt = desktopRect.bottomRight();
-    QPoint pos(desktopRect.left() + (desktopRect.width() - notify->width()) / 2,
-               m_freeHeight + ReservedHeight - usedSpace - BottomMargin);
+    QPoint pos(host.left() + (host.width() - notify->width()) / 2,
+               host.bottom() - taken - usedSpace - BottomMargin);
 
     m_freeHeight -= usedSpace;
 
@@ -148,14 +152,19 @@ void NotifyManager::showNext()
     });
 }
 
-QRect NotifyManager::desktopRect() const
+QRect NotifyManager::hostRect() const
 {
-    // Active screen: the screen of the active window, else of DefaultWindow, else the primary one.
-    // Available geometry - without the task bar.
+    // The active window of the application, else DefaultWindow; without both - the available area of the primary screen.
     QWidget* window = QApplication::activeWindow();
     window = window == nullptr ? DefaultWindow : window;
-    QScreen* screen = window != nullptr ? window->screen() : nullptr;
-    screen = screen == nullptr ? QGuiApplication::primaryScreen() : screen;
-    return screen->availableGeometry();
+    if(window != nullptr) {
+        return window->frameGeometry();
+    }
+    return QGuiApplication::primaryScreen()->availableGeometry();
+}
+
+qint32 NotifyManager::reservedHeight(const QRect& host) const
+{
+    return qMin(ReservedHeight.Native(), host.height() / 3);
 }
 

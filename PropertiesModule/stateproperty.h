@@ -1256,6 +1256,13 @@ public:
     const TPtr& GetData() const { return m_data; }
     qint32 GetLockCounter() const { return m_lockCounter; }
     const StateCalculator<bool>& GetCalculator() const { return m_calculator; }
+    // Constant data without a calculation (DefaultImmutableData): IsValid follows the calculator Valid
+    // (ConnectFromStateProperty), so the calculator is marked valid too; the calculator stays disabled
+    void SetConstantValid()
+    {
+        m_calculator.Valid.SetState(true);
+        m_data->IsValid.SetState(true);
+    }
     SmartPointer* GetCapturer() { return m_calculator.GetCapturer(); }
 
 protected:
@@ -1285,7 +1292,7 @@ struct DefaultImmutableData
 #define IMPLEMENT_DEFAULT_IMMUTABLE_DATA(T) \
 const StateImmutableDataPtr<T> DefaultImmutableData<T>::Value = []{ \
         auto result = ::make_shared<StateImmutableData<T>>(::make_shared<T>()); \
-        result->IsValid.SetState(true); \
+        result->SetConstantValid(); \
         return result; \
 }();
 

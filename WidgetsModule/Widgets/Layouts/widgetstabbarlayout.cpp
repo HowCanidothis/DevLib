@@ -16,6 +16,7 @@ WidgetsTabBarLayout::WidgetsTabBarLayout(QWidget *parent)
     , m_currentIndex(-1)
     , m_icon(nullptr)
     , m_collapsable(false)
+    , m_stretchButtons(false)
 {
     ui->setupUi(this);
 
@@ -157,6 +158,25 @@ void WidgetsTabBarLayout::setButtonsGap(qint32 gap)
     ui->horizontalLayout->setSpacing(gap);
 }
 
+void WidgetsTabBarLayout::setStretchButtons(bool stretch)
+{
+    if(m_stretchButtons == stretch) {
+        return;
+    }
+    m_stretchButtons = stretch;
+    for(auto* button : m_buttons) {
+        applyButtonPolicy(button);
+    }
+    // The spacer after the buttons takes the free width only while the buttons keep their content width.
+    ui->horizontalSpacer->changeSize(stretch ? 0 : 40, 20, stretch ? QSizePolicy::Fixed : QSizePolicy::Expanding, QSizePolicy::Minimum);
+    ui->horizontalLayout->invalidate();
+}
+
+void WidgetsTabBarLayout::applyButtonPolicy(QPushButton* button) const
+{
+    button->setSizePolicy(m_stretchButtons ? QSizePolicy::Expanding : QSizePolicy::Preferred, button->sizePolicy().verticalPolicy());
+}
+
 void WidgetsTabBarLayout::setTitle(const QString& text)
 {
     auto* widget = currentWidget();
@@ -201,6 +221,7 @@ void WidgetsTabBarLayout::insertPage(int index, QWidget* page)
         m_currentIndex.SetValueForceInvoke(m_buttons.indexOf(b));
     });
     m_buttons.insert(index, b);
+    applyButtonPolicy(b);
     page->setProperty("a_is_page", true);
     ui->horizontalLayout->insertWidget(index, b);
     QVBoxLayout* l = reinterpret_cast<QVBoxLayout*>(ui->contentWidget->layout());

@@ -16,6 +16,8 @@ class WidgetsTabBarLayout : public QFrame
     Q_PROPERTY(qint32 gap READ gap WRITE setGap)
     Q_PROPERTY(qint32 buttonsGap READ buttonsGap WRITE setButtonsGap)
     Q_PROPERTY(bool collapsable READ collapsable WRITE setCollapsable)
+    // true: the tab buttons share the whole width (QSS qproperty-stretchButtons), false: content width, aligned left.
+    Q_PROPERTY(bool stretchButtons READ stretchButtons WRITE setStretchButtons)
     Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY pageTitleChanged)
 
 public:
@@ -34,6 +36,9 @@ public:
 
     bool collapsable() const;
     void setCollapsable(bool collapsable);
+
+    bool stretchButtons() const { return m_stretchButtons; }
+    void setStretchButtons(bool stretch);
 
     void setGap(qint32 gap);
     void SetIcons(const QVector<const Name*>& icons);
@@ -61,6 +66,9 @@ private:
     LocalPropertyInt m_currentIndex;
     class QLabel* m_icon;
     bool m_collapsable;
+    bool m_stretchButtons;
+
+    void applyButtonPolicy(class QPushButton* button) const;
 };
 
 #endif // WIDGETSTABBARLAYOUT_H

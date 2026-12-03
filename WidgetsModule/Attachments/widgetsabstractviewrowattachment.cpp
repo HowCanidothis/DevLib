@@ -43,6 +43,7 @@ WidgetsAbstractViewRowAttachment::WidgetsAbstractViewRowAttachment(const std::fu
     if(m_pane->objectName().isEmpty()) {
         m_pane->setObjectName("WidgetsTVRAWidget");
     }
+    m_pane->setAttribute(Qt::WA_StyledBackground); // a plain QWidget pane paints its QSS background (widgets.qss) only with it
     StyleUtils::InstallSizeAdjuster(m_pane);
 }
 

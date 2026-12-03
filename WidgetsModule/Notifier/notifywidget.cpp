@@ -15,7 +15,7 @@ static QString typeToText(qint32 type)
     case NotifyManager::Error: return "error";
     case NotifyManager::Warning: return "warning";
     case NotifyManager::Info: return "info";
-    default: return "unknown";
+    default: return "info"; // never without a background
     }
 }
 
@@ -29,6 +29,8 @@ NotifyWidget::NotifyWidget(const NotifyDataPtr& data, QWidget *parent)
     setWindowFlags(Qt::FramelessWindowHint|Qt::WindowSystemMenuHint| Qt::Tool | Qt::WindowStaysOnTopHint);
     // Transparent window corners: the rounded background comes from QSS (notify.qss), no window mask.
     setAttribute(Qt::WA_TranslucentBackground);
+    // With a translucent window Qt no longer fills it: the QSS background is painted by the widget itself.
+    setAttribute(Qt::WA_StyledBackground);
 
     QString typeStr = typeToText(data->Type);
 
