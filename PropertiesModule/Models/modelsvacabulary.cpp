@@ -32,6 +32,30 @@ const QVariant& ModelsVocabulary::SelectValue(const Name& name, const QHash<Name
     return result;
 }
 
+qint32 ModelsVocabulary::FindByKey(const QString& key) const
+{
+    if(key.isEmpty()) {
+        return -1;
+    }
+    const auto& keyColumn = GetKeyColumn();
+    return Find([&](const QHash<Name, QVariant>& row){
+        return SelectValue(keyColumn, row).toString() == key;
+    });
+}
+
+bool ModelsVocabulary::ApplyByKey(const QString& key, const QVector<FFieldApplier>& fields) const
+{
+    auto index = FindByKey(key);
+    if(index == -1) {
+        return false;
+    }
+    const auto& row = At(index);
+    for(const auto& field : fields) {
+        field(row);
+    }
+    return true;
+}
+
 const ModelsVocabulary::HeaderDataValue& ModelsVocabulary::GetHeader(qint32 column) const
 {
     static ModelsVocabulary::HeaderDataValue result = { Name(), TR_NONE, nullptr};
@@ -67,6 +91,8 @@ TViewModelsListBase<ModelsVocabulary>* ModelsVocabulary::CreateListModel(qint32 
         }
         case Qt::UserRole:
             return QVariant(index.row() - 1);
+        case IdRole: // catalog key (first column), empty for the first empty row
+            return ptr->GetKey(index.row() - 1);
         default: break;
         }
         return QVariant();

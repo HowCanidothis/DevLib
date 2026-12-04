@@ -221,6 +221,9 @@ public:
     LineData AddData(const Name& id, QWidget* widget, const FTranslationHandler& title = nullptr, const QVector<Dispatcher*>& labelUpdaters = QVector<Dispatcher*>(), Qt::Orientation orientation = Qt::Horizontal);
     LineData AddTableView(const Name& id, ViewModelsTableBase* viewModel = nullptr, const Latin1Name& stateTag = Latin1Name());
 
+    LineData AddCatalog(const Name& id, const FTranslationHandler& title, QAbstractItemModel* model,
+                        const std::function<LocalPropertyString* ()>& keyGetter);
+
     QWidget* OpenSection(const FTranslationHandler& header);
     QWidget* CloseSection();
     void Bind();
@@ -392,6 +395,13 @@ struct TPropertiesToolWrapper {
     {
         auto* property = &propertyGetter(m_object);
         return Register(m_folder->AddProperty(propertyName, title, [property]() -> LocalProperty<Name>* { return property; }, modelGetter, modelColumn));
+    }
+
+    LineData AddCatalog(const Name& id, const FTranslationHandler& title, QAbstractItemModel* model,
+                        const std::function<LocalPropertyString& (T*)>& keyGetter)
+    {
+        auto* key = &keyGetter(m_object);
+        return Register(m_folder->AddCatalog(id, title, model, [key]{ return key; }));
     }
 
     LineData AddBoolProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyBool& (T*)>& propertyGetter){
