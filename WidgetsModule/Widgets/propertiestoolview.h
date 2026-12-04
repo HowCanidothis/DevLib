@@ -44,6 +44,8 @@ struct PropertiesToolViewWrapper {
 
     template <typename T>
     struct TPropertiesToolWrapper<T> CreateObjectWrapper(T* object, bool visibleByDefault = false);
+    template <typename T>
+    struct TPropertiesToolWrapper<T> CreateObjectWrapper(const std::function<T* ()>& objectGetter, bool visibleByDefault = false);
 };
 
 class PropertiesToolFolderView : public QFrame
@@ -348,9 +350,15 @@ inline LineData PropertiesToolView::AddProperty<LocalPropertyBool>(const Name& p
 
 template <typename T>
 struct TPropertiesToolWrapper {
+    using FObjectGetter = std::function<T* ()>;
+
     TPropertiesToolWrapper(T* object, PropertiesToolView* folder, bool visibleByDefault = false)
+        : TPropertiesToolWrapper([object]{ return object; }, folder, visibleByDefault)
+    {}
+
+    TPropertiesToolWrapper(const FObjectGetter& objectGetter, PropertiesToolView* folder, bool visibleByDefault = false)
         : m_folder(folder)
-        , m_object(object)
+        , m_objectGetter(objectGetter)
     {
         if(visibleByDefault) {
             OnPropertyAdded->Connect(CDL, [](const LineData& ld) {
@@ -379,48 +387,49 @@ struct TPropertiesToolWrapper {
     }
 
     template<class Property>
-    LineData AddProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<Property& (T*)>& propertyGetter, const std::function<ModelsStandardListModelPtr ()>& modelGetter)
+    LineData AddProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<Property& (T*)>& member, const std::function<ModelsStandardListModelPtr ()>& modelGetter)
     {
-        auto* property = &propertyGetter(m_object);
-        return Register(m_folder->AddProperty<Property>(propertyName, title, [property]{ return property; }, modelGetter));
+        return Register(m_folder->AddProperty<Property>(propertyName, title, getter(member), modelGetter));
     }
 
     template<typename Property>
-    LineData AddProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<Property& (T*)>& propertyGetter){
-        auto* property = &propertyGetter(m_object);
-        return Register(m_folder->AddProperty<Property>(propertyName, title, [property]{ return property; }));
+    LineData AddProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<Property& (T*)>& member){
+        return Register(m_folder->AddProperty<Property>(propertyName, title, getter(member)));
     }
 
-    LineData AddIdProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalProperty<Name>& (T*)>& propertyGetter, const std::function<QAbstractItemModel*()>& modelGetter, int modelColumn = 0)
+    LineData AddIdProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalProperty<Name>& (T*)>& member, const std::function<QAbstractItemModel*()>& modelGetter, int modelColumn = 0)
     {
-        auto* property = &propertyGetter(m_object);
-        return Register(m_folder->AddProperty(propertyName, title, [property]() -> LocalProperty<Name>* { return property; }, modelGetter, modelColumn));
+        return Register(m_folder->AddProperty(propertyName, title, getter(member), modelGetter, modelColumn));
     }
 
-    LineData AddCatalog(const Name& id, const FTranslationHandler& title, QAbstractItemModel* model,
-                        const std::function<LocalPropertyString& (T*)>& keyGetter)
+    LineData AddCatalog(const Name& id, const FTranslationHandler& title, QAbstractItemModel* model, const std::function<LocalPropertyString& (T*)>& member)
     {
-        auto* key = &keyGetter(m_object);
-        return Register(m_folder->AddCatalog(id, title, model, [key]{ return key; }));
+        return Register(m_folder->AddCatalog(id, title, model, getter(member)));
     }
 
-    LineData AddBoolProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyBool& (T*)>& propertyGetter){
-        return AddProperty<LocalPropertyBool>(propertyName, title, propertyGetter);
+    LineData AddBoolProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyBool& (T*)>& member)
+    {
+        return AddProperty<LocalPropertyBool>(propertyName, title, member);
     }
-    LineData AddStringProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyString& (T*)>& propertyGetter){
-        return AddProperty<LocalPropertyString>(propertyName, title, propertyGetter);
+
+    LineData AddStringProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyString& (T*)>& member)
+    {
+        return AddProperty<LocalPropertyString>(propertyName, title, member);
     }
-    LineData AddTextProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyString& (T*)>& propertyGetter){
-        auto* property = &propertyGetter(m_object);
-        return Register(m_folder->AddTextProperty(propertyName, title, [property]{ return property; }));
+
+    LineData AddTextProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyString& (T*)>& member)
+    {
+        return Register(m_folder->AddTextProperty(propertyName, title, getter(member)));
     }
-    LineData AddColorProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyColor& (T*)>& propertyGetter, bool hasAlpha = true) {
-        auto* property = &propertyGetter(m_object);
-        return Register(m_folder->AddColorProperty(propertyName, title, [property]{ return property; }, hasAlpha));
+
+    LineData AddColorProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyColor& (T*)>& member, bool hasAlpha = true)
+    {
+        return Register(m_folder->AddColorProperty(propertyName, title, getter(member), hasAlpha));
     }
+
     template<class Enum>
-    LineData AddEnumProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertySequentialEnum<Enum>& (T*)>& propertyGetter, const QSet<qint32>& items = QSet<qint32>()){
-        auto* property = &propertyGetter(m_object);
+    LineData AddEnumProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertySequentialEnum<Enum>& (T*)>& member, const QSet<qint32>& items = QSet<qint32>())
+    {
         std::function<void (ModelsStandardListModelContainer&)> handler = [](ModelsStandardListModelContainer&){};
         if(!items.isEmpty()){
             handler = [items](ModelsStandardListModelContainer& c){
@@ -431,78 +440,103 @@ struct TPropertiesToolWrapper {
                 c.resize(std::distance(c.begin(), end));
             };
         }
-        return Register(m_folder->AddProperty<Enum>(propertyName, title, [property]{ return property; }, handler));
-    }
-    LineData AddIntProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyIntOptional&(T*)>& propertyGetter){
-        return AddProperty<LocalPropertyIntOptional>(propertyName, title, propertyGetter);
-    }
-    LineData AddIntProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyInt&(T*)>& propertyGetter){
-        return AddProperty<LocalPropertyInt>(propertyName, title, propertyGetter);
-    }
-    LineData AddDoubleProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyDoubleOptional&(T*)>& propertyGetter){
-        return AddProperty<LocalPropertyDoubleOptional>(propertyName, title, propertyGetter);
-    }
-    LineData AddDoubleProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyDouble&(T*)>& propertyGetter){
-        return AddProperty<LocalPropertyDouble>(propertyName, title, propertyGetter);
-    }
-#ifdef UNITS_MODULE_LIB
-    LineData AddDoubleProperty(const Name& propertyName, const Measurement* measurement, const FTranslationHandler& title, const std::function<LocalPropertyDoubleOptional&(T*)>& propertyGetter, const QVector<Dispatcher*>& labelUpdaters = QVector<Dispatcher*>()){
-        auto property = &propertyGetter(m_object);
-        FTranslationHandler titleUnit;
-        if(title().contains(MEASUREMENT_UN) || measurement->CurrentUnitLabel.Native().isEmpty()){
-            titleUnit = title;
-        } else {
-            titleUnit = TR(QString("%1 (%un)").arg(title()), title);
-        }
-        return Register(m_folder->AddDoubleProperty(propertyName, measurement, titleUnit, [property]{ return property; }, labelUpdaters));
-    }
-    LineData AddDoubleProperty(const Name& propertyName, const Measurement* measurement, const FTranslationHandler& title, const std::function<LocalPropertyDouble&(T*)>& propertyGetter, const QVector<Dispatcher*>& labelUpdaters = QVector<Dispatcher*>()){
-        auto property = &propertyGetter(m_object);
-        FTranslationHandler titleUnit;
-        if(title().contains(MEASUREMENT_UN) || measurement->CurrentUnitLabel.Native().isEmpty()){
-            titleUnit = title;
-        } else {
-            titleUnit = TR(QString("%1 (%un)").arg(title()), title);
-        }
-        return Register(m_folder->AddProperty<LocalPropertyDouble>(propertyName, measurement, titleUnit, [property]{ return property; }, labelUpdaters));
-    }
-//    LineData AddDoubleProperty(const Name& propertyName, const Measurement* measurement, const FTranslationHandler& title, const std::function<StateParameterProperty<LocalPropertyDoubleOptional>&(T*)>& propertyGetter){
-//        return AddDoubleProperty(propertyName, title, measurement, [propertyGetter](T* o) -> LocalPropertyDoubleOptional& { return propertyGetter(o).InputValue; });
-//    }
-#endif
-    TPropertiesToolWrapper<T>& WrapVisible(const char* locationInfo, DispatcherConnectionsSafe& connections){
-        return WrapVisible(locationInfo, &m_object->IsActive, connections);
+        return Register(m_folder->AddProperty<Enum>(propertyName, title, getter(member), handler));
     }
 
+    LineData AddIntProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyIntOptional&(T*)>& member)
+    {
+        return AddProperty<LocalPropertyIntOptional>(propertyName, title, member);
+    }
+
+    LineData AddIntProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyInt&(T*)>& member)
+    {
+        return AddProperty<LocalPropertyInt>(propertyName, title, member);
+    }
+
+    LineData AddDoubleProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyDoubleOptional&(T*)>& member)
+    {
+        return AddProperty<LocalPropertyDoubleOptional>(propertyName, title, member);
+    }
+
+    LineData AddDoubleProperty(const Name& propertyName, const FTranslationHandler& title, const std::function<LocalPropertyDouble&(T*)>& member)
+    {
+        return AddProperty<LocalPropertyDouble>(propertyName, title, member);
+    }
+
+#ifdef UNITS_MODULE_LIB
+    LineData AddDoubleProperty(const Name& propertyName, const Measurement* measurement, const FTranslationHandler& title, const std::function<LocalPropertyDoubleOptional&(T*)>& member, const QVector<Dispatcher*>& labelUpdaters = QVector<Dispatcher*>()){
+        FTranslationHandler titleUnit;
+        if(title().contains(MEASUREMENT_UN) || measurement->CurrentUnitLabel.Native().isEmpty()){
+            titleUnit = title;
+        } else {
+            titleUnit = TR(QString("%1 (%un)").arg(title()), title);
+        }
+        return Register(m_folder->AddDoubleProperty(propertyName, measurement, titleUnit, getter(member), labelUpdaters));
+    }
+    LineData AddDoubleProperty(const Name& propertyName, const Measurement* measurement, const FTranslationHandler& title, const std::function<LocalPropertyDouble&(T*)>& member, const QVector<Dispatcher*>& labelUpdaters = QVector<Dispatcher*>()){
+        FTranslationHandler titleUnit;
+        if(title().contains(MEASUREMENT_UN) || measurement->CurrentUnitLabel.Native().isEmpty()){
+            titleUnit = title;
+        } else {
+            titleUnit = TR(QString("%1 (%un)").arg(title()), title);
+        }
+        return Register(m_folder->AddProperty<LocalPropertyDouble>(propertyName, measurement, titleUnit, getter(member), labelUpdaters));
+    }
+//    LineData AddDoubleProperty(const Name& propertyName, const Measurement* measurement, const FTranslationHandler& title, const std::function<StateParameterProperty<LocalPropertyDoubleOptional>&(T*)>& member){
+//        return AddDoubleProperty(propertyName, title, measurement, [member](T* o) -> LocalPropertyDoubleOptional& { return member(o).InputValue; });
+//    }
+#endif
+    // Connections of the lines live in their own holder (no pointer to the caller's container);
+    // the caller's connections own the OnPropertyAdded subscription and clear the holder on destruction.
     TPropertiesToolWrapper<T>& WrapVisible(const char* locationInfo, LocalPropertyBool* active, DispatcherConnectionsSafe& connections){
-        auto* pConnections = &connections;
-        auto subscribe = [locationInfo, active, pConnections](const LineData& data){
-            data.ContentVisibilityCommutator().ConnectFrom(locationInfo, *active).MakeSafe(*pConnections);
+        auto lineConnections = DispatcherConnectionsSafeCreate();
+        auto subscribe = [locationInfo, active, lineConnections](const LineData& data){
+            data.ContentVisibilityCommutator().ConnectFrom(locationInfo, *active).MakeSafe(*lineConnections);
         };
         for(const auto& data : m_properties){
             subscribe(data);
         }
         OnPropertyAdded->Connect(locationInfo, subscribe).MakeSafe(connections);
+        connections.append(::make_shared<DispatcherConnectionSafe>(DispatcherConnection([lineConnections]{
+            lineConnections->clear();
+        })));
         return *this;
     }
 
+    T* GetData() const { return m_objectGetter(); }
+
     SharedPointerInitialized<CommonDispatcher<const LineData&>> OnPropertyAdded;
-    T* GetData() { return m_object; }
+
 private:
+    template<class Property>
+    std::function<Property* ()> getter(const std::function<Property& (T*)>& member) const
+    {
+        auto objectGetter = m_objectGetter;
+        return [objectGetter, member]() -> Property* {
+            auto* object = objectGetter();
+            return object != nullptr ? &member(object) : nullptr;
+        };
+    }
+
     LineData Register(const LineData& data){
         m_properties.insert(data);
         OnPropertyAdded->Invoke(data);
         return data;
     }
 
-    T* m_object;
     PropertiesToolView* m_folder;
+    FObjectGetter m_objectGetter;
     QSet<LineData> m_properties;
 };
+
 
 template<typename T>
 struct TPropertiesToolWrapper<T> PropertiesToolViewWrapper::CreateObjectWrapper(T* object, bool visibleByDefault){
     return {object, GetView(), visibleByDefault};
+}
+template<typename T>
+struct TPropertiesToolWrapper<T> PropertiesToolViewWrapper::CreateObjectWrapper(const std::function<T* ()>& objectGetter, bool visibleByDefault){
+    return {objectGetter, GetView(), visibleByDefault};
 }
 inline CommonDispatcher<const LineData&>& PropertiesToolViewWrapper::OnPropertyAdded() const {
     return GetView()->OnPropertyAdded;
