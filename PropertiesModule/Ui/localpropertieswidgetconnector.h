@@ -252,6 +252,9 @@ public:
                    setCurrentIndex(comboBox.ComboBox, [property, getter](const QModelIndex& index) -> bool {
                         return property->operator==(getter(index));
                    });
+                   if constexpr (std::is_same<typename T::value_type, QString>::value) {
+                       showTextIfNotFound(comboBox.ComboBox, property->Native());
+                   }
                 },
                 [property, comboBox, getter]{
                     *property = getter(currentIndex(comboBox.ComboBox));
@@ -269,6 +272,7 @@ private:
     void connectComboBox(QComboBox* combobox);
     static void setCurrentIndex(QComboBox* combobox, const std::function<bool (const QModelIndex&)>& handler);
     static QModelIndex currentIndex(QComboBox* combobox);
+    static void showTextIfNotFound(QComboBox* combobox, const QString& text);
 };
 
 class _Export LocalPropertiesLineEditConnector : public LocalPropertiesWidgetConnectorBase

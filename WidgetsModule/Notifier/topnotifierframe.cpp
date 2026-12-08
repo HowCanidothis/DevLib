@@ -167,11 +167,22 @@ TopNotifierFrameErrorsFocusComponent::~TopNotifierFrameErrorsFocusComponent()
 
 void TopNotifierFrameErrorsFocusComponent::FocusWidget(const Name& focusError)
 {
+    QWidget* hiddenWidget = nullptr;
     for(auto it(m_map.cbegin()), e(m_map.cend()); it != e; ++it) {
-        if(it.value().contains(focusError)) {
-            OnWidgetFocused(focusError, it.key());
+        if(!it.value().contains(focusError)) {
+            continue;
+        }
+        auto* widget = it.key();
+        if(widget->isVisible()) {
+            OnWidgetFocused(focusError, widget);
             return;
         }
+        if(hiddenWidget == nullptr) {
+            hiddenWidget = widget;
+        }
+    }
+    if(hiddenWidget != nullptr) {
+        OnWidgetFocused(focusError, hiddenWidget);
     }
 }
 

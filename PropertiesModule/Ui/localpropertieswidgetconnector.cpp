@@ -565,6 +565,13 @@ void LocalPropertiesComboBoxConnector::setCurrentIndex(QComboBox* comboBox, cons
     comboBox->setCurrentIndex(ViewModelWrapper(comboBox->model()).IndexOf(handler, comboBox->modelColumn()));
 }
 
+void LocalPropertiesComboBoxConnector::showTextIfNotFound(QComboBox* combobox, const QString& text)
+{
+    if(combobox->currentIndex() == -1 && combobox->isEditable()) {
+        combobox->setEditText(text);
+    }
+}
+
 QModelIndex LocalPropertiesComboBoxConnector::currentIndex(QComboBox* combobox)
 {
     if(combobox->currentIndex() == -1) {

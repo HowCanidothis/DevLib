@@ -83,6 +83,12 @@ void WidgetsAbstractViewRowAttachment::Attach(QAbstractItemView* v)
         m_target = nullptr;
     };
     v->connect(v, &QTableView::viewportEntered, reset);
+    WidgetWrapper(v->viewport()).AddEventFilter([this, v, reset](QObject*, QEvent* event){
+        if(event->type() == QEvent::Leave && m_pane->parent() == v->viewport()) {
+            reset();
+        }
+        return false;
+    });
 }
 
 bool WidgetsAbstractViewRowAttachment::SelectCurrentRow()
