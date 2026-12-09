@@ -2,10 +2,11 @@
    Sizes come from the roles (buttons - role Icon), only colors and images here. */
 
 /* ---------------- Popup (NotifyWidget, property a_type) ---------------- */
-/* The popup window has a translucent background: the rounded corners are drawn by this rule. */
+/* The popup window is cut by a mask of cornerRadius (int twin of cRadius.1): the rounded corners. */
 NotifyWidget {
     border: none;
     border-radius: @cRadius.1;
+    qproperty-cornerRadius: @cRadius.1n;
 }
 
 NotifyWidget[a_type="info"] {

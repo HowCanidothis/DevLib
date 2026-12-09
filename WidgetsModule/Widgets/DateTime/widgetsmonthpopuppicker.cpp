@@ -86,7 +86,12 @@ DispatcherConnections WidgetsMonthPopupPicker::ConnectModel(const char* location
 }
 
 void WidgetsMonthPopupPicker::ShowPopup() {
-    m_menu->exec(ui->dateEdit->mapToGlobal(ui->dateEdit->geometry().bottomLeft()));
+    // Under the calendar button, right edges aligned, as in WidgetsDatetimePopupPicker. The real size (QSS frame and the
+    // month editor) is known after polish and adjustSize; exec moves the menu inside the screen itself.
+    m_menu->ensurePolished();
+    m_menu->adjustSize();
+    auto* button = ui->CalendarButton;
+    m_menu->exec(button->mapToGlobal(QPoint(button->width() - m_menu->width(), button->height())));
 }
 
 void WidgetsMonthPopupPicker::ClosePopup() {

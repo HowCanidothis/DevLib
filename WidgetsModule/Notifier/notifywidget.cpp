@@ -4,6 +4,7 @@
 #include <QDesktopServices>
 #include <QApplication>
 #include <QPropertyAnimation>
+#include <QPainterPath>
 
 #include "WidgetsModule/Utils/widgethelpers.h"
 
@@ -27,10 +28,8 @@ NotifyWidget::NotifyWidget(const NotifyDataPtr& data, QWidget *parent)
     ui->setupUi(this);
 
     setWindowFlags(Qt::FramelessWindowHint|Qt::WindowSystemMenuHint| Qt::Tool | Qt::WindowStaysOnTopHint);
-    // Transparent window corners: the rounded background comes from QSS (notify.qss), no window mask.
-    setAttribute(Qt::WA_TranslucentBackground);
-    // With a translucent window Qt no longer fills it: the QSS background is painted by the widget itself.
-    setAttribute(Qt::WA_StyledBackground);
+    // An opaque window (a translucent one loses its QSS background together with windowOpacity on Windows):
+    // the rounded corners are cut by a mask of cornerRadius (notify.qss).
 
     QString typeStr = typeToText(data->Type);
 
@@ -94,4 +93,27 @@ void NotifyWidget::hideGriant()
         animation->deleteLater();
         OnDisappeared();
     });
+}
+
+void NotifyWidget::resizeEvent(QResizeEvent* event)
+{
+    Super::resizeEvent(event);
+    updateMask();
+}
+
+void NotifyWidget::showEvent(QShowEvent* event)
+{
+    Super::showEvent(event); // the style is polished by now: cornerRadius is set
+    updateMask();
+}
+
+void NotifyWidget::updateMask()
+{
+    if(m_cornerRadius <= 0) {
+        clearMask();
+        return;
+    }
+    QPainterPath path;
+    path.addRoundedRect(rect(), m_cornerRadius, m_cornerRadius);
+    setMask(QRegion(path.toFillPolygon().toPolygon()));
 }

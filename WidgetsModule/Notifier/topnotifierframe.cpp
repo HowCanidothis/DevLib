@@ -66,12 +66,20 @@ TopNotifierFrameErrorsComponent::TopNotifierFrameErrorsComponent(LocalPropertyEr
 {
     auto setText = m_updateText.Wrap(CONNECTION_DEBUG_LOCATION, [this, frame, errors]{
         m_defaultActivationHandlers.clear();
-        frame->WidgetText()->SetTranslationHandler([this, errors]{
+        frame->WidgetText()->SetTranslationHandler([this, errors, frame]{
             StringBuilder message;
             for(const Name& error : *errors) {
                 const auto* desc = errors->GetDescription(error);
                 if(desc == nullptr) {
                     message.XMLAddEnumerated(error.AsString());
+                } else if(desc->SourceActivationHandler != nullptr) {
+                    // The handler gets the frame: it acts where the error is shown.
+                    const auto handler = desc->SourceActivationHandler;
+                    auto activationHandler = ::make_shared<FAction>([frame, handler]{
+                        handler(frame);
+                    });
+                    m_defaultActivationHandlers.append(activationHandler);
+                    message.XMLAddEnumerated(message.XMLCreateHyperlink(desc->Text->Native(), activationHandler.get()));
                 } else if(desc->ActivationHandler != nullptr) {
                     message.XMLAddEnumerated(message.XMLCreateHyperlink(desc->Text->Native(), &desc->ActivationHandler));
                 } else if(m_useDefaultActionHandlers){

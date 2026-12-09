@@ -1768,7 +1768,7 @@ bool WidgetWrapper::RestoreGeometry(const QByteArray& geometry) const
     if (!restoredGeometry.isValid())
         restoredGeometry = QRect(QPoint(), w->sizeHint());
 
-    w->setMinimumSize(QHighDpi::fromNativePixels(w->minimumSize(), screen));
+    w->setMinimumSize(QHighDpi::fromNativePixels(minimumSize, screen)); // the stored one (native pixels), not the current one
 
     if (maximized || fullScreen) {
         // set geometry before setting the window state to make

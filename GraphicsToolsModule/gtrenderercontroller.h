@@ -207,6 +207,11 @@ public:
     void SetHiddenKeys(const QSet<Name>& keys);
     // Show flags, owner view and visibility key of the drawable against this view. Render thread.
     bool IsShown(const GtDrawableBase* drawable) const;
+    // Visibility keys whose projections (WPS: trajectory projections on the cube walls) this view does not draw; the drawable
+    // itself is drawn. Default: none.
+    void SetProjectionHiddenKeys(const QSet<Name>& keys);
+    // The projection of the drawable is drawn in this view (its visibility key is not in SetProjectionHiddenKeys). Render thread.
+    bool IsProjectionShown(const GtDrawableBase* drawable) const;
     void SetRenderPath(const GtRenderPathPtr& renderPath);
     void SetRenderProperties(const GtRenderProperties& renderProperties);
     void SetRenderProperty(const Name& name, const QVariant& value);
@@ -276,6 +281,7 @@ private:
     qint32 m_showFlags = -1; // SetShowFlags; render thread
     qint64 m_viewId = 0; // SetViewId; render thread
     QSet<qint64> m_hiddenKeys; // SetHiddenKeys (Name values); render thread
+    QSet<qint64> m_projectionHiddenKeys; // SetProjectionHiddenKeys (Name values); render thread
     DispatcherConnectionsSafe m_connections;
     SizeF m_visibleSize;
     DelayedCallObject m_resize;

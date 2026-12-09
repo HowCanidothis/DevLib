@@ -116,6 +116,7 @@ enum class ButtonRole
     Tab = 7,           // tab button, checked - accent underline
     AddIconCounter = 8, // icon + text + counter badge on the right (WidgetAbstractButtonWrapper::WidgetCounter)
     MenuNoArrow = 9,   // default button with a menu, without the end arrow (menu indicator)
+    Selector = 10,     // value selector with a menu (reference / projection of a view): filled by default (cbtn.secondary)
     IconWithText = 13  // icon + text, left aligned, checked - accent text
 };
 

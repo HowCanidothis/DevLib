@@ -227,7 +227,8 @@ WPSCDashboardBar QLabel#BtnChangeViewTemplateId:hover {
 }
 
 /* TEMP (backup aispaces/style.qss) */
-WPSCDashboardBar QPushButton#BtnCustomize {
+WPSCDashboardBar QPushButton#BtnCustomize,
+WPSCOpenChainBar QPushButton#BtnCustomize {
     min-height: 16px;
     max-height: 16px;
     padding: @cControl.iconPadding;

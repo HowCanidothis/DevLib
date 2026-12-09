@@ -33,7 +33,9 @@ DispatcherConnections StateProperty::ConnectFromStateProperty(const char* locati
 bool StateProperty::Wait(const char* cdl, const QVector<const StateProperty*>& stateProperties, qint32 msecs)
 {
     AsyncResult result;
-    OnFirstInvokePerformWhenEveryIsValid(cdl, [&] {
+    // The result by value: after a timeout the wait returns, and the subscription, released when the state becomes
+    // valid (OnFirstInvokePerformWhenEveryIsValid deletes its commutator safely then), must not resolve a destroyed result.
+    OnFirstInvokePerformWhenEveryIsValid(cdl, [result] {
         result.Resolve(true);
     }, stateProperties);
     return result.Wait(msecs);

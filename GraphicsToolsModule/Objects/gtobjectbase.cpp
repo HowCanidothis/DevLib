@@ -59,6 +59,12 @@ bool GtDrawableBase::isShownInCurrentView() const
     return controller->IsShown(this);
 }
 
+bool GtDrawableBase::isProjectionShownInCurrentView() const
+{
+    const GtRendererController* controller = m_renderer->m_currentRenderController;
+    return controller == nullptr || controller->IsProjectionShown(this);
+}
+
 void GtDrawableBase::AboutToDestroy()
 {
     THREAD_ASSERT_IS_MAIN()

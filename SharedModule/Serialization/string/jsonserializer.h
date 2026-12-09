@@ -186,10 +186,8 @@ public:
     {
         const auto& last = m_currentObjects.constLast();
         auto jsonValue = last.Read(object.Name);
-
-
-        if(jsonValue.isNull()) {
-            return;
+        if(jsonValue.isNull() || jsonValue.isUndefined()) {
+            return; // null or no key: the field keeps its current value
         }
 
         SerializerJsonReadBufferFromJsonValue(object.Value, jsonValue);

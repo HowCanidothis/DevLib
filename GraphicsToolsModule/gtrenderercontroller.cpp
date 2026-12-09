@@ -265,6 +265,24 @@ void GtRendererController::SetHiddenKeys(const QSet<Name>& keys)
     });
 }
 
+void GtRendererController::SetProjectionHiddenKeys(const QSet<Name>& keys)
+{
+    QSet<qint64> values;
+    for(const Name& key : keys) {
+        values.insert(qint64(key));
+    }
+    m_renderer->Asynch([this, values]{
+        m_projectionHiddenKeys = values;
+        m_dirty = true;
+    });
+}
+
+bool GtRendererController::IsProjectionShown(const GtDrawableBase* drawable) const
+{
+    const qint64 key = drawable->m_visibilityKey;
+    return key == 0 || !m_projectionHiddenKeys.contains(key);
+}
+
 bool GtRendererController::IsShown(const GtDrawableBase* drawable) const
 {
     const qint32 flags = drawable->m_showFlag;

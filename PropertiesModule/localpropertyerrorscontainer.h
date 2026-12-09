@@ -4,6 +4,8 @@
 #include "localproperty.h"
 #include "localpropertydeclarations.h"
 
+class QWidget;
+
 class LocalPropertyErrorsModel : public LocalPropertyHash<Name, QSet<const LocalPropertyErrorsModel*>>
 {
 using Super = LocalPropertyHash<Name, QSet<const LocalPropertyErrorsModel*>>;
@@ -115,6 +117,9 @@ struct LocalPropertyErrorsViewModelDescription
     SharedPointer<LocalPropertyBool> Visible; // is used for table error filter
     QVariant Metadata;
     FAction ActivationHandler;
+    // Error link click with the widget where the error is shown (TopNotifierFrame): one handler acts in that place
+    // (e.g. a selector of the window showing the error). Takes priority over ActivationHandler.
+    std::function<void (QWidget* source)> SourceActivationHandler;
 
     bool IsError() const { return Severity == QtCriticalMsg || Severity == QtFatalMsg; }
 };
@@ -152,6 +157,11 @@ public:
         RegisterParams& SetActivationHandler(const FAction& handler)
         {
             Value.ActivationHandler = handler;
+            return *this;
+        }
+        RegisterParams& SetActivationHandler(const std::function<void (QWidget* source)>& handler)
+        {
+            Value.SourceActivationHandler = handler;
             return *this;
         }
     };

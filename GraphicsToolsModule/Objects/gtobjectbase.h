@@ -92,6 +92,8 @@ protected:
     // Shown in the current view: SetShowFlag (every bit required), SetOwnerView and SetVisibilityKey against the view
     // (GtRendererController::IsShown); the scene skips the drawable otherwise.
     bool isShownInCurrentView() const;
+    // The projection of the drawable is drawn in the current view (GtRendererController::IsProjectionShown). Outside a view pass - true.
+    bool isProjectionShownInCurrentView() const;
     template<typename ... Args>
     auto isVisibleFromMasks(const Args&... masks) const
     {
