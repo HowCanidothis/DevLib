@@ -64,9 +64,13 @@
 @cControl.paddingN: 8;
 @cDock.tabHeight: 28px;
 @cDock.iconSize: 16px;
+@cDock.tabPaddingLeft: 16px; /* Qt centers a tab text in the room after the icon with about 12px on each side: this left padding makes edge - icon equal to icon - text */
 @cDrawer.padding: 12px;
 @cDrawer.headerHeight: 48px;
 @cDrawer.rowHeight: 40px;
+@cDrawer.widthN: 450; /* width of every side drawer, int (palette.qss: WidgetsStyleSettings drawerWidth) */
+@cMenu.itemPaddingRight: 12px; /* cControl.padding + 4: Qt measures the menu width with a 16px icon column, the text starts after a 20px one */
+@cMenu.separator: rgba(0, 0, 0, 0.12); /* menu separator line: cbg.disabled equals the menu background cbg.3 */
 @cFooter.height: 48px;
 @cControl.iconSizeN: 20;
 @cControl.iconPaddingN: 6;

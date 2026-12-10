@@ -445,13 +445,31 @@ void GtRendererController::drawDepth(OpenGLFunctions* f)
 
 void GtRendererController::SetRenderPath(const GtRenderPathPtr& renderPath)
 {
-    m_renderPath = renderPath;
+    if(!m_renderer->IsRunning()) {
+        m_renderPath = renderPath; // onInitialize initializes it when the renderer starts
+        return;
+    }
+    // The render thread reads m_renderPath, and onInitialize may be done or queued there (AddController): swap the path
+    // in the render thread after it, initialized and sized as the current one. A path swapped un-initialized crashed in Render.
+    m_renderer->Asynch([this, renderPath]{
+        if(m_renderer == nullptr) {
+            return;
+        }
+        if(m_initialized) {
+            renderPath->Initialize();
+            if(m_renderPathSize.has_value()) {
+                renderPath->Resize(m_renderPathSize->first, m_renderPathSize->second, m_renderer->m_surfaceFormat.samples());
+            }
+        }
+        m_renderPath = renderPath;
+    });
 }
 
 void GtRendererController::onInitialize()
 {
     m_controllersContext->DepthBuffer = new GtDepthBuffer(m_renderer);
     m_renderPath->Initialize();
+    m_initialized = true;
 }
 
 void GtRendererController::onDestroy()
@@ -474,6 +492,7 @@ void GtRendererController::Resize(qint32 w, qint32 h)
             return;
         }
         m_renderPath->Resize(w, h, m_renderer->m_surfaceFormat.samples());
+        m_renderPathSize = std::make_pair(w, h);
         GtFramebufferFormat depthFboFormat;
         depthFboFormat.SetDepthAttachment(GtFramebufferFormat::Texture);
 

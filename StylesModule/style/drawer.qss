@@ -11,6 +11,14 @@ QWidget[a_drawer=true] {
     padding: @cDrawer.padding;
 }
 
+/* Overlay drawer (property a_overlay: lies over the view at its right edge, not in a splitter): no splitter handle
+   separates it, so it draws the same 1px line on its left side itself; the left corners are square. */
+QWidget[a_drawer=true][a_overlay=true] {
+    border-left: 1px solid @cbg.disabled;
+    border-top-left-radius: 0px;
+    border-bottom-left-radius: 0px;
+}
+
 QWidget[a_drawer=true] QScrollArea,
 QWidget[a_drawer=true] QScrollArea > QWidget > QWidget {
     background: transparent;

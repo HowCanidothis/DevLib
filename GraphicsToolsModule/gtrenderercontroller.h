@@ -287,6 +287,8 @@ private:
     DelayedCallObject m_resize;
     bool m_dirty;
     GtRenderPathPtr m_renderPath;
+    bool m_initialized = false; // onInitialize done; render thread
+    std::optional<std::pair<qint32, qint32>> m_renderPathSize; // the last Resize; render thread
     float m_scaleFactor;
     Interruptor m_onDeleted;
 };

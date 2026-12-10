@@ -36,20 +36,26 @@ DockWidgetsContainer[a_strip="true"] > QStackedWidget {
 DockTabBar {
     background: transparent;
     qproperty-iconSize: @cDock.iconSize @cDock.iconSize;
+    qproperty-iconRoomTrim: 12;
 }
 
-/* Tabs of a dock area (Figma "Projections | Survey | Plan"): height cDock.tabHeight, left and right padding cControl.padding,
+/* Tabs of a dock area (Figma "Projections | Survey | Plan"): height cDock.tabHeight, padding cDock.tabPaddingLeft / cControl.spacing,
    text cFont.small in ctext.label. The selected tab is filled with the panel color (cbg.2) and rounded on top,
    the others lie on the strip (transparent); text of the selected and the hovered tab - ctext.active.
    The same look for the tabs of tabified QDockWidget in a QMainWindow (DrillCaseView): their QTabBar is a child of the window. */
 DockTabBar::tab:top,
 QMainWindow > QTabBar::tab:top {
     height: @cDock.tabHeight;
-    padding: 0px @cControl.padding;
+    padding: 0px @cControl.spacing 0px @cControl.padding; /* equal gaps edge - icon - text - edge (see the token) */
     font-size: @cFont.small;
     color: @ctext.label;
     border-top-left-radius: @cRadius.1;
     border-top-right-radius: @cRadius.1;
+}
+
+/* Tabified QDockWidget (QMainWindow tab bar): the usual symmetric padding. */
+QMainWindow > QTabBar::tab:top {
+    padding: 0px @cControl.padding;
 }
 
 DockTabBar::tab:top:!selected,

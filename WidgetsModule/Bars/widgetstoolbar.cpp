@@ -78,6 +78,11 @@ QPushButton* WidgetsToolBar::CreateButton(const QString& objectName)
     return result;
 }
 
+qint32 WidgetsDrawerWidth()
+{
+    return SharedSettings::GetInstance().MetricSettings.DrawerWidth;
+}
+
 LocalPropertyBool* WidgetsToolBar::BindDrawerButton(QAbstractButton* button, QWidget* drawer, qint32 drawerSize, DrawerCloseMode mode)
 {
     Q_ASSERT(button != nullptr);

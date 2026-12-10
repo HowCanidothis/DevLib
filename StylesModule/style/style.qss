@@ -318,9 +318,10 @@ QPushButton[a_control="1"]:checked:hover, QToolButton[a_control="1"]:checked:hov
     background: @cbg.hover;
 }
 
-/* No end icon: square buttons (burgers and other icon-only menu buttons) and role MenuNoArrow (a menu button
-   without the arrow). The hidden indicator takes no width. */
+/* No end icon: square buttons (burgers and other icon-only menu buttons), role MenuNoArrow (a menu button
+   without the arrow) and role AddIconCounter (the badge is at the right). The hidden indicator takes no width. */
 QPushButton[a_control="1"]::menu-indicator, QToolButton[a_control="1"]::menu-indicator,
+QPushButton[a_control="8"]::menu-indicator, QToolButton[a_control="8"]::menu-indicator,
 QPushButton[a_control="9"]::menu-indicator, QToolButton[a_control="9"]::menu-indicator {
     image: none;
     width: 0px;
@@ -345,6 +346,12 @@ QAbstractButton[a_control="6"]:hover, QAbstractButton[a_control="6"]:pressed {
 }
 
 /*QAbstractButton[a_control="4"] {  *//* Cancel style */
+
+/* MenuNoArrow on a QToolButton (the spaces selector): Qt adds about 9px to a styled tool button width and the content
+   is left-aligned, so that space is the right gap; no own right padding keeps the left and right gaps equal. */
+QToolButton[a_control="9"] {
+    padding-right: 0px;
+}
 
 QAbstractButton[a_control="10"] { /* Selector: filled by default; hover, pressed, open and disabled - as the default button */
     background: @cbtn.secondary;
@@ -445,8 +452,12 @@ QMenuBar::item:pressed {
     background: @cbg.3;
 }
 
+/* Icon and text (Qt with QSS): the icon is drawn 16px at the item left + QMenu::icon left, the text starts at the item
+   padding-left + the menu icon-size + 4px. So with icon-size cControl.imageSize (20) and both offsets cControl.padding
+   the gaps menu edge - icon and icon - text are equal (8px). No horizontal menu padding: the hover fill spans the width. */
 QMenu {
-    padding: @cContainer.padding;
+    padding: @cContainer.padding 0px;
+    icon-size: @cControl.imageSize;
     border-radius: @cRadius.1;
     background: @cbg.3;
     color: @ctext.active;
@@ -454,7 +465,7 @@ QMenu {
 }
 
 QMenu::item {
-    padding: 0px @cControl.padding;
+    padding: 0px @cMenu.itemPaddingRight 0px @cControl.padding; /* the right gap equals the left one */
     min-height: @cControl.height;
     background: transparent;
 }
@@ -478,7 +489,7 @@ QMenu::icon {
 QMenu::separator {
     height: 1px;
     margin: @cControl.spacing 0px;
-    background: @cbg.disabled;
+    background: @cMenu.separator;
 }
 
 QMenu::indicator {

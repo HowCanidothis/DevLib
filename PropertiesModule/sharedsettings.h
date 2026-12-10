@@ -115,6 +115,7 @@ struct MetricsSettings
     MetricsSettings();
 
     LocalPropertyDouble ShadowBlurRadius;
+    LocalPropertyInt DrawerWidth; // width of every side drawer: palette.qss qproperty-drawerWidth (theme token cDrawer.widthN)
 };
 
 struct SaveLoadSettings

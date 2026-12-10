@@ -3,6 +3,7 @@
 
 #include <QFrame>
 #include <PropertiesModule/internal.hpp>
+#include "WidgetsModule/widgetsdeclarations.h"
 
 class WidgetsToolBar : public QFrame
 {
@@ -17,11 +18,11 @@ public:
 
     class ComponentPlacer* GetComponentPlacer() const;
 
-    class QPushButton* CreateDrawerButton(QWidget* drawer, qint32 drawerSize = 450);
+    class QPushButton* CreateDrawerButton(QWidget* drawer, qint32 drawerSize = WidgetsDrawerWidth());
     QPushButton* CreateButton(const QString& objectName);
 
     enum class DrawerCloseMode { Linked, Independent };
-    static LocalPropertyBool* BindDrawerButton(class QAbstractButton* button, QWidget* drawer, qint32 drawerSize = 450, DrawerCloseMode mode = DrawerCloseMode::Linked);
+    static LocalPropertyBool* BindDrawerButton(class QAbstractButton* button, QWidget* drawer, qint32 drawerSize = WidgetsDrawerWidth(), DrawerCloseMode mode = DrawerCloseMode::Linked);
     static void CreateDrawerCloseButton(QWidget* drawer, class QAbstractButton* toggleButton, LocalPropertyBool* independentExpanded = nullptr);
 
     LocalPropertyBool* Expanded;

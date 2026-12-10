@@ -14,6 +14,7 @@ WidgetsStyleSettings {
     qproperty-disabledTableAltColor: transparent;
     qproperty-disabledTableTextColor: @ctext.label;
     qproperty-showFocusMinFrame: 3;
+    qproperty-drawerWidth: @cDrawer.widthN; /* side drawers: WidgetsDrawerWidth() */
     qproperty-placeHolderColor: @ctext.label;
     qproperty-shadowColor: @cbg.alt;
     qproperty-shadowBlurRadius: 12;

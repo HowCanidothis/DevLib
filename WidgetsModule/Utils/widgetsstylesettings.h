@@ -37,6 +37,7 @@ class WidgetsStyleSettings : public QWidget
     Q_PROPERTY(QColor warningCellAltColor MEMBER m_warningCellAltColor)
 
     Q_PROPERTY(qint32 showFocusMinFrame MEMBER m_showFocusMinFrame)
+    Q_PROPERTY(qint32 drawerWidth MEMBER m_drawerWidth)
     Q_PROPERTY(QColor placeHolderColor MEMBER m_placeHolderColor)
 
 #ifdef VISUALIZATION_MODULE_LIB
@@ -85,6 +86,7 @@ private:
     LocalPropertyColor& m_warningCellAltColor;
 
     LocalPropertyInt& m_showFocusMinFrame;
+    LocalPropertyInt& m_drawerWidth;
 #ifdef VISUALIZATION_MODULE_LIB
     LocalPropertyColor& m_visualizationBackgroundColor;
     LocalPropertyColor& m_visualizationBoxColor;
