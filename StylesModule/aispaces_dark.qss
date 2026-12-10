@@ -73,6 +73,8 @@
 @cControl.iconSize: 20px;
 @cControl.iconPadding: 6px;
 @cControl.imageSize: 20px;
+/* Thin progress line (main window footer) */
+@cProgress.thinHeight: 4px;
 /* Splitter handle thickness (QSplitter::handle) */
 @cSplitter.handleSize: 5px;
 /* Small counter on an icon corner (the bell) */

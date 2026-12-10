@@ -79,6 +79,12 @@ QSpinBox, QDoubleSpinBox {
     qproperty-alignment: "Qt::AlignLeft | Qt::AlignVCenter";
 }
 
+/* Icons inside a field (QLineEdit::addAction: warning, password eye; also in spin / combo boxes, their editor is a
+   QLineEdit): cControl.imageSize. The clear button keeps its own look. */
+QLineEdit {
+    icon-size: @cControl.imageSize;
+}
+
 /* Multiline fields (Figma "BHA": DD Comments): the look of a line field, text inset by the control paddings.
    The viewport is transparent, the fill and the rounded border are drawn by the frame. */
 QTextEdit, QPlainTextEdit {
@@ -195,9 +201,9 @@ WidgetsCaptionButton {
     qproperty-contentsSpacing: @cControl.spacingN;
 }
 
-/* Accented caption button (role AddIconAccented): the text label in the accent color; the caption below keeps its color. */
+/* Accented caption button (role AddIconAccented): the text label is white on the accent fill. */
 WidgetsCaptionButton[a_control="6"] QLabel {
-    color: @ctext.1;
+    color: @c.white;
 }
 
 WidgetsCaptionButton QLabel[a_label=true] {
@@ -332,7 +338,8 @@ QAbstractButton[a_control="3"] { /* Reset: destructive */
 }
 
 QAbstractButton[a_control="2"]:hover, QAbstractButton[a_control="2"]:pressed,
-QAbstractButton[a_control="3"]:hover, QAbstractButton[a_control="3"]:pressed {
+QAbstractButton[a_control="3"]:hover, QAbstractButton[a_control="3"]:pressed,
+QAbstractButton[a_control="6"]:hover, QAbstractButton[a_control="6"]:pressed {
     color: @ctext.active;
     background: @cbg.hover;
 }
@@ -357,9 +364,11 @@ QAbstractButton[a_control="5"] { /* AddIcon */
     text-align: left;
 }
 
-QAbstractButton[a_control="6"] { /* AddIconAccented */
-    color: @ctext.1;
+QAbstractButton[a_control="6"] { /* AddIconAccented: accent fill, white text and icon; the default icon is plus */
+    color: @c.white;
+    background: @cbtn.primary;
     text-align: left;
+    qproperty-icon: url("@cPath/plus-onaccent.svg");
 }
 
 QAbstractButton[a_control="8"] { /* AddIconCounter: the right padding reserves room for the counter badge */
@@ -411,7 +420,8 @@ QAbstractButton[a_control="7"]:checked { /* Tab: no accent text on the accent fi
 }
 
 QAbstractButton[a_control="2"]:disabled,
-QAbstractButton[a_control="3"]:disabled {
+QAbstractButton[a_control="3"]:disabled,
+QAbstractButton[a_control="6"]:disabled {
     color: @ctext.disabled;
     background: @cbg.disabled;
 }

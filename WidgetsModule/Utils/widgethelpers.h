@@ -408,8 +408,12 @@ public:
     DECLARE_WIDGET_WRAPPER_FUNCTIONS(WidgetLineEditWrapper, QLineEdit)
     const WidgetLineEditWrapper& SetDynamicSizeAdjusting() const;
 
+    // Icons inside the field go through QLineEdit::addAction only: Qt lays them out at the edge, reserves the text room
+    // and handles hover / press the same way; their size is the QSS icon-size of QLineEdit (style.qss).
+    class QAction* AddIconAction(const class QIcon& icon, bool trailing = true) const;
     const WidgetLineEditWrapper& AddWarningIcon(bool add) const;
     const WidgetLineEditWrapper& AddCompleter(const QStringList& keys) const;
+    // Password field: a checkable eye action at the end shows / hides the text (eye-off - hidden, eye - shown).
     const WidgetLineEditWrapper& AddPasswordButton() const;
 
     CommonDispatcher<const QString&>& OnEditFinished() const;

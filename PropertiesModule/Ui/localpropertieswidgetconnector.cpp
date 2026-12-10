@@ -14,6 +14,7 @@
 #include <QPushButton>
 #include <QAbstractButton>
 #include <QFileDialog>
+#include <QPointer>
 
 #include <WidgetsModule/internal.hpp>
 
@@ -185,6 +186,12 @@ LocalPropertiesLineEditConnector::LocalPropertiesLineEditConnector(LocalProperty
                 m_textChanged->Call(CONNECTION_DEBUG_LOCATION, [this]{ m_propertySetter(); });
             }
         });
+        // Commit right away when editing ends: the delayed write can be lost if the editor is rebound or rebuilt within the delay
+        m_connections.connect(lineEdit, &QLineEdit::editingFinished, [this]{
+            if(!m_ignoreWidgetChange) {
+                m_propertySetter();
+            }
+        });
     } else {
         m_connections.connect(lineEdit, &QLineEdit::editingFinished, [this](){
             m_propertySetter();
@@ -332,6 +339,23 @@ LocalPropertiesTextEditConnector::LocalPropertiesTextEditConnector(LocalProperty
                 m_textChanged.Call(CONNECTION_DEBUG_LOCATION, [this]{ m_propertySetter();});
             }
         });
+        {
+            // Commit right away on focus out: the delayed write can be lost if the editor is rebound or rebuilt within the delay
+            auto alive = ::make_shared<bool>(true);
+            QPointer<EventFilterObject> focusFilter(WidgetWrapper(textEdit).AddEventFilter([this, alive](QObject*, QEvent* event) {
+                if(*alive && event->type() == QEvent::FocusOut && !m_ignoreWidgetChange) {
+                    m_propertySetter();
+                }
+                return false;
+            }));
+            std::shared_ptr<void> filterGuard(nullptr, [alive, focusFilter](void*){
+                *alive = false;
+                if(focusFilter != nullptr) {
+                    focusFilter->deleteLater();
+                }
+            });
+            property->GetDispatcher().Connect(CONNECTION_DEBUG_LOCATION, [filterGuard]{}).MakeSafe(m_dispatcherConnections);
+        }
         break;
     default:
         break;

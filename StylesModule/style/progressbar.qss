@@ -13,8 +13,14 @@ MainProgressBar QRoundProgressBar {
     qproperty-ringSize: 70;
 }
 
+/* Every horizontal progress (intro, main window footer, process list, OffsetView): one thin line cProgress.thinHeight,
+   track cbg.progressTrack, fill ctext.active, no frame (the text does not fit and is not shown). */
 QProgressBar {
-    color: @ctext.label;
+    min-height: @cProgress.thinHeight;
+    max-height: @cProgress.thinHeight;
+    border: none;
+    color: transparent;
+    background: @cbg.progressTrack;
 }
 
 QProgressBar::chunk {

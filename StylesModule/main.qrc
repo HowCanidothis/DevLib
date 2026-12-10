@@ -92,10 +92,10 @@
         <file>style/res/cube-active.svg</file>
         <file>style/res/ruler.svg</file>
         <file>style/res/ruler-active.svg</file>
-        <file>style/res/plus-active.svg</file>
-        <file>style/res/cloud-active.svg</file>
-        <file>style/res/database-active.svg</file>
-        <file>style/res/out-active.svg</file>
+        <file>style/res/plus-onaccent.svg</file>
+        <file>style/res/cloud-onaccent.svg</file>
+        <file>style/res/database-onaccent.svg</file>
+        <file>style/res/out-onaccent.svg</file>
         <file>aispaces/res/full_logo_black.svg</file>
         <file>aispaces/res/full_logo_white.svg</file>
         <file>aispaces/res/aidriller_logo.svg</file>

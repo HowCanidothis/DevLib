@@ -84,6 +84,15 @@ void GtScene::DrawAll(OpenGLFunctions* f)
     }
 }
 
+QMap<qint32, QVector<GtDrawableBase*>> GtScene::GetQueues() const
+{
+    QMap<qint32, QVector<GtDrawableBase*>> result;
+    for(auto it(m_drawables.cbegin()), e(m_drawables.cend()); it != e; ++it) {
+        result.insert(it.key(), QVector<GtDrawableBase*>(it.value().cbegin(), it.value().cend()));
+    }
+    return result;
+}
+
 void GtScene::Draw(qint32 queue, OpenGLFunctions* f)
 {
     auto foundIt = m_drawables.find(queue);

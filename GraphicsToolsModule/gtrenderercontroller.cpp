@@ -428,7 +428,14 @@ void GtRendererController::setCurrentImage(QImage* image, double renderTime)
 
 void GtRendererController::draw(OpenGLFunctions* f)
 {
-    m_controllerScene->DrawAll(f);
+    // Controller drawables go through the render path (as before 01.10.2026): a custom path draws queues its own way
+    // (VisualizationSeriesPolarView clips queue -1 by the cylinder radius). GtDefaultRenderPath::Render(map) draws all queues.
+    auto* renderPath = dynamic_cast<GtDefaultRenderPath*>(m_renderPath.get());
+    if(renderPath != nullptr) {
+        renderPath->Render(m_controllerScene->GetQueues());
+    } else {
+        m_controllerScene->DrawAll(f);
+    }
 }
 
 void GtRendererController::drawDepth(OpenGLFunctions* f)

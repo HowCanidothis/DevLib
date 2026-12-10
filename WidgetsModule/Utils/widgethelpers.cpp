@@ -142,6 +142,14 @@ Dispatcher& MenuWrapper::OnContextMenu() const
     });
 }
 
+QAction* WidgetLineEditWrapper::AddIconAction(const QIcon& icon, bool trailing) const
+{
+    auto* le = GetWidget();
+    auto* action = new QAction(icon, QString(), le);
+    le->addAction(action, trailing ? QLineEdit::TrailingPosition : QLineEdit::LeadingPosition);
+    return action;
+}
+
 const WidgetLineEditWrapper& WidgetLineEditWrapper::AddPasswordButton() const
 {
     auto* le = GetWidget();
@@ -149,18 +157,16 @@ const WidgetLineEditWrapper& WidgetLineEditWrapper::AddPasswordButton() const
     Q_ASSERT(!le->property("HasBtnShowPassword").toBool());
     le->setProperty("HasBtnShowPassword", true);
 #endif
-    auto* eyeButton = new QPushButton(le);
-    eyeButton->setObjectName("BtnShowPassword");
-    eyeButton->setCheckable(true);
+    static const IconsSvgIcon eyeIcon = IconsManager::GetInstance().RegisterIconWithDefaultColorScheme(Name("LineEditPasswordShown"), ":/style/res/eye.svg");
+    static const IconsSvgIcon eyeOffIcon = IconsManager::GetInstance().RegisterIconWithDefaultColorScheme(Name("LineEditPasswordHidden"), ":/style/res/eye-off.svg");
+    auto* action = AddIconAction(eyeOffIcon);
+    action->setCheckable(true);
     le->setEchoMode(QLineEdit::Password);
-    WidgetPushButtonWrapper(eyeButton).SetOnClicked([le, eyeButton]{
-        if(eyeButton->isChecked()) {
-            le->setEchoMode(QLineEdit::Normal);
-        } else {
-            le->setEchoMode(QLineEdit::Password);
-        }
+    // The action is a child of the field: the connection lives as long as both.
+    QObject::connect(action, &QAction::toggled, le, [le, action](bool shown) {
+        le->setEchoMode(shown ? QLineEdit::Normal : QLineEdit::Password);
+        action->setIcon(shown ? eyeIcon : eyeOffIcon);
     });
-    WidgetWrapper(eyeButton).LocateToParent(DescWidgetsLocationAttachmentParams(QuadTreeF::Location_MiddleRight).SetOffset({10,0}).DisableFullParentSize());
     return *this;
 }
 

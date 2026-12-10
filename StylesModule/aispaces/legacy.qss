@@ -56,12 +56,6 @@ BHACatalogWidget QListView::item {
 }
 
 /* TEMP (backup aispaces/style.qss) */
-OffsetView QProgressBar {
-    max-height: 3px;
-    border: none;
-}
-
-/* TEMP (backup aispaces/style.qss) */
 BHAHeaderView {
     padding-left: @cControl.padding;
     padding-right: @cControl.padding;

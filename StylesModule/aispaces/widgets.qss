@@ -60,15 +60,6 @@ IntroProgressBar {
     qproperty-path: "@cLogoPath";
 }
 
-IntroProgressBar QProgressBar {
-    background: @cbg.progressTrack;
-    max-height: 4px;
-}
-
-IntroProgressBar QProgressBar::chunk {
-    background: @ctext.active;
-}
-
 IntroProgressBar QLabel#Label {
     font-size: @cFont.intro;
 }
@@ -92,4 +83,32 @@ WPSWellplanTargetView QPushButton#BtnAdjust {
 /* Save changes of a tree node (floating button of WPSCTreeViewControlPane, icon only). */
 WPSCTreeViewControlPane QPushButton#BtnSave {
     image: url("@cPath/save.svg");
+}
+
+/* ---------------- Main window footer ---------------- */
+/* The footer with the global progress (ShadowProgressBarOneForAll): a thin line cProgress.thinHeight on cbg.1. */
+QWidget#MainFooter {
+    min-height: @cProgress.thinHeight;
+    max-height: @cProgress.thinHeight;
+    border: none;
+    background: @cbg.1;
+}
+
+/* ---------------- Intro actions (TreeIntroActionsBar on the empty state) ---------------- */
+/* Accented buttons (role AddIconAccented): white icons on the accent fill. Scoped by the bar: buttons with the same names in views
+   (Import From Cloud in BHA / Casing / Mud summaries etc.) keep the normal icons. */
+TreeIntroActionsBar QPushButton#BtnCreateLocalDatabase {
+    qproperty-icon: url("@cPath/plus-onaccent.svg");
+}
+
+TreeIntroActionsBar QPushButton#BtnImportEDM {
+    qproperty-icon: url("@cPath/out-onaccent.svg");
+}
+
+TreeIntroActionsBar QPushButton#BtnConnectToServer {
+    qproperty-icon: url("@cPath/database-onaccent.svg");
+}
+
+TreeIntroActionsBar QPushButton#BtnImportFromCloud {
+    qproperty-icon: url("@cPath/cloud-onaccent.svg");
 }
