@@ -6,5 +6,7 @@
         <file>qml/DevLib/EnumField.qml</file>
         <file>qml/DevLib/CheckField.qml</file>
         <file>qml/DevLib/IconButton.qml</file>
+        <file>qml/DevLib/StringField.qml</file>
+        <file>qml/DevLib/RadioField.qml</file>
     </qresource>
 </RCC>

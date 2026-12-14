@@ -9,6 +9,7 @@ QtObject {
     readonly property color textLabel: "#bcbcbc"         // ctext.label: read-only fields, field captions (web secondary 70%)
     readonly property color textDisabled: "#8f8f8f"      // ctext.disabled (web: white 50%)
     readonly property color accent: "#3ea6ff"            // ctext.1: focused label, checked box, selection
+    readonly property color warning: "#fb8c00"           // web warning (Vuetify theme): warnings in a form
 
     // Fills
     readonly property color background: "#202020"        // cbg.2 (web card)
@@ -17,6 +18,7 @@ QtObject {
     readonly property color hover: "#303030"             // cbg.hover: hovered / pressed button
     readonly property color listHover: "#14ffffff"       // cWeb.listHover: hovered item of a popup list (white 8%)
     readonly property color disabledBackground: "#3c3c3c" // cbg.disabled: disabled button
+    readonly property color nestedCard: "#08ffffff"     // cbg.widget (web --ai-nested-card-background, white 3%): a card in a card
 
     // Borders
     readonly property color border: "#565656"            // cbr.normal
@@ -48,4 +50,6 @@ QtObject {
     readonly property int iconPadding: 6                 // cControl.iconPadding
     readonly property int dropDownWidth: 28              // QComboBox::drop-down: cControl.iconSize + 2 * cControl.spacing
     readonly property int fieldWidth: 120                // preferred width of a field in a form grid
+    readonly property int formGutter: 24                 // web v-row / v-col gutter: space between the columns of a form
+    readonly property int formPadding: 8                 // web v-form pa-2: padding of a form in its card
 }

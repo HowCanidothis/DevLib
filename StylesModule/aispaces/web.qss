@@ -190,6 +190,39 @@ WPSCWellPlanningHeader QLabel#PageTitle {
     color: @ctext.active;
 }
 
+/* View header of a DD Space copy (WPSCViewHeader, stage 3): captions of the reference line - small secondary text; a read-only
+   value ("Reference: PWP1", VS Azimuth) - the ToolBarInput pill of the web (white 8%, 24px high, 12px disabled text). */
+WPSCViewHeader QLabel#ViewHeaderFieldLabel {
+    font-size: @cWeb.labelFont;
+    color: @ctext.label;
+}
+
+WPSCViewHeader QLabel#ViewHeaderFieldValue {
+    background: @cWeb.listHover;
+    border-radius: 12px;
+    min-height: 24px;
+    max-height: 24px;
+    padding: 0px @cControl.padding;
+    font-size: @cWeb.labelFont;
+    color: @ctext.disabled;
+}
+
 WPSCWellPlanningHeader QFrame#WellPlanningTitleRow {
     border-bottom: 1px solid @cWeb.border;
+}
+
+/* Object page sections (WPSCPageSectionHeader; QML_MIGRATION.md, "Object page"): the caption row of the web BaseWrapper -
+   the title text-h6 with px-2, controls on the right, the chevron that collapses the section. */
+WPSCPageSectionHeader QLabel#PageSectionTitle {
+    font-size: @cFont.title;
+    color: @ctext.active;
+    padding-left: @cControl.padding;
+}
+
+QPushButton#BtnSectionCollapse:!checked {
+    image: url("@cPath/chevron-up.svg");
+}
+
+QPushButton#BtnSectionCollapse:checked {
+    image: url("@cPath/chevron-down.svg");
 }

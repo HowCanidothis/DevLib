@@ -72,3 +72,36 @@ WPSCReferenceRow[UnderFooter=true] {
 [Footer=true] QLabel[Title=true] {
     font-size: @cFont.title;
 }
+
+/* View header of a DD Space copy (WPSCViewHeader, stage 3 of QML_SHELL_DESIGN.md): row 1 - the line of a footer (height
+   cFooter.height, padding cContainer.padding), row 2 - the reference line under it. A footer, a form title row and
+   "Reference Design:" rows adopted by the header lose their own padding and height: the header rows give them. */
+WPSCViewHeader {
+    background: transparent;
+    border: none;
+}
+
+WPSCViewHeader QFrame#ViewHeaderTitleRow {
+    min-height: @cFooter.height;
+    max-height: @cFooter.height;
+    padding: 0px @cContainer.padding;
+}
+
+WPSCViewHeader QFrame#ViewHeaderReferenceRow {
+    padding: 0px @cContainer.padding @cContainer.spacing @cContainer.padding;
+}
+
+WPSCViewHeader [Footer=true] {
+    min-height: 0px;
+    padding: 0px;
+}
+
+WPSCViewHeader WPSCReferenceRow,
+WPSCViewHeader WPSCReferenceRow[UnderFooter=true] {
+    padding: 0px;
+}
+
+WPSCViewHeader QLabel#ViewHeaderInfo {
+    color: @ctext.label;
+    padding: 0px @cControl.spacing;
+}

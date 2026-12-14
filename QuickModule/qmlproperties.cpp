@@ -37,6 +37,38 @@ void QmlProperties::BindIndex(const QString& name, LocalPropertyInt& property, c
     bindIndex(name, property, [names]{ return names; }, nullptr);
 }
 
+void QmlProperties::BindIndex(const QString& name, LocalPropertyInt& property, const std::function<QStringList ()>& names, const Dispatcher& namesChanged)
+{
+    Q_ASSERT(names != nullptr);
+    bindIndex(name, property, names, &namesChanged);
+}
+
+void QmlProperties::BindComputed(const QString& name, const Dispatcher& onChanged, const FReader& reader, const FWriter& writer)
+{
+    bindValue(name, onChanged, reader, writer);
+}
+
+void QmlProperties::BindAction(const QString& name, const FAction& action)
+{
+    THREAD_ASSERT_IS_MAIN();
+    Q_ASSERT(!name.isEmpty());
+    Q_ASSERT(action != nullptr);
+    Q_ASSERT_X(!m_actions.contains(name), "QmlProperties::BindAction", "name is bound twice without Clear()");
+    m_actions.insert(name, action);
+}
+
+void QmlProperties::trigger(const QString& name)
+{
+    THREAD_ASSERT_IS_MAIN();
+    auto foundIt = m_actions.find(name);
+    if(foundIt == m_actions.end()) {
+        // Not bound or cleared by Clear(): ignored, as a write to a cleared name
+        return;
+    }
+    auto action = foundIt.value(); // copy: the action may call Clear() and destroy the stored function
+    action();
+}
+
 void QmlProperties::SetConstant(const QString& name, const QVariant& value)
 {
     THREAD_ASSERT_IS_MAIN();
@@ -50,6 +82,7 @@ void QmlProperties::Clear()
     ++m_generation;
     m_bindingConnections.clear();
     m_valueBindings.clear();
+    m_actions.clear();
     for(auto* child : ::make_const(m_measurements)) {
         child->Unbind();
     }

@@ -15,6 +15,8 @@
 //   BindMeasurement(name, measurement, LocalPropertyDouble&) -> props.name.value/unit/precision/step/min/max
 //   BindEnum(name, LocalPropertySequentialEnum<E>&), BindIndex(name, LocalPropertyInt&, names) -> props.name.index/names
 //   SetConstant(name, value)             -> props.name, read-only for QML
+//   BindComputed(name, onChanged, reader, writer) -> props.name: a value made by reader (formatted text of a field...)
+//   BindAction(name, action)             -> props.trigger(name) in QML runs action (buttons, links)
 // Writes from QML go through updateValue(): the value is assigned to the property (validator, min/max and
 // subscriptions as with SetValue) and the map keeps what the property accepted.
 // Rules:
@@ -72,6 +74,18 @@ public:
     }
 
     void BindIndex(const QString& name, LocalPropertyInt& property, const QStringList& names);
+    // Names that change (items of a view model): names() is read again when namesChanged is invoked
+    void BindIndex(const QString& name, LocalPropertyInt& property, const std::function<QStringList ()>& names, const Dispatcher& namesChanged);
+
+    // A value that is not one property: reader gives it to QML (also after onChanged), writer takes the value written by
+    // QML and returns the value to show (what was accepted; e.g. the text formatted again, or the old text if rejected)
+    void BindComputed(const QString& name, const Dispatcher& onChanged, const FReader& reader, const FWriter& writer);
+
+    // QML runs the action by props.trigger(name). The action runs at once, inside the QML handler: an action that opens a
+    // modal dialog or rebuilds the window should defer itself (QTimer::singleShot with the window as the context).
+    // After Clear() a trigger is ignored until the name is bound again.
+    void BindAction(const QString& name, const FAction& action);
+    Q_INVOKABLE void trigger(const QString& name);
 
     // Read-only for QML; may be called again to change the value
     void SetConstant(const QString& name, const QVariant& value);
@@ -141,6 +155,7 @@ private:
 private:
     QHash<QString, KeyKind> m_keyKinds;
     QHash<QString, ValueBinding> m_valueBindings;
+    QHash<QString, FAction> m_actions;
     QHash<QString, QmlMeasurementValue*> m_measurements; // children of this object, reused after Clear()
     QHash<QString, QmlIndexValue*> m_indices; // children of this object, reused after Clear()
     QString m_writingKey; // key written from QML right now: its own change notification is not sent back

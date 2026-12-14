@@ -4,3 +4,5 @@ MeasurementField 1.0 MeasurementField.qml
 EnumField 1.0 EnumField.qml
 CheckField 1.0 CheckField.qml
 IconButton 1.0 IconButton.qml
+StringField 1.0 StringField.qml
+RadioField 1.0 RadioField.qml
