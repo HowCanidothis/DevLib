@@ -24,6 +24,8 @@ protected:
                                 const QModelIndex &index) const override;
 
     virtual qint32 rightPadding() const { return 0; }
+    // An editor of the view of option is open on index (the item is painted without its text and icon).
+    static bool IsEditorShown(const QStyleOptionViewItem& option, const QModelIndex& index);
 
 private:
     bool m_drawRichText;
