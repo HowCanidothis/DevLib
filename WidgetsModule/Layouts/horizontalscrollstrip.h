@@ -34,6 +34,10 @@ public:
     // Horizontal scrolling by the mouse wheel (via WidgetScrollAreaWrapper::AddScrollByWheel).
     void EnableWheelScrolling();
 
+    // Shows the right end of the content and keeps it there while the content width changes (the layout of added items
+    // is applied later), until the user scrolls (arrows, wheel).
+    void ScrollToEnd();
+
     QPushButton* GetLeftButton() const { return m_leftButton; }
     QPushButton* GetRightButton() const { return m_rightButton; }
 
@@ -59,6 +63,7 @@ private:
     QWidget* m_content;
     QHBoxLayout* m_layout;
     bool m_autoHideArrows;
+    bool m_scrollToEnd; // ScrollToEnd: follow the right end on range changes
 };
 
 #endif // HORIZONTALSCROLLSTRIP_H

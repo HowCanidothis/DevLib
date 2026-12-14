@@ -16,6 +16,7 @@ HorizontalScrollStrip::HorizontalScrollStrip(QWidget* parent)
     , m_content(new QWidget())
     , m_layout(new QHBoxLayout(m_content))
     , m_autoHideArrows(true)
+    , m_scrollToEnd(false)
 {
     Spacing.EditSilent() = 8;
 
@@ -45,6 +46,7 @@ HorizontalScrollStrip::HorizontalScrollStrip(QWidget* parent)
     m_scrollArea->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     m_scrollArea->setWidget(m_content);
     m_content->installEventFilter(this);
+    m_scrollArea->installEventFilter(this); // wheel: the user scrolls, ScrollToEnd stops following the end
 
     auto* rootLayout = new QHBoxLayout(this);
     rootLayout->setContentsMargins(0, 0, 0, 0);
@@ -59,7 +61,12 @@ HorizontalScrollStrip::HorizontalScrollStrip(QWidget* parent)
     connect(m_leftButton, &QPushButton::clicked, this, [this]{ scrollByStep(-1); });
     connect(m_rightButton, &QPushButton::clicked, this, [this]{ scrollByStep(1); });
     QScrollBar* bar = m_scrollArea->horizontalScrollBar();
-    connect(bar, &QScrollBar::rangeChanged, this, [this]{ updateArrowsEnabled(); });
+    connect(bar, &QScrollBar::rangeChanged, this, [this, bar]{
+        if(m_scrollToEnd) {
+            bar->setValue(bar->maximum());
+        }
+        updateArrowsEnabled();
+    });
     connect(bar, &QScrollBar::valueChanged, this, [this]{ updateArrowsEnabled(); });
 
     // DevLib property: as in FlowWidget (Subscribe without MakeSafe, source and subscriber are the same object).
@@ -118,6 +125,13 @@ void HorizontalScrollStrip::EnableWheelScrolling()
     WidgetScrollAreaWrapper(m_scrollArea).AddScrollByWheel(Qt::Horizontal);
 }
 
+void HorizontalScrollStrip::ScrollToEnd()
+{
+    m_scrollToEnd = true;
+    QScrollBar* bar = m_scrollArea->horizontalScrollBar();
+    bar->setValue(bar->maximum());
+}
+
 QSize HorizontalScrollStrip::sizeHint() const
 {
     const QSize contentHint = m_content->sizeHint();
@@ -134,6 +148,9 @@ QSize HorizontalScrollStrip::minimumSizeHint() const
 
 bool HorizontalScrollStrip::eventFilter(QObject* watched, QEvent* event)
 {
+    if(watched == m_scrollArea && event->type() == QEvent::Wheel) {
+        m_scrollToEnd = false;
+    }
     if(watched == m_content && event->type() == QEvent::Resize) {
         updateGeometry();
         updateArrowsVisibility();
@@ -156,6 +173,7 @@ void HorizontalScrollStrip::showEvent(QShowEvent* event)
 void HorizontalScrollStrip::scrollByStep(qint32 direction)
 {
     // Step - half of the visible width; QScrollBar limits the range itself.
+    m_scrollToEnd = false;
     QScrollBar* bar = m_scrollArea->horizontalScrollBar();
     const qint32 step = qMax(1, m_scrollArea->viewport()->width() / 2);
     bar->setValue(bar->value() + direction * step);

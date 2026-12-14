@@ -58,6 +58,17 @@ VisualizationLegendColorItemWidget {
     padding: 0px @cContainer.padding;
 }
 
+/* "Reference Design:" row (WPSCReferenceRow) under a view header: the left margin of WidgetsHeaderLayout (style.qss), so the label
+   starts in the column of the title. */
+WPSCReferenceRow {
+    padding-left: @cContainer.spacing;
+}
+
+/* "Reference Design:" row under a footer (WPSCReferenceRow::SetUnderFooter): the footer padding, the text column of its title. */
+WPSCReferenceRow[UnderFooter=true] {
+    padding: 0px @cContainer.padding;
+}
+
 [Footer=true] QLabel[Title=true] {
     font-size: @cFont.title;
 }

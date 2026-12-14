@@ -99,7 +99,7 @@ WPSCPathButton {
     border: none;
     background: transparent;
     padding: 0px @cControl.spacing;
-    font-size: @cFont.title;
+    font-size: @cFont.text;
     color: @ctext.active;
 }
 
@@ -124,5 +124,17 @@ QPushButton[a_reference="plan"],
 QPushButton[a_reference="plan"]:hover,
 QPushButton[a_reference="plan"]:pressed,
 QPushButton[a_reference="plan"]:open {
+    color: @ctext.1;
+}
+
+/* Items of the reference selector menus (WPSCMenuLabelAction): the same colors; Default - the color of its Dashboard reference.
+   The reference color wins over the checked color (QMenu QLabel#MenuLabelItem[Checked=true], style/style.qss). */
+QMenu QLabel#MenuLabelItem[a_reference="survey"],
+QMenu QLabel#MenuLabelItem[a_reference="survey"][Checked=true] {
+    color: @c.error;
+}
+
+QMenu QLabel#MenuLabelItem[a_reference="plan"],
+QMenu QLabel#MenuLabelItem[a_reference="plan"][Checked=true] {
     color: @ctext.1;
 }

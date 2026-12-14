@@ -486,6 +486,26 @@ QMenu::icon {
     left: @cControl.padding;
 }
 
+/* Menu item drawn by a label (QWidgetAction, WPSCMenuLabelAction): the look of QMenu::item above. */
+QMenu QLabel#MenuLabelItem {
+    padding: 0px @cMenu.itemPaddingRight 0px @cControl.padding;
+    min-height: @cControl.height;
+    background: transparent;
+    color: @ctext.active;
+}
+
+QMenu QLabel#MenuLabelItem:hover {
+    background: @cbg.hover;
+}
+
+QMenu QLabel#MenuLabelItem[Checked=true] {
+    color: @ctext.1;
+}
+
+QMenu QLabel#MenuLabelItem:!enabled {
+    color: @ctext.disabled;
+}
+
 QMenu::separator {
     height: 1px;
     margin: @cControl.spacing 0px;

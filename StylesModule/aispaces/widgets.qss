@@ -49,7 +49,7 @@ WPSCEmptyState QLabel#EmptyStateHint {
 /* ---------------- Window open path (WPSCOpenChainBar) ---------------- */
 WPSCOpenChainBar QLabel#OpenChainSeparator {
     padding: 0px @cControl.spacing;
-    font-size: @cFont.title;
+    font-size: @cFont.text;
     color: @ctext.disabled;
 }
 
