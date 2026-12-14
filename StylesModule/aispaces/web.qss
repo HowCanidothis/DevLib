@@ -226,3 +226,11 @@ QPushButton#BtnSectionCollapse:!checked {
 QPushButton#BtnSectionCollapse:checked {
     image: url("@cPath/chevron-down.svg");
 }
+
+/* The single Dashboard of DD Space (WPSCDashboardBar, decision 14.12.2026): its title where the web Dashboards page has the
+   template name (template-selector__activator-text, 1.6rem on the web), no template controls. */
+WPSCDashboardBar QLabel#DashboardTitle {
+    font-size: 20px;
+    color: @ctext.active;
+    padding-left: @cContainer.padding;
+}
