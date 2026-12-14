@@ -1,0 +1,195 @@
+/* Web look overrides (prototype): the desktop look of dev-stand.aidriller.com (aid-web-vision-app, Vuetify BLACK theme,
+   ag-grid theme ai-black). Imported last by aispaces_dark.qss only, so these rules win over the shared files at equal
+   specificity; their tokens (cWeb.*) are defined in aispaces_dark.qss only. */
+
+/* Field captions: small secondary text above the value. */
+QLabel[a_label=true] {
+    font-size: @cWeb.labelFont;
+    color: @ctext.label;
+}
+
+/* Underlined fields (Vuetify variant underlined): no fill and no box, a line under the value; white on hover,
+   2px accent on focus. Transparent top / side borders keep the outer height of the boxed field. */
+QLineEdit, QDateTimeEdit, QSpinBox, QDoubleSpinBox, QComboBox {
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: 1px solid @cWeb.fieldLine;
+    border-radius: 0px;
+    padding-left: 0px;
+}
+
+QLineEdit[readOnly=false]:hover,
+QSpinBox[readOnly=false]:hover,
+QDoubleSpinBox[readOnly=false]:hover,
+QDateTimeEdit:hover,
+QComboBox:hover:!open {
+    border: 1px solid transparent;
+    border-bottom: 1px solid @cbr.hover;
+}
+
+QLineEdit[readOnly=false]:focus,
+QSpinBox[readOnly=false]:focus,
+QDoubleSpinBox[readOnly=false]:focus,
+QDateTimeEdit:focus,
+QComboBox[a_focus=true],
+QComboBox:open {
+    border: 1px solid transparent;
+    border-bottom: 2px solid @cbr.inputActive;
+}
+
+QLineEdit[readOnly=true], QSpinBox[readOnly=true], QDoubleSpinBox[readOnly=true],
+QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled, QDateTimeEdit:disabled {
+    border: 1px solid transparent;
+    border-bottom: 1px dashed @cWeb.fieldLineReadOnly;
+}
+
+QComboBox::drop-down {
+    border-left: none;
+}
+
+/* Editors inside cells keep the cell look: no line, a small inset. */
+QAbstractItemView QLineEdit, QAbstractItemView QComboBox,
+QAbstractItemView QSpinBox, QAbstractItemView QDoubleSpinBox, QAbstractItemView QDateTimeEdit {
+    border: 1px solid transparent;
+    border-bottom: 2px solid @cbr.inputActive;
+    padding-left: @cControl.spacing;
+}
+
+/* Drop-down list of a combo box: the menu look. */
+QComboBox QAbstractItemView {
+    background: @cbg.3;
+    border: none;
+    padding: @cContainer.padding;
+    selection-background-color: @cWeb.listHover;
+    selection-color: @ctext.1;
+}
+
+/* Menus (v-menu + v-list): #303030, rounded items inset by the container padding, hover - white 8%. */
+QMenu {
+    padding: @cContainer.padding;
+    border: none;
+}
+
+QMenu::item {
+    border-radius: @cRadius.1;
+}
+
+QMenu::item:selected,
+QMenu QLabel#MenuLabelItem:hover {
+    background: @cWeb.listHover;
+}
+
+QMenu QLabel#MenuLabelItem {
+    border-radius: @cRadius.1;
+}
+
+QMenu::separator {
+    background: @cWeb.border;
+}
+
+QToolTip {
+    background: @cWeb.tooltip;
+    color: @c.white;
+    border: none;
+    padding: @cControl.spacing @cControl.padding;
+    font-size: @cFont.small;
+}
+
+/* Tables (ag-grid theme ai-black): row lines white 12%, odd rows white 4%, hover #303030, cell selection primary 20%,
+   header - small secondary text without fill. */
+QTableView {
+    gridline-color: @cWeb.border;
+    alternate-background-color: @cWeb.rowOdd;
+}
+
+WidgetsTableViewBase {
+    qproperty-hoverColor: @cWeb.rowHover;
+}
+
+QTableView::item:selected {
+    background-color: @cWeb.cellSelected;
+    color: @ctext.active;
+}
+
+QHeaderView::section {
+    color: @ctext.label;
+    border-bottom: 1px solid @cWeb.border;
+}
+
+/* Column titles only: small semibold text (the row numbers keep the cell font). */
+QHeaderView::section:horizontal {
+    font-size: @cWeb.headerFont;
+    font-weight: 600;
+}
+
+QTableCornerButton::section {
+    border-bottom: 1px solid @cWeb.border;
+}
+
+/* Trees (v-treeview): hover white 4%, the active node primary 12% with accent text, rounded, no outline. */
+QTreeView::item {
+    border-radius: @cRadius.1;
+}
+
+QTreeView::item:hover {
+    background: @cWeb.rowOdd;
+}
+
+QTreeView::item:selected, QListView::item:selected, QColumnView::item:selected {
+    border: 1px solid transparent;
+    background: @cWeb.primary12;
+    color: @ctext.1;
+}
+
+/* Left tree panel: a card like the web tree panel. */
+TreeBar {
+    background: @cbg.2;
+}
+
+/* Chips of the Projections view (Summary + projection chips): a light plate; the current chip - primary 24% with accent text. */
+QPushButton#BtnSummary,
+QWidget#ChipsStrip QPushButton {
+    background: @cbg.plate;
+}
+
+QPushButton#BtnSummary:hover,
+QWidget#ChipsStrip QPushButton:hover {
+    background: @cbg.hover;
+}
+
+QPushButton#BtnSummary:checked,
+QWidget#ChipsStrip QPushButton:checked {
+    background: @cWeb.primary24;
+    color: @ctext.1;
+}
+
+/* Underlined tab plate (v-tabs): transparent like the web tabs over the card. */
+WidgetsTabBarLayout {
+    background: transparent;
+}
+
+/* Dividers between groups of controls. */
+QFrame[VSeparator=true] {
+    background: @cWeb.border;
+}
+
+/* Well Planning page header (WPSCWellPlanningHeader, Data Browser, stage 4 of QML_SHELL_DESIGN.md): the path row with
+   Import on the right, the object title with the page chips (ChipsStrip above); dividers under both rows. */
+WPSCWellPlanningHeader QFrame#WellPlanningPathRow {
+    border-bottom: 1px solid @cWeb.border;
+}
+
+WPSCWellPlanningHeader QLabel#OpenChainSeparator {
+    padding: 0px @cControl.spacing;
+    font-size: @cFont.text;
+    color: @ctext.disabled;
+}
+
+WPSCWellPlanningHeader QLabel#PageTitle {
+    font-size: 16px;
+    color: @ctext.active;
+}
+
+WPSCWellPlanningHeader QFrame#WellPlanningTitleRow {
+    border-bottom: 1px solid @cWeb.border;
+}

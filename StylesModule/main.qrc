@@ -37,6 +37,7 @@
         <file>aispaces/widgets.qss</file>
         <file>aispaces/legacy.qss</file>
         <file>aispaces/notify.qss</file>
+        <file>aispaces/web.qss</file>
         <file>aispaces/res/logo.svg</file>
         <file>aispaces_dark.qss</file>
         <file>aispaces/res/discard.svg</file>

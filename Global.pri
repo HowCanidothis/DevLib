@@ -122,7 +122,13 @@ defineTest(makeDeploy) {
 
     if(!$$ignoreQt) {
         DEPLOY_COMMAND = $$shell_quote($$system_path($$[QT_INSTALL_BINS]/windeployqt))
-        DEPLOY_ARG += $$shell_quote($$system_path($$DESTDIR/$$TARGET.exe)) $$EOL
+        # $${TARGET}.exe, not $$TARGET.exe: qmake reads the dot as part of the variable name ("TARGET.exe" is empty)
+        DEPLOY_ARG += $$shell_quote($$system_path($$DESTDIR/$${TARGET}.exe))
+        # QML imports (QtQuick, Controls 2 ...) are deployed only for the QML folders the modules list (QuickModule.pri)
+        for(QML_DIR, DEPLOY_QML_DIRS) {
+            DEPLOY_ARG += --qmldir $$shell_quote($$system_path($$QML_DIR))
+        }
+        DEPLOY_ARG += $$EOL
         QMAKE_POST_LINK += $${DEPLOY_COMMAND} $${DEPLOY_ARG}
     }
 
