@@ -234,3 +234,56 @@ WPSCDashboardBar QLabel#DashboardTitle {
     color: @ctext.active;
     padding-left: @cContainer.padding;
 }
+
+/* Title row of a DD Space group page (WPSCDDPageHeader, 14.12.2026), as the web Directional Data pages: the title (text-h5),
+   a vertical line, the view tabs (text buttons, the shown one accent, no slider) and the page buttons on the right (an accent
+   icon and the text, as the toolbar buttons "Target Windows" / "Target Line"). */
+WPSCDDPageHeader {
+    padding: @cContainer.padding @cContainer.padding 0px @cContainer.padding;
+}
+
+WPSCDDPageHeader QLabel#DDPageTitle {
+    font-size: @cFont.title;
+    color: @ctext.active;
+    padding-right: @cContainer.padding;
+}
+
+WPSCDDPageHeader QFrame#DDPageTitleLine {
+    border: none;
+    border-left: 1px solid @cWeb.border;
+    min-width: 1px;
+    max-width: 1px;
+    min-height: 32px;
+    max-height: 32px;
+    margin: 0px @cContainer.padding 0px 0px;
+}
+
+WPSCDDPageHeader QPushButton#DDPageTab {
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    padding: 6px 16px;
+    font-size: @cFont.text;
+    color: @ctext.label;
+}
+
+WPSCDDPageHeader QPushButton#DDPageTab:hover {
+    background: @cWeb.listHover;
+}
+
+WPSCDDPageHeader QPushButton#DDPageTab:checked {
+    color: @ctext.1;
+}
+
+WPSCDDPageHeader QPushButton[a_pageAction="true"] {
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    padding: 6px 12px;
+    font-size: @cFont.text;
+    color: @ctext.active;
+}
+
+WPSCDDPageHeader QPushButton[a_pageAction="true"]:hover {
+    background: @cWeb.listHover;
+}

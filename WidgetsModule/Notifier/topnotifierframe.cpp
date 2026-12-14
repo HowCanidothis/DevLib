@@ -57,6 +57,14 @@ TopNotifierFrameErrorsComponent::TopNotifierFrameErrorsComponent(TopNotifierFram
     m_internalErrors = true;
 }
 
+namespace {
+// An error whose description is not visible (RegisterParams::SetVisible with false): not shown in the frame.
+bool isHidden(const LocalPropertyErrorsViewModelDescription* desc)
+{
+    return desc != nullptr && desc->Visible != nullptr && !desc->Visible->Native();
+}
+}
+
 TopNotifierFrameErrorsComponent::TopNotifierFrameErrorsComponent(LocalPropertyErrorsViewModel* errors, TopNotifierFrame* frame)
     : Super(frame)
     , m_updateText(1000)
@@ -70,6 +78,9 @@ TopNotifierFrameErrorsComponent::TopNotifierFrameErrorsComponent(LocalPropertyEr
             StringBuilder message;
             for(const Name& error : *errors) {
                 const auto* desc = errors->GetDescription(error);
+                if(isHidden(desc)) {
+                    continue; // still an error (it blocks what depends on the errors), but not shown
+                }
                 if(desc == nullptr) {
                     message.XMLAddEnumerated(error.AsString());
                 } else if(desc->SourceActivationHandler != nullptr) {
@@ -94,7 +105,14 @@ TopNotifierFrameErrorsComponent::TopNotifierFrameErrorsComponent(LocalPropertyEr
             }
             return message;
         });
-        WidgetWrapper(frame).SetVisibleAnimated(!errors->GetModel()->IsEmpty());
+        bool anyShown = false;
+        for(const Name& error : *errors) {
+            if(!isHidden(errors->GetDescription(error))) {
+                anyShown = true;
+                break;
+            }
+        }
+        WidgetWrapper(frame).SetVisibleAnimated(anyShown);
     });
     errors->GetModel()->OnChanged.Connect(CONNECTION_DEBUG_LOCATION, setText).MakeSafe(m_connections);
     errors->OnErrorsLabelsChanged.ConnectAndCall(CONNECTION_DEBUG_LOCATION, setText).MakeSafe(m_connections);
