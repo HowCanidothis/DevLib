@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QPainterPath>
 #include <QTimer>
+#include <QScreen>
 #include <SharedModule/internal.hpp>
 
 #include "notifywidget.h"
@@ -28,15 +29,6 @@ NotifyManager::NotifyManager(QObject *parent)
     m_onLayoutChanged.Connect(CONNECTION_DEBUG_LOCATION, [this]{
         rearrange();
     });
-
-    m_icons[Info] = IconsManager::GetInstance().GetIcon("InfoIcon");
-    m_icons[Warning] = IconsManager::GetInstance().GetIcon(ModelsIconsContext::WarningIconId);
-    m_icons[Error] = IconsManager::GetInstance().GetIcon("ErrorIcon");
-}
-
-void NotifyManager::SetNotifyWidgetIcon(MessageType type, const IconsSvgIcon& icon)
-{
-    m_icons[type] = icon;
 }
 
 NotifyManager::~NotifyManager()
@@ -88,14 +80,15 @@ NotifyManager& NotifyManager::GetInstance()
 
 void NotifyManager::rearrange()
 {
-    auto desktopRect = this->desktopRect();
-    QPoint bottomRignt = desktopRect.bottomRight();
+    const QRect host = hostRect();
+    // Popups are centered horizontally on the active window and stacked up from its bottom.
+    const qint32 left = host.left() + (host.width() - Width) / 2;
 
     qint32 index = 1;
     qint32 height = 0;
     for(NotifyWidget* notifyWidget : m_notifyList) {
         height += notifyWidget->height() + Spacing;
-        QPoint pos = bottomRignt - QPoint(Width + RightMargin, height + BottomMargin);
+        QPoint pos(left, host.bottom() - height - BottomMargin);
         notifyWidget->setFixedWidth(Width);
         //notifyWidget->setFixedHeight(Height);
         notifyWidget->setProperty("pos", pos);
@@ -111,11 +104,19 @@ void NotifyManager::rearrange()
         index++;
     }
 
-    m_freeHeight = bottomRignt.y() - height - ReservedHeight;
+    // Free room left in the area for the next popups (pixels).
+    m_freeHeight = host.height() - height - reservedHeight(host);
 }
 
 void NotifyManager::showNext()
 {
+    // The area can change between popups (another window became active): the room is counted from the shown popups.
+    qint32 taken = 0;
+    for(NotifyWidget* notifyWidget : m_notifyList) {
+        taken += notifyWidget->height() + Spacing;
+    }
+    const QRect host = hostRect();
+    m_freeHeight = host.height() - taken - reservedHeight(host);
     if(m_freeHeight < 0 || m_dataQueue.isEmpty()) {
         return;
     }
@@ -131,18 +132,11 @@ void NotifyManager::showNext()
     notify->setFixedWidth(Width);
     //notify->setFixedHeight(Height);
 
-    QRect desktopRect = this->desktopRect();
-
-    notify->ShowGriant(DisplayTime, m_icons[data->Type]);
+    notify->ShowGriant(DisplayTime);
 
     qint32 usedSpace = notify->height() + Spacing;
-    QPoint bottomRignt = desktopRect.bottomRight();
-    QPoint pos = bottomRignt - QPoint(notify->width() + RightMargin, (bottomRignt.y() - m_freeHeight - ReservedHeight) + usedSpace + BottomMargin);
-
-    // TODO. Due to limitations of OS and Qt. Synchronize this values with styleSheets borders
-    QPainterPath path;
-    path.addRoundedRect(notify->rect(), 3.0, 3.0);
-    notify->setMask(path.toFillPolygon().toPolygon());
+    QPoint pos(host.left() + (host.width() - notify->width()) / 2,
+               host.bottom() - taken - usedSpace - BottomMargin);
 
     m_freeHeight -= usedSpace;
 
@@ -158,17 +152,19 @@ void NotifyManager::showNext()
     });
 }
 
-QRect NotifyManager::desktopRect() const
+QRect NotifyManager::hostRect() const
 {
-    QDesktopWidget *desktop = QApplication::desktop();
-    auto* focusWidget = qApp->focusWidget();
-    focusWidget = focusWidget == nullptr ? DefaultWindow : focusWidget;
-    QRect desktopRect;
-    if(focusWidget == nullptr) {
-        desktopRect = desktop->screenGeometry(desktop->primaryScreen());
-    } else {
-        desktopRect = desktop->screenGeometry(focusWidget);
+    // The active window of the application, else DefaultWindow; without both - the available area of the primary screen.
+    QWidget* window = QApplication::activeWindow();
+    window = window == nullptr ? DefaultWindow : window;
+    if(window != nullptr) {
+        return window->frameGeometry();
     }
-    return desktopRect;
+    return QGuiApplication::primaryScreen()->availableGeometry();
+}
+
+qint32 NotifyManager::reservedHeight(const QRect& host) const
+{
+    return qMin(ReservedHeight.Native(), host.height() / 3);
 }
 

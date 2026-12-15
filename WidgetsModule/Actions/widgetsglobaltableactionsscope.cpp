@@ -232,7 +232,23 @@ QAction* WidgetsGlobalTableActionsScope::registerAction(const Latin1Name& id, En
     auto* action = createAction(id, [this, id]{
         auto* action = FindAction(id);
         if(m_currentHandlers == nullptr) {
-            Q_ASSERT(false);
+            // TEMP diagnostic (07.12.2026): a table action fired without an active table. Remove after the cause is found.
+            // qFatal: CrashTracer writes the message with the stack to bin_debug/crash (Debug), as the former Q_ASSERT(false) did.
+            // Debug only: in Release the action is ignored, as before.
+#ifdef QT_DEBUG
+            QWidget* focus = QApplication::focusWidget();
+            QWidget* activeWindow = QApplication::activeWindow();
+            qFatal("TableAction without active table: id=%s shortcut='%s' isEnabled=%d propEnabled=%d isVisible=%d propVisible=%d "
+                   "activeTable=%p focus=%s#%s activeWindow=%s#%s '%s'",
+                   id.AsLatin1String().c_str(), qPrintable(action->shortcut().toString()),
+                   action->isEnabled(), ActionWrapper(action).WidgetEnablity().Native(),
+                   action->isVisible(), ActionWrapper(action).WidgetVisibility().Native(),
+                   (void*)WidgetsActiveTableViewAttachment::GetInstance()->ActiveTable.Native(),
+                   focus != nullptr ? focus->metaObject()->className() : "null", focus != nullptr ? qPrintable(focus->objectName()) : "",
+                   activeWindow != nullptr ? activeWindow->metaObject()->className() : "null",
+                   activeWindow != nullptr ? qPrintable(activeWindow->objectName()) : "",
+                   activeWindow != nullptr ? qPrintable(activeWindow->windowTitle()) : "");
+#endif
             return;
         }
         auto foundIt = m_currentHandlers->Handlers.find(action);

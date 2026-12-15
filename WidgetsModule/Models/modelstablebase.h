@@ -506,16 +506,12 @@ public:
                     }
                 }
                 switch(role) {
-                case Qt::FontRole: {
-                    QFont result;
-                    result.setItalic(true);
-                    return result;
-                }
+                // Placeholder of an empty input cell of the append row: a gray dash in the middle of the cell.
+                case Qt::DisplayRole: return DASH;
+                case Qt::TextAlignmentRole: return Qt::AlignCenter;
                 case Qt::ForegroundRole: return SharedSettings::GetInstance().StyleSettings.DisabledTableCellTextColor.Native();
-                case Qt::DisplayRole: return tr("Add");
                 case Qt::BackgroundRole: return SharedSettings::GetInstance().StyleSettings.EnabledTableCellColor.Native();
                 case BackgroundAltRole: return SharedSettings::GetInstance().StyleSettings.EnabledTableCellAltColor.Native();
-                case Qt::DecorationRole: return Super::m_iconsContext.PlusIcon;
                 default: break;
                 }
             }

@@ -8,6 +8,8 @@
 
 #include <SharedModule/External/external.hpp>
 
+#include "WidgetsModule/Utils/styleprofiler.h" // TEMPORARY
+
 QtQSSReader::QtQSSReader()
 {
 
@@ -33,15 +35,24 @@ void QtQSSReader::Install(const QString& mainQSSFile)
 {
     _fileName = mainQSSFile;
 
+    auto styleProfiler = std::make_shared<StyleProfiler>(QStringLiteral("QtQSSReader::Install")); // TEMPORARY
     auto allWidgets = qApp->allWidgets();
     for(auto* w : allWidgets) {
         w->setUpdatesEnabled(false);
     }
+    styleProfiler->Mark(QStringLiteral("updates off"));
     qApp->setStyleSheet(QString());
-    qApp->setStyleSheet(ReadAll());
+    styleProfiler->Mark(QStringLiteral("reset qss"));
+    const QString css = ReadAll();
+    styleProfiler->Mark(QStringLiteral("read qss files"));
+    qApp->setStyleSheet(css);
+    styleProfiler->Mark(QStringLiteral("apply qss"));
     for(auto* w : allWidgets) {
         w->setUpdatesEnabled(true);
     }
+    styleProfiler->Mark(QStringLiteral("updates on"));
+    // TEMPORARY: the report includes the deferred layout and paint events of the event loop.
+    ThreadsBase::DoMain(CDL, [styleProfiler]{ styleProfiler->Mark(QStringLiteral("deferred events (layout, paint)")); }, Qt::LowEventPriority);
 }
 
 QString QtQSSReader::ReadAll()

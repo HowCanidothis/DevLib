@@ -35,11 +35,13 @@
 #include "Attachments/windowresizeattachment.h"
 #include "Attachments/widgetslocationattachment.h"
 #include "Attachments/widgetsabstractviewrowattachment.h"
+#include "Attachments/widgetshoverbuttonattachment.h"
 
 #include "Components/componentplacer.h"
 
 #include "Layouts/flowlayout.h"
 #include "Layouts/flowwidget.h"
+#include "Layouts/horizontalscrollstrip.h"
 
 #include "Utils/iconsmanager.h"
 #include "Utils/widgetstyleutils.h"
@@ -48,10 +50,12 @@
 #include "Utils/widgethelpers.h"
 
 #include "Delegates/delegates.h"
+#include "Delegates/widgetsstyledtreedelegate.h"
 
 #include "TableViews/widgetstableviewbase.h"
 #include "TableViews/widgetsadjustabletableview.h"
 #include "TableViews/widgetstreeviewbase.h"
+#include "TableViews/widgetsstyledtreeview.h"
 #include "TableViews/Header/widgetsresizableheaderattachment.h"
 
 #include "Widgets/widgetsspinboxwithcustomdisplay.h"
@@ -66,8 +70,12 @@
 #include "Widgets/DateTime/widgetsmonthpicker.h"
 #include "Widgets/DateTime/widgetsmonthpopuppicker.h"
 #include "Widgets/elidedlabel.h"
+#include "Widgets/widgetsreactivestripbuttons.h"
+#include "Widgets/widgetsgroupedpopuplist.h"
 #include "Widgets/widgetscolorpicker.h"
 #include "Widgets/widgetspicturepicker.h"
+#include "Widgets/widgetshoverbutton.h"
+#include "Widgets/widgetscaptionbutton.h"
 #include "Widgets/propertiestoolview.h"
 #include "Widgets/Layouts/internal.hpp"
 

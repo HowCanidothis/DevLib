@@ -1,0 +1,114 @@
+/* Overrides of particular widgets by #objectName (after aispaces/style.qss, which holds the rules by type and role).
+   Comments in English only, without the at sign. */
+
+/* ---------------- Header (MenuBar) ---------------- */
+/* The window icon of the title bar is hidden (the logo is a separate label). */
+MenuBar MenuBarMovePane QLabel#Icon {
+    min-width: 0px;
+    max-width: 0px;
+    padding: 0px;
+    image: none;
+}
+
+MenuBar QPushButton#BtnClose {
+    margin-right: @cContainer.spacing;
+}
+
+/* ---------------- Tree bar ---------------- */
+/* Collapsed tree panel (TreeBarPanelController): the rail width is set here.
+   Rows of the rail are tree rows, the icons stay where the tree icons are. The highlight of a rail row is a square of the
+   tree row highlight height (rowHeight - highlightSpacing = 32, an icon button: icon 20 + 2 * iconPadding 6):
+   rowInset 8 + 32 + view padding-right 8 = 48. */
+QFrame#TreeBarRail {
+    background: @cbg.1;
+    border: none;
+    min-width: 48px;
+    max-width: 48px;
+}
+
+/* ---------------- Tree style lists ---------------- */
+/* Templates popup (WPSCTemplateControls::AttachPopup): rows start at the list edge, as the Search field above. */
+WidgetsStyledTreeView#TemplatePopupView {
+    qproperty-rowInset: 0;
+    qproperty-sectionFontSize: 12; /* group headers (Favorites, My Templates) smaller than the rows */
+    qproperty-sectionTextOffset: -6; /* minus the item padding-left (cControl.iconPadding): headers at the Search field edge */
+}
+
+/* ---------------- Empty state (WPSCEmptyState) ---------------- */
+WPSCEmptyState QLabel#EmptyStateTitle {
+    font-size: 16px;
+    font-weight: bold;
+    color: @ctext.active;
+}
+
+WPSCEmptyState QLabel#EmptyStateHint {
+    font-size: 13px;
+    color: @ctext.label;
+}
+
+/* ---------------- Window open path (WPSCOpenChainBar) ---------------- */
+WPSCOpenChainBar QLabel#OpenChainSeparator {
+    padding: 0px @cControl.spacing;
+    font-size: @cFont.text;
+    color: @ctext.disabled;
+}
+
+/* ---------------- Intro (loading window) ---------------- */
+/* IntroProgressBar: the logo (qproperty-path, theme token cLogoPath), a thin progress line cbg.progressTrack / ctext.active. */
+IntroProgressBar {
+    background: @cbg.1;
+    qproperty-path: "@cLogoPath";
+}
+
+IntroProgressBar QLabel#Label {
+    font-size: @cFont.intro;
+}
+
+/* ---------------- Actions ---------------- */
+/* Reset of a date range (WPSCDateTimeRange, role Icon). */
+QPushButton#ResetButton {
+    image: url("@cPath/refresh.svg");
+}
+
+/* Back to the summary (WPSCNavigatedWidget): icon + text. */
+QPushButton#BtnBack {
+    qproperty-icon: url("@cPath/chevron-left.svg");
+}
+
+/* Adjust of a wellplan target (WPSWellplanTargetView, role Icon). */
+WPSWellplanTargetView QPushButton#BtnAdjust {
+    image: url("@cPath/adjust.svg");
+}
+
+/* Save changes of a tree node (floating button of WPSCTreeViewControlPane, icon only). */
+WPSCTreeViewControlPane QPushButton#BtnSave {
+    image: url("@cPath/save.svg");
+}
+
+/* ---------------- Main window footer ---------------- */
+/* The footer with the global progress (ShadowProgressBarOneForAll): a thin line cProgress.thinHeight on cbg.1. */
+QWidget#MainFooter {
+    min-height: @cProgress.thinHeight;
+    max-height: @cProgress.thinHeight;
+    border: none;
+    background: @cbg.1;
+}
+
+/* ---------------- Intro actions (TreeIntroActionsBar on the empty state) ---------------- */
+/* Accented buttons (role AddIconAccented): white icons on the accent fill. Scoped by the bar: buttons with the same names in views
+   (Import From Cloud in BHA / Casing / Mud summaries etc.) keep the normal icons. */
+TreeIntroActionsBar QPushButton#BtnCreateLocalDatabase {
+    qproperty-icon: url("@cPath/plus-onaccent.svg");
+}
+
+TreeIntroActionsBar QPushButton#BtnImportEDM {
+    qproperty-icon: url("@cPath/out-onaccent.svg");
+}
+
+TreeIntroActionsBar QPushButton#BtnConnectToServer {
+    qproperty-icon: url("@cPath/database-onaccent.svg");
+}
+
+TreeIntroActionsBar QPushButton#BtnImportFromCloud {
+    qproperty-icon: url("@cPath/cloud-onaccent.svg");
+}

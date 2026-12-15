@@ -74,7 +74,7 @@ win32-g++ {
     QMAKE_CXXFLAGS += -Wno-missing-field-initializers
 }
 
-#setBuildDirectory([buildPath])
+#setBuildDirectory([buildPath]); BUILD_DIR_SUFFIX (optional) is appended to DESTDIR: bin_debug + _testlib
 defineTest(setBuildDirectory) {
     buildPath = $$1
 
@@ -91,6 +91,7 @@ defineTest(setBuildDirectory) {
             DESTDIR = $$join(buildPath,,,_release)
         }
     }
+    !isEmpty(BUILD_DIR_SUFFIX): DESTDIR = $$join(DESTDIR,,,$$BUILD_DIR_SUFFIX)
 
     message($$DESTDIR)
 
@@ -121,7 +122,13 @@ defineTest(makeDeploy) {
 
     if(!$$ignoreQt) {
         DEPLOY_COMMAND = $$shell_quote($$system_path($$[QT_INSTALL_BINS]/windeployqt))
-        DEPLOY_ARG += $$shell_quote($$system_path($$DESTDIR/$$TARGET.exe)) $$EOL
+        # $${TARGET}.exe, not $$TARGET.exe: qmake reads the dot as part of the variable name ("TARGET.exe" is empty)
+        DEPLOY_ARG += $$shell_quote($$system_path($$DESTDIR/$${TARGET}.exe))
+        # QML imports (QtQuick, Controls 2 ...) are deployed only for the QML folders the modules list (QuickModule.pri)
+        for(QML_DIR, DEPLOY_QML_DIRS) {
+            DEPLOY_ARG += --qmldir $$shell_quote($$system_path($$QML_DIR))
+        }
+        DEPLOY_ARG += $$EOL
         QMAKE_POST_LINK += $${DEPLOY_COMMAND} $${DEPLOY_ARG}
     }
 

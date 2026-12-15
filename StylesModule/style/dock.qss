@@ -1,0 +1,120 @@
+DockArea {
+    qproperty-stripThickness: 0;
+    qproperty-controlOffset: 4;
+    qproperty-moveColor: @ctext.1;
+    qproperty-makeRoomColor: @c.warning;
+    qproperty-insertLineColor: @c.warning;
+    qproperty-mergeColor: @c.success;
+    qproperty-previewFillAlpha: 70;
+    qproperty-controlColor: @cbg.2;
+    qproperty-controlHoverColor: @cbg.hover;
+    qproperty-controlGlyphColor: @ctext.label;
+    qproperty-controlGlyphHoverColor: @ctext.active;
+    qproperty-controlShadowColor: @cbg.alt;
+    qproperty-cellSpacing: 8;
+    qproperty-gridTopMargin: 0;
+    qproperty-borderHandleWidth: 6;
+    qproperty-containerRadius: @cRadius.1n;
+    qproperty-containerBorderColor: transparent;
+    qproperty-canvasColor: @cbg.1;
+}
+
+QWidget#DockStrip {
+    background: transparent;
+}
+
+DockWidgetsContainer > QStackedWidget {
+    background: @cbg.2;
+    border-radius: @cRadius.1;
+}
+
+DockWidgetsContainer[a_strip="true"] > QStackedWidget {
+    border-top-left-radius: 0px;
+}
+
+/* Tab icon - DockWidget windowIcon (always the normal, not the accent state), size cDock.iconSize. */
+DockTabBar {
+    background: transparent;
+    qproperty-iconSize: @cDock.iconSize @cDock.iconSize;
+    qproperty-iconRoomTrim: 12;
+}
+
+/* Tabs of a dock area (Figma "Projections | Survey | Plan"): height cDock.tabHeight, padding cDock.tabPaddingLeft / cControl.spacing,
+   text cFont.small in ctext.label. The selected tab is filled with the panel color (cbg.2) and rounded on top,
+   the others lie on the strip (transparent); text of the selected and the hovered tab - ctext.active.
+   The same look for the tabs of tabified QDockWidget in a QMainWindow (DrillCaseView): their QTabBar is a child of the window. */
+DockTabBar::tab:top,
+QMainWindow > QTabBar::tab:top {
+    height: @cDock.tabHeight;
+    padding: 0px @cControl.spacing 0px @cControl.padding; /* equal gaps edge - icon - text - edge (see the token) */
+    font-size: @cFont.small;
+    color: @ctext.label;
+    border-top-left-radius: @cRadius.1;
+    border-top-right-radius: @cRadius.1;
+}
+
+/* Tabified QDockWidget (QMainWindow tab bar): the usual symmetric padding. */
+QMainWindow > QTabBar::tab:top {
+    padding: 0px @cControl.padding;
+}
+
+DockTabBar::tab:top:!selected,
+QMainWindow > QTabBar::tab:top:!selected {
+    background: transparent;
+}
+
+DockTabBar::tab:top:!selected:hover,
+QMainWindow > QTabBar::tab:top:!selected:hover {
+    color: @ctext.active;
+}
+
+DockTabBar::tab:top:selected,
+QMainWindow > QTabBar::tab:top:selected {
+    color: @ctext.active;
+    background: @cbg.2;
+}
+
+/* Tab bar of tabified QDockWidget (DrillCaseView): a flat strip like the DockArea one. */
+QMainWindow > QTabBar {
+    qproperty-documentMode: true;
+    background: @cbg.1;
+    border-top-left-radius: @cRadius.1;
+    border-top-right-radius: @cRadius.1;
+}
+
+/* Close button of a tab: the close image cDock.iconSize, without the native frame; filled on hover. */
+QMainWindow > QTabBar::close-button {
+    image: url("@cPath/close.svg");
+    subcontrol-position: right;
+    width: @cDock.iconSize;
+    height: @cDock.iconSize;
+    border: none;
+    border-radius: @cRadius.1;
+    background: transparent;
+}
+
+QMainWindow > QTabBar::close-button:hover {
+    background: @cbg.hover;
+}
+
+QDockWidget {
+    titlebar-close-icon: url("@cPath/close.svg");
+    titlebar-normal-icon: url("@cPath/detach-button.svg");
+    background: @cbg.2;
+    border: none;
+}
+
+DockFloatingWindow {
+    background: @cbg.2;
+}
+
+QFrame#DockTitleBar {
+    background: @cbg.1;
+}
+
+/* Window buttons of DockTitleBar (BtnMinimize, BtnMaximize, BtnClose): the window title bar rules in widgets.qss. */
+
+/* Tab close button of the area (DockTabCloser): the shared hover button (WidgetsHoverButton in style.qss), only the icon here. */
+WidgetsHoverButton#DockTabCloser {
+    qproperty-icon: url(@cPath/close.svg);
+}

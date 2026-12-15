@@ -4,6 +4,7 @@
 #include <QDesktopServices>
 #include <QApplication>
 #include <QPropertyAnimation>
+#include <QPainterPath>
 
 #include "WidgetsModule/Utils/widgethelpers.h"
 
@@ -15,7 +16,7 @@ static QString typeToText(qint32 type)
     case NotifyManager::Error: return "error";
     case NotifyManager::Warning: return "warning";
     case NotifyManager::Info: return "info";
-    default: return "unknown";
+    default: return "info"; // never without a background
     }
 }
 
@@ -27,10 +28,13 @@ NotifyWidget::NotifyWidget(const NotifyDataPtr& data, QWidget *parent)
     ui->setupUi(this);
 
     setWindowFlags(Qt::FramelessWindowHint|Qt::WindowSystemMenuHint| Qt::Tool | Qt::WindowStaysOnTopHint);
+    // An opaque window (a translucent one loses its QSS background together with windowOpacity on Windows):
+    // the rounded corners are cut by a mask of cornerRadius (notify.qss).
 
     QString typeStr = typeToText(data->Type);
 
     setObjectName(typeStr + "notify-background");
+    setProperty("a_type", typeStr); // notify.qss: NotifyWidget[a_type="info|error|warning"]
     ui->Body->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
     ui->Body->setTextFormat(Qt::RichText);
     ui->Body->setWordWrap(true);
@@ -58,9 +62,8 @@ NotifyWidget::~NotifyWidget()
     delete ui;
 }
 
-void NotifyWidget::ShowGriant(qint32 displayTime, const IconsSvgIcon& icon)
+void NotifyWidget::ShowGriant(qint32 displayTime)
 {
-    ui->BtnIcon->setIcon(icon);
     QPropertyAnimation* animation = new QPropertyAnimation(this, "windowOpacity", this);
     animation->setStartValue(0);
     animation->setEndValue(1);
@@ -90,4 +93,27 @@ void NotifyWidget::hideGriant()
         animation->deleteLater();
         OnDisappeared();
     });
+}
+
+void NotifyWidget::resizeEvent(QResizeEvent* event)
+{
+    Super::resizeEvent(event);
+    updateMask();
+}
+
+void NotifyWidget::showEvent(QShowEvent* event)
+{
+    Super::showEvent(event); // the style is polished by now: cornerRadius is set
+    updateMask();
+}
+
+void NotifyWidget::updateMask()
+{
+    if(m_cornerRadius <= 0) {
+        clearMask();
+        return;
+    }
+    QPainterPath path;
+    path.addRoundedRect(rect(), m_cornerRadius, m_cornerRadius);
+    setMask(QRegion(path.toFillPolygon().toPolygon()));
 }

@@ -1,8 +1,14 @@
 #include "threadsbase.h"
 
+#include <algorithm>
+#include <atomic>
+
 #include <QThread>
 #include <QMutex>
 #include <QWaitCondition>
+#include <QEventLoop>
+#include <QQueue>
+#include <QDebug>
 
 #include "SharedModule/External/qtinlineevent.h"
 #include "ThreadFunction/threadfunction.h"
@@ -10,7 +16,10 @@
 #include "threads_declarations.h"
 #include "SharedModule/ImportExport/importexport.h"
 
-//#define ENABLE
+// Main thread tasks (DoMain*) go through MainThreadTaskContainer.
+// ProcessUiOnly blocks the container while pumping, so deferred tasks do not run in the middle of a main thread operation.
+// Comment out to post tasks directly as QtInlineEvent (old behaviour).
+#define ENABLE
 
 struct TaskInfo
 {
@@ -21,77 +30,142 @@ struct TaskInfo
 
 class MainThreadTaskContainer
 {
+    enum PriorityIndex
+    {
+        PriorityIndex_High,
+        PriorityIndex_Normal,
+        PriorityIndex_Low,
+        PriorityIndex_Count
+    };
+
 public:
     MainThreadTaskContainer()
-        : m_isBlocked(false)
-        , m_isTerminated(false)
+        : m_isTerminated(false)
+        , m_blockCounter(0)
+        , m_deferredEvents(0)
     {}
 
-    AsyncResult Push(const char* cdl, const FAction& task)
+    // Any thread. One posted event per task: the event runs the first task of the highest priority queue.
+    AsyncResult Push(const char* cdl, const FAction& task, Qt::EventPriority priority)
     {
-        AsyncResult result;
-        QMutexLocker locker(&m_mutex);
         if(m_isTerminated) {
-            return result;
+            return AsyncError();
         }
-        m_tasks.append({cdl, result, task});
-        QtInlineEvent::Post(CDL, [this]{
-            ProcessEvents();
-        }, Qt::LowEventPriority);
+        AsyncResult result;
+        {
+            QMutexLocker locker(&m_mutex);
+            if(m_isTerminated) {
+                return AsyncError();
+            }
+            m_tasks[priorityIndex(priority)].append({cdl, result, task});
+        }
+        postProcessEvent(priority);
         return result;
     }
 
+    // Main thread only. Nested calls are counted.
     void Block()
     {
-        m_isBlocked = true;
+        ++m_blockCounter;
     }
 
+    // Main thread only. The last Unblock posts the events deferred while blocked.
     void Unblock()
     {
-        m_isBlocked = false;
+        Q_ASSERT(m_blockCounter > 0);
+        if(m_blockCounter > 0 && --m_blockCounter == 0) {
+            flushDeferred();
+        }
+    }
+
+    // Main thread only. Removes the block for a full pump (ProcessMainEvents) and returns the previous block counter.
+    qint32 SuspendBlock()
+    {
+        qint32 result = m_blockCounter;
+        m_blockCounter = 0;
+        flushDeferred();
+        return result;
+    }
+
+    // Main thread only.
+    void ResumeBlock(qint32 blockCounter)
+    {
+        m_blockCounter = blockCounter;
     }
 
     void Terminate()
     {
-        m_isTerminated = true;
         QMutexLocker locker(&m_mutex);
-        m_tasks.clear();
-    }
-
-    void ProcessEvents()
-    {
-        if(m_isBlocked) {
-            QtInlineEvent::Post(CDL, [this]{
-                ProcessEvents();
-            }, Qt::LowEventPriority);
-            return;
-        }
-
-        if(m_isTerminated) {
-            return;
-        }
-
-        if(!m_tasks.isEmpty()) {
-            TaskInfo task;
-            {
-            QMutexLocker locker(&m_mutex);
-                task = m_tasks.constFirst();
-                m_tasks.pop_front();
-            }
-            try{
-                task.Task();
-                task.Result.Resolve(true);
-            } catch (...) {
-                task.Result.Resolve(false);
-            }
+        m_isTerminated = true;
+        for(auto& tasks : m_tasks) {
+            tasks.clear();
         }
     }
 
 private:
-    bool m_isBlocked;
-    bool m_isTerminated;
+    static qint32 priorityIndex(Qt::EventPriority priority)
+    {
+        if(priority > Qt::NormalEventPriority) {
+            return PriorityIndex_High;
+        }
+        if(priority < Qt::NormalEventPriority) {
+            return PriorityIndex_Low;
+        }
+        return PriorityIndex_Normal;
+    }
+
+    void postProcessEvent(Qt::EventPriority priority)
+    {
+        QtInlineEvent::Post(CDL, [this]{
+            processEvent();
+        }, priority);
+    }
+
+    void flushDeferred()
+    {
+        auto count = m_deferredEvents;
+        m_deferredEvents = 0;
+        for(qint32 i(0); i < count; ++i) {
+            postProcessEvent(Qt::NormalEventPriority);
+        }
+    }
+
+    // Main thread, one task per posted event.
+    void processEvent()
+    {
+        if(m_isTerminated) {
+            return;
+        }
+
+        if(m_blockCounter > 0) {
+            ++m_deferredEvents;
+            return;
+        }
+
+        TaskInfo task;
+        {
+            QMutexLocker locker(&m_mutex);
+            auto foundIt = std::find_if(std::begin(m_tasks), std::end(m_tasks), [](const QQueue<TaskInfo>& tasks){ return !tasks.isEmpty(); });
+            if(foundIt == std::end(m_tasks)) {
+                return;
+            }
+            task = foundIt->dequeue();
+        }
+        try {
+            task.Task();
+            task.Result.Resolve(true);
+        } catch (...) {
+            qWarning() << "ThreadsBase: main thread task threw an exception:" << (task.Location != nullptr ? task.Location : "");
+            task.Result.Resolve(false);
+        }
+    }
+
+private:
+    std::atomic_bool m_isTerminated;
+    qint32 m_blockCounter; // main thread only
+    qint32 m_deferredEvents; // main thread only
     QMutex m_mutex;
-    QQueue<TaskInfo> m_tasks;
+    QQueue<TaskInfo> m_tasks[PriorityIndex_Count];
 };
 
 MainThreadTaskContainer tasks;
@@ -103,27 +177,35 @@ ThreadsBase::ThreadsBase()
 
 void ThreadsBase::Initialize()
 {
-#ifdef ENABLE
-//    tasks.ProcessEvents();
-#endif
     ThreadFunction::threadPool();
     ImportExport::threadPool();
 }
 
 void ThreadsBase::ProcessUiOnly()
 {
-#ifdef ENABLE
+    if(qApp == nullptr) {
+        return;
+    }
     THREAD_ASSERT_IS_MAIN();
+#ifdef ENABLE
     tasks.Block();
-    qApp->processEvents();
+    qApp->processEvents(QEventLoop::ExcludeUserInputEvents | QEventLoop::ExcludeSocketNotifiers);
     tasks.Unblock();
 #endif
 }
 
 void ThreadsBase::ProcessMainEvents()
 {
+    if(qApp == nullptr) {
+        return;
+    }
 #ifdef ENABLE
-    tasks.Unblock();
+    if(QThread::currentThread() == qApp->thread()) {
+        auto blockCounter = tasks.SuspendBlock();
+        qApp->processEvents();
+        tasks.ResumeBlock(blockCounter);
+        return;
+    }
 #endif
     qApp->processEvents();
 }
@@ -131,7 +213,7 @@ void ThreadsBase::ProcessMainEvents()
 AsyncResult ThreadsBase::DoMainWithResult(const char* location, const FAction& task, Qt::EventPriority priority)
 {
 #ifdef ENABLE
-    return tasks.Push(location, task);
+    return tasks.Push(location, task, priority);
 #else
     return QtInlineEventWithResult::Post(location, task, priority);
 #endif
@@ -140,7 +222,7 @@ AsyncResult ThreadsBase::DoMainWithResult(const char* location, const FAction& t
 void ThreadsBase::DoMain(const char* location, const FAction& task, Qt::EventPriority priority)
 {
 #ifdef ENABLE
-    tasks.Push(location, task);
+    tasks.Push(location, task, priority);
 #else
     QtInlineEvent::Post(location, task, priority);
 #endif
@@ -156,7 +238,7 @@ void ThreadsBase::DoMainAwait(const char* location, const FAction &task, Qt::Eve
     } else {
         FutureResult result;
 #ifdef ENABLE
-        result += tasks.Push(location, task);
+        result += tasks.Push(location, task, priority);
 #else
         result += QtInlineEventWithResult::Post(location, task, priority);
 #endif

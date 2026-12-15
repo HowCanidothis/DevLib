@@ -163,12 +163,13 @@ private:
     SharedPointer<GtRendererSharedData> m_sharedData;
     SharedPointer<ResourcesSystem> m_resourceSystem;
     GtRenderProperties m_renderProperties;
-    GtRendererController* m_currentRenderController;
+    GtRendererController* m_currentRenderController = nullptr; // the view being rendered; null before the first pass
     QVector<FAction> m_delayedDraws;
     std::atomic_bool m_updateRequested;
     ThreadHandler m_threadHandler;
     ThreadHandlerNoThreadCheck m_threadHandlerNoCheck;
     qint32 m_currentVisibilityMask;
+    qint32 m_currentShowFlags = -1; // show flags of the view being rendered (GtRendererController::SetShowFlags)
 };
 
 #endif // GTRENDERER_H

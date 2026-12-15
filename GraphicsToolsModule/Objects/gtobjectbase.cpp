@@ -1,6 +1,7 @@
 #include "gtobjectbase.h"
 
 #include "GraphicsToolsModule/gtrenderer.h"
+#include "GraphicsToolsModule/gtrenderercontroller.h"
 #include "GraphicsToolsModule/gtviewcontext.h"
 
 GtDrawableBase::GtDrawableBase(const GtViewContext& viewContext)
@@ -41,6 +42,27 @@ GtDrawableBase::~GtDrawableBase()
 bool GtDrawableBase::isVisibleFromMask(qint32 mask) const
 {
     return m_renderer->m_currentVisibilityMask & mask;
+}
+
+bool GtDrawableBase::isShown(qint32 flag) const
+{
+    return (m_renderer->m_currentShowFlags & flag) != 0;
+}
+
+bool GtDrawableBase::isShownInCurrentView() const
+{
+    const GtRendererController* controller = m_renderer->m_currentRenderController;
+    if(controller == nullptr) { // outside a view pass: show flags only, as before
+        const qint32 flags = m_showFlag;
+        return (m_renderer->m_currentShowFlags & flags) == flags;
+    }
+    return controller->IsShown(this);
+}
+
+bool GtDrawableBase::isProjectionShownInCurrentView() const
+{
+    const GtRendererController* controller = m_renderer->m_currentRenderController;
+    return controller == nullptr || controller->IsProjectionShown(this);
 }
 
 void GtDrawableBase::AboutToDestroy()

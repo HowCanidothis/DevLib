@@ -32,16 +32,39 @@ QStyledItemDelegateBase::QStyledItemDelegateBase(QObject* parent)
     , m_drawRichText(false)
 {}
 
+namespace {
+// Set while the style paints an item that already got its background from paint(): the brush is not given to the style again.
+thread_local bool BackgroundPainted = false;
+}
+
 void QStyledItemDelegateBase::initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const
 {
     Super::initStyleOption(option, index);
     if(option->features & QStyleOptionViewItem::Alternate) {
         option->backgroundBrush = qvariant_cast<QBrush>(index.data(BackgroundAltRole));
     }
+    if(BackgroundPainted) {
+        option->backgroundBrush = QBrush();
+    }
 }
 
 void QStyledItemDelegateBase::paint(QPainter *painter, const QStyleOptionViewItem& inOption, const QModelIndex &index) const
 {
+    // The item background of the model (BackgroundRole / BackgroundAltRole) is painted here, under the item.
+    // A style sheet with a border on ::item (needed for its padding) paints the rule instead of this brush,
+    // so the style gets the item without the brush (once in both cases).
+    {
+        QStyleOptionViewItem backgroundOption = inOption;
+        initStyleOption(&backgroundOption, index);
+        if(backgroundOption.backgroundBrush.style() != Qt::NoBrush) {
+            painter->fillRect(backgroundOption.rect, backgroundOption.backgroundBrush);
+        }
+    }
+    struct BackgroundGuard {
+        BackgroundGuard() { BackgroundPainted = true; }
+        ~BackgroundGuard() { BackgroundPainted = false; }
+    } backgroundGuard;
+
     if(m_drawRichText) {
         QStyleOptionViewItem option = inOption;
         initStyleOption(&option, index);

@@ -31,6 +31,7 @@ WidgetsStyleSettings::WidgetsStyleSettings()
     , m_warningCellColor(SharedSettings::GetInstance().StyleSettings.WarningCellColor)
     , m_warningCellAltColor(SharedSettings::GetInstance().StyleSettings.WarningCellAltColor)
     , m_showFocusMinFrame(SharedSettings::GetInstance().StyleSettings.ShowFocusMinFrame)
+    , m_drawerWidth(SharedSettings::GetInstance().MetricSettings.DrawerWidth)
 #ifdef VISUALIZATION_MODULE_LIB
     , m_visualizationBackgroundColor(SharedSettings::GetInstance().StyleSettings.VisualSettings->SpaceColor)
     , m_visualizationBoxColor(SharedSettings::GetInstance().StyleSettings.VisualSettings->BackgroundColor)

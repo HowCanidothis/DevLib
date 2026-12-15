@@ -38,7 +38,7 @@ public slots:
 private:
     Ui::WidgetsDialog *ui;
     QVector<QAbstractButton*> m_buttons;
-    QHash<QAbstractButton*, ButtonRole> m_roles;
+    QHash<QAbstractButton*, QDialogButtonBox::ButtonRole> m_roles; // dialog role of a button: order and place in the row
     std::function<bool (qint32)> m_onDone;
     QWidget* m_content;
 };

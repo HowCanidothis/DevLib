@@ -32,7 +32,7 @@ void ModelsWrapperBase::ConnectModel(QAbstractItemModel* qmodel)
     OnRowsInserted += { model, [model](qint32, qint32){ model->endInsertRows(); }};
     OnRowsChanged += { model, [model] (qint32 row, qint32 count, const QSet<qint32>& columns){
         auto startmi = model->index(row, columns.isEmpty() ? 0 : *columns.begin());
-//        Q_ASSERT(columns.isEmpty() || *(columns.end()-1) == *std::max_element(columns.constBegin(), columns.constEnd()));//ебанет?
+//        Q_ASSERT(columns.isEmpty() || *(columns.end()-1) == *std::max_element(columns.constBegin(), columns.constEnd()));//will it blow up?
         auto endmi = model->index(row + count - 1, columns.isEmpty() ? model->columnCount() : *std::max_element(columns.constBegin(), columns.constEnd()));
         model->dataChanged(startmi, endmi);
     }};

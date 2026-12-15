@@ -197,6 +197,21 @@ public:
     void ClearQueue(qint32 queueNumber);
 
     void SetVisibilityMask(qint32 mask);
+    // Show flags of this view (WPS: WPSVisualizationShowFlag); a drawable tests its flag with isShown. Default: all.
+    void SetShowFlags(qint32 flags);
+    qint32 GetShowFlags() const { return m_showFlags; } // render thread
+    // Identity of this view (not a bit, no limit): drawables with an owner view are drawn only in it (SetOwnerView).
+    void SetViewId(qint64 viewId);
+    qint64 GetViewId() const { return m_viewId; } // render thread
+    // Visibility keys hidden in this view (GtDrawableBase::SetVisibilityKey). Default: none.
+    void SetHiddenKeys(const QSet<Name>& keys);
+    // Show flags, owner view and visibility key of the drawable against this view. Render thread.
+    bool IsShown(const GtDrawableBase* drawable) const;
+    // Visibility keys whose projections (WPS: trajectory projections on the cube walls) this view does not draw; the drawable
+    // itself is drawn. Default: none.
+    void SetProjectionHiddenKeys(const QSet<Name>& keys);
+    // The projection of the drawable is drawn in this view (its visibility key is not in SetProjectionHiddenKeys). Render thread.
+    bool IsProjectionShown(const GtDrawableBase* drawable) const;
     void SetRenderPath(const GtRenderPathPtr& renderPath);
     void SetRenderProperties(const GtRenderProperties& renderProperties);
     void SetRenderProperty(const Name& name, const QVariant& value);
@@ -263,11 +278,17 @@ private:
     double m_renderTime;
     GtCameraAnimationEngine m_cameraAnimationEngine;
     GtRenderProperties m_renderProperties;
+    qint32 m_showFlags = -1; // SetShowFlags; render thread
+    qint64 m_viewId = 0; // SetViewId; render thread
+    QSet<qint64> m_hiddenKeys; // SetHiddenKeys (Name values); render thread
+    QSet<qint64> m_projectionHiddenKeys; // SetProjectionHiddenKeys (Name values); render thread
     DispatcherConnectionsSafe m_connections;
     SizeF m_visibleSize;
     DelayedCallObject m_resize;
     bool m_dirty;
     GtRenderPathPtr m_renderPath;
+    bool m_initialized = false; // onInitialize done; render thread
+    std::optional<std::pair<qint32, qint32>> m_renderPathSize; // the last Resize; render thread
     float m_scaleFactor;
     Interruptor m_onDeleted;
 };

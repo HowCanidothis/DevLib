@@ -74,6 +74,9 @@
      </item>
      <item>
       <widget class="QPushButton" name="BtnShowErrors">
+       <property name="a_control" stdset="0">
+        <number>1</number>
+       </property>
        <property name="toolTip">
         <string>Error Alerts</string>
        </property>
@@ -87,6 +90,9 @@
      </item>
      <item>
       <widget class="QPushButton" name="BtnShowWarnings">
+       <property name="a_control" stdset="0">
+        <number>1</number>
+       </property>
        <property name="toolTip">
         <string>Warning Alerts</string>
        </property>
@@ -100,6 +106,9 @@
      </item>
      <item>
       <widget class="QPushButton" name="BtnShowInfo">
+       <property name="a_control" stdset="0">
+        <number>1</number>
+       </property>
        <property name="toolTip">
         <string>Success Alerts</string>
        </property>
@@ -140,6 +149,9 @@
      </item>
      <item>
       <widget class="QPushButton" name="BtnClear">
+       <property name="a_control" stdset="0">
+        <number>1</number>
+       </property>
        <property name="toolTip">
         <string>Clear Resolved</string>
        </property>
@@ -150,6 +162,9 @@
      </item>
      <item>
       <widget class="QPushButton" name="BtnCloseMinor">
+       <property name="a_control" stdset="0">
+        <number>1</number>
+       </property>
        <property name="toolTip">
         <string>Hide Alerts and Notifications</string>
        </property>

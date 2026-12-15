@@ -26,6 +26,8 @@ public:
     void DrawAll(OpenGLFunctions* f);
     void Draw(qint32 queue, OpenGLFunctions* f);
     void DrawDepth(OpenGLFunctions* f);
+    // Drawables by queue number (for GtDefaultRenderPath::Render(map): a custom render path draws queues itself).
+    QMap<qint32, QVector<GtDrawableBase*>> GetQueues() const;
 
     void Clear();
     void Clear(qint32 queue);

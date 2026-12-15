@@ -6,6 +6,7 @@
 #include <QStyledItemDelegate>
 #include <QApplication>
 #include <QToolTip>
+#include <QPointer>
 
 #include "WidgetsModule/widgetsdeclarations.h"
 #include "WidgetsModule/Utils/widgethelpers.h"
@@ -96,10 +97,13 @@ public:
 
 WidgetsTableViewBase::WidgetsTableViewBase(QWidget* parent)
     : Super(parent)
+    , m_defaultRowHeight(42, 0, 1000)
 {
     horizontalHeader()->setFocusProxy(this);
     verticalHeader()->setFocusProxy(this);
-    verticalHeader()->setDefaultSectionSize(42);
+    m_defaultRowHeight.ConnectAndCall(CDL, [this](qint32 height){
+        verticalHeader()->setDefaultSectionSize(height);
+    });
     setMouseTracking(true);
 
     m_selectionColor.OnChanged.ConnectCombined(CDL, [this]{
@@ -136,7 +140,16 @@ WidgetsTableViewBase::~WidgetsTableViewBase()
 
 void WidgetsTableViewBase::setModel(QAbstractItemModel *model)
 {
+    // Qt creates a new selection model on every model change and does not delete the previous one (it is deleted only together
+    // with its own model): with long-lived models they pile up and keep emitting selectionChanged on their model resets.
+    // The view's own previous selection model is removed. Same model - Qt does not create a new one (QTBUG-38346: deleting it
+    // would leave the view without a selection model); a selection model set by setSelectionModel (another parent) is not ours.
+    QPointer<QItemSelectionModel> previous = selectionModel();
     Super::setModel(model);
+    if(previous != nullptr && previous != selectionModel() && previous->parent() == this) {
+        previous->deleteLater();
+    }
+    m_modelConnections.Clear(); // the only connection of the container - to the previous selection model
     m_modelConnections.connect(selectionModel(), &QItemSelectionModel::selectionChanged, [this](const QItemSelection&, const QItemSelection&) {
         update();
     });

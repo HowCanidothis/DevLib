@@ -7,8 +7,17 @@
 #include <QJsonObject>
 #include <QHttpMultiPart>
 
+#include <atomic>
+
 namespace Routes {
 static QString Login = "/auth/login";
+}
+
+static std::atomic<qint32> pendingRequests{0}; // CloudService::PendingRequests: ++ when queued, -- when finished or dropped
+
+qint32 CloudService::PendingRequests()
+{
+    return pendingRequests;
 }
 
 CloudService::CloudService()
@@ -47,9 +56,11 @@ AsyncRequest CloudService::PostFile(const CloudServiceRequestParams& params, con
         params.OnRequest(request);
     }
 
+    ++pendingRequests;
     ThreadsBase::DoQThreadWorkerWithResult(CONNECTION_DEBUG_LOCATION, m_connection.get(), [this, request, params, result, filePath]{
         QFile* file = new QFile(filePath);
         if (!file->open(QIODevice::ReadOnly)) {
+            --pendingRequests;
             result.Result.Resolve(false);
             return;
         }
@@ -68,6 +79,7 @@ AsyncRequest CloudService::PostFile(const CloudServiceRequestParams& params, con
         }
 
         if(result.ResultInterruptor.IsInterrupted()) {
+            --pendingRequests;
             multiPart->deleteLater();
             return;
         }
@@ -95,8 +107,10 @@ AsyncRequest CloudService::Request(const CloudServiceRequestParams& params) cons
         params.OnRequest(request);
     }
 
+    ++pendingRequests;
     ThreadsBase::DoQThreadWorkerWithResult(CONNECTION_DEBUG_LOCATION, m_connection.get(), [this, request, params, result]{
         if(result.ResultInterruptor.IsInterrupted()) {
+            --pendingRequests;
             return;
         }
         QNetworkReply* reply = m_connection->sendCustomRequest(request, params.Verb, params.Payload);
@@ -110,7 +124,7 @@ void CloudService::processReply(QNetworkReply* reply, const CloudServiceRequestP
 {
     reply->connect(reply, &QNetworkReply::finished, [reply, result, params]{
         auto ok = false;
-        guards::LambdaGuard guard([&]{ result.Result.Resolve(ok); reply->deleteLater(); });
+        guards::LambdaGuard guard([&]{ --pendingRequests; result.Result.Resolve(ok); reply->deleteLater(); });
         if(reply->error() != QNetworkReply::NoError) {
             if(params.OnError != nullptr) {
                 params.OnError(reply->errorString() + ": " + reply->readAll());

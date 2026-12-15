@@ -136,7 +136,7 @@ void ModelsTree::Clear()
 
 void ModelsTree::Insert(qint32 before, qint32 count, const std::function<SharedPointer<ModelsTreeItemBase> ()>& itemCreator)
 {
-    OnAboutToInsertRows(before, before + count, m_root.get());
+    OnAboutToInsertRows(before, before + count - 1, m_root.get()); // last row inclusive
     m_root->InsertChilds(before, count, itemCreator);
     OnRowsInserted(before, count);
 }

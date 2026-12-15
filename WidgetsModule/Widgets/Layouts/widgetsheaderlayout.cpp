@@ -63,6 +63,7 @@ void WidgetsHeaderLayout::setHasLockButton(bool enabled)
             return;
         }
         m_lockButton = new WidgetsLayoutComponent<QPushButton>("BtnLocked");
+        WidgetAbstractButtonWrapper(m_lockButton->Widget).SetControl(ButtonRole::Icon);
         ui->horizontalLayout_2->insertWidget(0, m_lockButton->Widget);
     } else if(m_lockButton != nullptr){
         m_lockButton->Detach();

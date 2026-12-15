@@ -142,6 +142,14 @@ Dispatcher& MenuWrapper::OnContextMenu() const
     });
 }
 
+QAction* WidgetLineEditWrapper::AddIconAction(const QIcon& icon, bool trailing) const
+{
+    auto* le = GetWidget();
+    auto* action = new QAction(icon, QString(), le);
+    le->addAction(action, trailing ? QLineEdit::TrailingPosition : QLineEdit::LeadingPosition);
+    return action;
+}
+
 const WidgetLineEditWrapper& WidgetLineEditWrapper::AddPasswordButton() const
 {
     auto* le = GetWidget();
@@ -149,18 +157,16 @@ const WidgetLineEditWrapper& WidgetLineEditWrapper::AddPasswordButton() const
     Q_ASSERT(!le->property("HasBtnShowPassword").toBool());
     le->setProperty("HasBtnShowPassword", true);
 #endif
-    auto* eyeButton = new QPushButton(le);
-    eyeButton->setObjectName("BtnShowPassword");
-    eyeButton->setCheckable(true);
+    static const IconsSvgIcon eyeIcon = IconsManager::GetInstance().RegisterIconWithDefaultColorScheme(Name("LineEditPasswordShown"), ":/style/res/eye.svg");
+    static const IconsSvgIcon eyeOffIcon = IconsManager::GetInstance().RegisterIconWithDefaultColorScheme(Name("LineEditPasswordHidden"), ":/style/res/eye-off.svg");
+    auto* action = AddIconAction(eyeOffIcon);
+    action->setCheckable(true);
     le->setEchoMode(QLineEdit::Password);
-    WidgetPushButtonWrapper(eyeButton).SetOnClicked([le, eyeButton]{
-        if(eyeButton->isChecked()) {
-            le->setEchoMode(QLineEdit::Normal);
-        } else {
-            le->setEchoMode(QLineEdit::Password);
-        }
+    // The action is a child of the field: the connection lives as long as both.
+    QObject::connect(action, &QAction::toggled, le, [le, action](bool shown) {
+        le->setEchoMode(shown ? QLineEdit::Normal : QLineEdit::Password);
+        action->setIcon(shown ? eyeIcon : eyeOffIcon);
     });
-    WidgetWrapper(eyeButton).LocateToParent(DescWidgetsLocationAttachmentParams(QuadTreeF::Location_MiddleRight).SetOffset({10,0}).DisableFullParentSize());
     return *this;
 }
 
@@ -327,6 +333,99 @@ void WidgetsObserver::EnableAutoCollapsibleGroupboxes()
             WidgetGroupboxWrapper(groupBox).AddCollapsing();
         }
     } };
+}
+
+namespace {
+
+class WidgetsStyledMenusFilter : public QObject
+{
+public:
+    using QObject::QObject;
+
+    static bool IsPopupContainer(const QMenu* menu)
+    {
+        bool hasWidgetAction = false;
+        for(auto* action : menu->actions()) {
+            if(action->isSeparator()) {
+                continue;
+            }
+            if(qobject_cast<QWidgetAction*>(action) == nullptr) {
+                return false;
+            }
+            hasWidgetAction = true;
+        }
+        return hasWidgetAction;
+    }
+
+    static void UpdatePopupProperty(QMenu* menu)
+    {
+        const bool popup = IsPopupContainer(menu);
+        if(menu->property("a_popup").toBool() == popup) {
+            return;
+        }
+        menu->setProperty("a_popup", popup);
+        if(menu->testAttribute(Qt::WA_WState_Polished)) {
+            menu->style()->unpolish(menu);
+            menu->style()->polish(menu);
+            menu->update();
+        }
+    }
+
+    // A press outside the menu only closes it, the press is not replayed to the widget below. Qt replays it with
+    // postEvent: after a fast click the replayed press comes after the real release, the widget keeps the implicit
+    // mouse grab (no Enter / Leave, hover and cursor stop updating until the next click). Set on the press itself,
+    // before QMenu handles it: Qt clears the attribute while the menu is open. Every open menu: the replay is
+    // decided when the last popup of the chain (the root menu) closes.
+    static void SetNoMouseReplay()
+    {
+        for(auto* widget : QApplication::topLevelWidgets()) {
+            auto* menu = qobject_cast<QMenu*>(widget);
+            if(menu != nullptr && menu->isVisible()) {
+                menu->setAttribute(Qt::WA_NoMouseReplay, true);
+            }
+        }
+    }
+
+    bool eventFilter(QObject* o, QEvent* e) override
+    {
+        switch(e->type()) {
+        case QEvent::MouseButtonPress:
+            if(qobject_cast<QMenu*>(o) != nullptr) {
+                SetNoMouseReplay();
+            }
+            break;
+        case QEvent::ActionAdded:
+        case QEvent::ActionRemoved:
+        case QEvent::Polish: {
+            auto* menu = qobject_cast<QMenu*>(o);
+            if(menu == nullptr) {
+                break;
+            }
+            if(e->type() != QEvent::Polish) {
+                UpdatePopupProperty(menu);
+                break;
+            }
+            // Window flags are changed only before the native window is created, otherwise Qt recreates and hides it.
+            if(!menu->testAttribute(Qt::WA_WState_Created) && !menu->property("a_popup").toBool()) {
+                menu->setWindowFlag(Qt::FramelessWindowHint, true);
+                menu->setWindowFlag(Qt::NoDropShadowWindowHint, true);
+                menu->setAttribute(Qt::WA_TranslucentBackground, true);
+            }
+            break;
+        }
+        default:
+            break;
+        }
+        return false;
+    }
+};
+
+}
+
+void WidgetsObserver::EnableStyledMenus()
+{
+    static WidgetsStyledMenusFilter filter;
+    qApp->installEventFilter(&filter);
 }
 
 WidgetsObserver::WidgetsObserver()
@@ -665,7 +764,35 @@ const WidgetAbstractButtonWrapper& WidgetAbstractButtonWrapper::SetControl(Butto
     } else {
         GetWidget()->setProperty("a_control", (qint32)i);
     }
+    if(i == ButtonRole::AddIconCounter) {
+        WidgetCounter();
+    }
     return *this;
+}
+
+LocalPropertyInt& WidgetAbstractButtonWrapper::WidgetCounter() const
+{
+    auto* widget = GetWidget();
+    return *Injected<LocalPropertyInt>("a_counter", [widget]() -> LocalPropertyInt* {
+        // The badge is laid out at the right edge of the button; its size and right margin come from QSS
+        // (QLabel[a_counter=true]), the button reserves room for it with its right padding (role AddIconCounter).
+        auto* badge = new QLabel(widget);
+        badge->setProperty("a_counter", true);
+        badge->setAlignment(Qt::AlignCenter);
+        badge->setAttribute(Qt::WA_TransparentForMouseEvents);
+        auto* layout = new QHBoxLayout(widget);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->addStretch(1);
+        layout->addWidget(badge, 0, Qt::AlignVCenter);
+
+        auto* property = new LocalPropertyInt(0);
+        property->SetSetterHandler(ThreadHandlerMain);
+        // The badge is a child of the widget that owns the property: no MakeSafe needed.
+        property->ConnectAndCall(CONNECTION_DEBUG_LOCATION, [badge](qint32 value) {
+            badge->setText(QString::number(value)); // shown for 0 too
+        });
+        return property;
+    });
 }
 
 const WidgetAbstractButtonWrapper& WidgetAbstractButtonWrapper::SetMenu(QMenu* menu) const
@@ -1647,7 +1774,7 @@ bool WidgetWrapper::RestoreGeometry(const QByteArray& geometry) const
     if (!restoredGeometry.isValid())
         restoredGeometry = QRect(QPoint(), w->sizeHint());
 
-    w->setMinimumSize(QHighDpi::fromNativePixels(w->minimumSize(), screen));
+    w->setMinimumSize(QHighDpi::fromNativePixels(minimumSize, screen)); // the stored one (native pixels), not the current one
 
     if (maximized || fullScreen) {
         // set geometry before setting the window state to make
@@ -2643,7 +2770,7 @@ const WidgetLabelWrapper& WidgetLabelWrapper::SetIcon(const Name& iconId) const
         guard->setPixmap(icon.pixmap(size));
     };
 
-    // Фильтр ставится один раз; EventFilterObject — дочерний объект метки и удаляется вместе с ней
+    // The filter is installed once; EventFilterObject is a child object of the label and is deleted together with it
     if(!label->property("a_icon_filter").toBool()) {
         label->setProperty("a_icon_filter", true);
         auto updater = DelayedCallObjectCreate();
@@ -2661,8 +2788,8 @@ const WidgetLabelWrapper& WidgetLabelWrapper::SetIcon(const Name& iconId) const
         });
     }
 
-    // SvgIconEngineData сбрасывает кэш через ThreadHandlerNoCheckMainLowPriority;
-    // обновление ставится в ту же очередь и выполняется после сброса
+    // SvgIconEngineData resets the cache via ThreadHandlerNoCheckMainLowPriority;
+    // the update is put into the same queue and runs after the reset
     auto connections = Injected<DispatcherConnectionsSafe>("a_icon_connections");
     connections->clear();
     const auto& icon = IconsManager::GetInstance().GetIcon(iconId);

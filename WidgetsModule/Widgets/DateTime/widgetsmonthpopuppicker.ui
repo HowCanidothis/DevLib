@@ -42,6 +42,9 @@
    </item>
    <item row="0" column="0">
     <widget class="QPushButton" name="btnPrevious">
+     <property name="a_control" stdset="0">
+      <number>1</number>
+     </property>
      <property name="text">
       <string/>
      </property>
@@ -49,6 +52,9 @@
    </item>
    <item row="0" column="3">
     <widget class="QPushButton" name="btnNext">
+     <property name="a_control" stdset="0">
+      <number>1</number>
+     </property>
      <property name="text">
       <string/>
      </property>

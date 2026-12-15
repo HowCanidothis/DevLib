@@ -13,6 +13,7 @@ class WidgetsTableViewBase : public QTableView
     using Super = QTableView;
     Q_PROPERTY(QColor selectionColor MEMBER m_selectionColor)
     Q_PROPERTY(QColor hoverColor MEMBER m_hoverColor)
+    Q_PROPERTY(int defaultRowHeight MEMBER m_defaultRowHeight)
 
 public:
     WidgetsTableViewBase(QWidget* parent = nullptr);
@@ -40,6 +41,7 @@ private:
     QModelIndex m_editorIndex;
     LocalPropertyColor m_selectionColor;
     LocalPropertyColor m_hoverColor;
+    LocalPropertyInt m_defaultRowHeight;
     QtLambdaConnections m_modelConnections;
 };
 #endif // WIDGETSTABLEVIEWBASE_H

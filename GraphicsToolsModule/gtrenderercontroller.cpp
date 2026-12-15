@@ -10,6 +10,7 @@
 #include <ControllersModule/internal.hpp>
 
 #include "gtframebufferobject.h"
+#include "Objects/gtobjectbase.h"
 #include "gtdepthbuffer.h"
 #include "gtcamera.h"
 #include "decl.h"
@@ -236,6 +237,66 @@ void GtRendererController::SetVisibilityMask(qint32 mask)
     m_controllers->SetVisibilityMask(mask);
 }
 
+void GtRendererController::SetShowFlags(qint32 flags)
+{
+    m_renderer->Asynch([this, flags]{
+        m_showFlags = flags;
+        m_dirty = true;
+    });
+}
+
+void GtRendererController::SetViewId(qint64 viewId)
+{
+    m_renderer->Asynch([this, viewId]{
+        m_viewId = viewId;
+        m_dirty = true;
+    });
+}
+
+void GtRendererController::SetHiddenKeys(const QSet<Name>& keys)
+{
+    QSet<qint64> values;
+    for(const Name& key : keys) {
+        values.insert(qint64(key));
+    }
+    m_renderer->Asynch([this, values]{
+        m_hiddenKeys = values;
+        m_dirty = true;
+    });
+}
+
+void GtRendererController::SetProjectionHiddenKeys(const QSet<Name>& keys)
+{
+    QSet<qint64> values;
+    for(const Name& key : keys) {
+        values.insert(qint64(key));
+    }
+    m_renderer->Asynch([this, values]{
+        m_projectionHiddenKeys = values;
+        m_dirty = true;
+    });
+}
+
+bool GtRendererController::IsProjectionShown(const GtDrawableBase* drawable) const
+{
+    const qint64 key = drawable->m_visibilityKey;
+    return key == 0 || !m_projectionHiddenKeys.contains(key);
+}
+
+bool GtRendererController::IsShown(const GtDrawableBase* drawable) const
+{
+    const qint32 flags = drawable->m_showFlag;
+    if((m_showFlags & flags) != flags) {
+        return false;
+    }
+    const qint64 owner = drawable->m_ownerView;
+    if(owner != 0 && owner != m_viewId) {
+        return false;
+    }
+    const qint64 key = drawable->m_visibilityKey;
+    return key == 0 || !m_hiddenKeys.contains(key);
+}
+
 void GtRendererController::calculateVisibleSize()
 {
     m_visibleSize = m_camera->CalculateVisibleSize();
@@ -367,7 +428,14 @@ void GtRendererController::setCurrentImage(QImage* image, double renderTime)
 
 void GtRendererController::draw(OpenGLFunctions* f)
 {
-    m_controllerScene->DrawAll(f);
+    // Controller drawables go through the render path (as before 01.10.2026): a custom path draws queues its own way
+    // (VisualizationSeriesPolarView clips queue -1 by the cylinder radius). GtDefaultRenderPath::Render(map) draws all queues.
+    auto* renderPath = dynamic_cast<GtDefaultRenderPath*>(m_renderPath.get());
+    if(renderPath != nullptr) {
+        renderPath->Render(m_controllerScene->GetQueues());
+    } else {
+        m_controllerScene->DrawAll(f);
+    }
 }
 
 void GtRendererController::drawDepth(OpenGLFunctions* f)
@@ -377,13 +445,31 @@ void GtRendererController::drawDepth(OpenGLFunctions* f)
 
 void GtRendererController::SetRenderPath(const GtRenderPathPtr& renderPath)
 {
-    m_renderPath = renderPath;
+    if(!m_renderer->IsRunning()) {
+        m_renderPath = renderPath; // onInitialize initializes it when the renderer starts
+        return;
+    }
+    // The render thread reads m_renderPath, and onInitialize may be done or queued there (AddController): swap the path
+    // in the render thread after it, initialized and sized as the current one. A path swapped un-initialized crashed in Render.
+    m_renderer->Asynch([this, renderPath]{
+        if(m_renderer == nullptr) {
+            return;
+        }
+        if(m_initialized) {
+            renderPath->Initialize();
+            if(m_renderPathSize.has_value()) {
+                renderPath->Resize(m_renderPathSize->first, m_renderPathSize->second, m_renderer->m_surfaceFormat.samples());
+            }
+        }
+        m_renderPath = renderPath;
+    });
 }
 
 void GtRendererController::onInitialize()
 {
     m_controllersContext->DepthBuffer = new GtDepthBuffer(m_renderer);
     m_renderPath->Initialize();
+    m_initialized = true;
 }
 
 void GtRendererController::onDestroy()
@@ -406,6 +492,7 @@ void GtRendererController::Resize(qint32 w, qint32 h)
             return;
         }
         m_renderPath->Resize(w, h, m_renderer->m_surfaceFormat.samples());
+        m_renderPathSize = std::make_pair(w, h);
         GtFramebufferFormat depthFboFormat;
         depthFboFormat.SetDepthAttachment(GtFramebufferFormat::Texture);
 

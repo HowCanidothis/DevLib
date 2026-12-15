@@ -366,6 +366,7 @@ SharedSettings::SharedSettings()
 }
 
 MetricsSettings::MetricsSettings()
+    : DrawerWidth(450, 0, 4096)
 {
 #ifdef WIDGETS_MODULE_LIB
     WidgetsDialogsManager::GetInstance().ShadowBlurRadius.ConnectFrom(CONNECTION_DEBUG_LOCATION, ShadowBlurRadius);

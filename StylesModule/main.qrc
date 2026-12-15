@@ -1,15 +1,17 @@
 <RCC>
     <qresource prefix="/">
-        <file>style/ads.qss</file>
-        <file>style/main.qss</file>
+        <file>style/dock.qss</file>
         <file>style/notify.qss</file>
         <file>style/palette.qss</file>
         <file>style/style.qss</file>
         <file>style/visualization.qss</file>
         <file>style/widgets.qss</file>
+        <file>style/legacy.qss</file>
+        <file>style/drawer.qss</file>
         <file>style/res/arrow-down.svg</file>
         <file>style/res/arrow-right.svg</file>
         <file>style/res/arrow-up.svg</file>
+        <file>style/res/arrow-up-active.svg</file>
         <file>style/res/burger.svg</file>
         <file>style/res/checkbox-blank-outline.svg</file>
         <file>style/res/chevron-down.svg</file>
@@ -32,6 +34,10 @@
         <file>style/res/tabs-menu-button.svg</file>
         <file>aispaces/palette.qss</file>
         <file>aispaces/style.qss</file>
+        <file>aispaces/widgets.qss</file>
+        <file>aispaces/legacy.qss</file>
+        <file>aispaces/notify.qss</file>
+        <file>aispaces/web.qss</file>
         <file>aispaces/res/logo.svg</file>
         <file>aispaces_dark.qss</file>
         <file>aispaces/res/discard.svg</file>
@@ -84,9 +90,16 @@
         <file>style/res/redo.svg</file>
         <file>style/res/undo.svg</file>
         <file>style/res/cube.svg</file>
+        <file>style/res/cube-active.svg</file>
         <file>style/res/ruler.svg</file>
+        <file>style/res/ruler-active.svg</file>
+        <file>style/res/plus-onaccent.svg</file>
+        <file>style/res/cloud-onaccent.svg</file>
+        <file>style/res/database-onaccent.svg</file>
+        <file>style/res/out-onaccent.svg</file>
         <file>aispaces/res/full_logo_black.svg</file>
         <file>aispaces/res/full_logo_white.svg</file>
+        <file>aispaces/res/aidriller_logo.svg</file>
         <file>style/res/out.svg</file>
         <file>style/res/open-in-app.svg</file>
         <file>style/res/adjust.svg</file>
@@ -109,6 +122,7 @@
         <file>style/res/minus-box.svg</file>
         <file>style/res/filter-variant.svg</file>
         <file>style/res/pin2.svg</file>
+        <file>style/res/pin-outline.svg</file>
         <file>style/res/pin-off-outline.svg</file>
         <file>style/res/arrow-expand-horizontal.svg</file>
         <file>style/res/arrow-expand-vertical.svg</file>

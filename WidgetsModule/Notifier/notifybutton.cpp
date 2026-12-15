@@ -23,6 +23,8 @@ NotifyButton::NotifyButton(QWidget* parent)
 
     m_label->setAttribute(Qt::WA_TransparentForMouseEvents, true);
     m_label->setObjectName("NotificationCounter");
+    m_label->setProperty("a_counter", true); // the shared counter badge (style.qss), red in notify.qss
+    m_label->setAlignment(Qt::AlignCenter);
 
     m_connectors.AddConnector<LocalPropertiesLabelConnector>(&NotificationsCountString, m_label);
 

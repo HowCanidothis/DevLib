@@ -1,156 +1,81 @@
-NotifyWidget#infonotify-background {
-    border: 1px solid @cbr.normal;
-    background: @c.success;
-    border-radius: 4px;
+/* Notifications of DevLib (WidgetsModule/Notifier): popups, the bell with its counter, the console, the top frame.
+   Sizes come from the roles (buttons - role Icon), only colors and images here. */
+
+/* ---------------- Popup (NotifyWidget, property a_type) ---------------- */
+/* The popup window is cut by a mask of cornerRadius (int twin of cRadius.1): the rounded corners. */
+NotifyWidget {
+    border: none;
+    border-radius: @cRadius.1;
+    qproperty-cornerRadius: @cRadius.1n;
 }
 
-NotifyWidget QLabel{
+NotifyWidget[a_type="info"] {
+    background: @c.success;
+}
+
+NotifyWidget[a_type="warning"] {
+    background: @c.warning;
+}
+
+NotifyWidget[a_type="error"] {
+    background: @c.error;
+}
+
+NotifyWidget QLabel {
     color: @ctext.active;
 }
 
-NotifyWidget#errornotify-background {
-    border: 1px solid @cbr.normal;
-    background: @c.error;
-    border-radius: 4px;
-}
-
-NotifyWidget#warningnotify-background {
-    border: 1px solid @cbr.normal;
-    background: @c.warning;
-    border-radius: 4px;
-}
-
-NotifyWidget QPushButton {
-    max-height: 24px;
-    min-height: 24px;
-    max-width: 24px;
-    min-width: 24px;
-    background: transparent;
-    padding: 0px;
-    border: none;
-}
-
-NotifyWidget QPushButton:disabled {
-    background: transparent;
-}
-
-QLabel#NotificationCounter {
-    background: #F44336;
-    max-height: 12px;
-    min-height: 12px;
-    max-width: 12px;
-    min-width: 12px;
-    font-size: 8px;
-    font-weight: bold;
-    qproperty-alignment: "Qt::AlignCenter";
-    border-radius: 6px;
-    color: white;
-}
-
+/* ---------------- Bell (NotifyButton) and its counter ---------------- */
 NotifyButton {
     qproperty-offset: 0px 0px;
 }
 
-NotifyButton {
-    max-height: 24px;
-    min-height: 24px;
-    max-width: 24px;
-    min-width: 24px;
-    background-color: transparent;
-    padding: 0px;
-    border: none;
+/* The counter is the shared badge (QLabel a_counter, style.qss), small and red on the icon corner. It is not a child of
+   the button (placed by an attachment), so it is matched by its name. */
+QLabel#NotificationCounter[a_counter=true] {
+    min-width: @cControl.counterSmallSize;
+    max-width: @cControl.counterSmallSize;
+    min-height: @cControl.counterSmallSize;
+    max-height: @cControl.counterSmallSize;
+    border-radius: @cControl.counterSmallRadius;
+    margin: 0px;
+    font-size: @cFont.counterSmall;
+    font-weight: bold;
+    background: @c.error;
 }
 
-NotifyButton:checked {
-    border: none;
-    background: transparent;
-}
-
-NotifyButton:pressed:hover {
-    border: none;
-}
-
-NotifyButton:focus {
-    border: none;
-}
-
-NotifyConsole QPushButton#BtnShowWarnings{
-    max-height: 24px;
-    min-height: 24px;
-    max-width: 24px;
-    min-width: 24px;
-    padding: 0px;
-    qproperty-text: "";
-    background: transparent;
-    border: none;
-}
-
-NotifyConsole QPushButton#BtnShowErrors{
-    max-height: 24px;
-    min-height: 24px;
-    max-width: 24px;
-    min-width: 24px;
-    padding: 0px;
-    qproperty-text: "";
-    background: transparent;
-    border: none;
-}
-
-NotifyConsole QPushButton#BtnShowInfo{
-    max-height: 24px;
-    min-height: 24px;
-    max-width: 24px;
-    min-width: 24px;
-    padding: 0px;
-    qproperty-text: "";
-    background: transparent;
-    border: none;
-}
-
-NotifyConsole QPushButton#BtnClear {
-    min-height: 12px;
-    max-height: 12px;
-    margin-right: 10px;
-}
-
-NotifyConsole QLabel#label{
-    padding-right: 10px;
-}
-
-NotifyConsole QPushButton#BtnCloseConsole{
-    max-height: 24px;
-    min-height: 24px;
-    max-width: 24px;
-    min-width: 24px;
-    padding: 0px;
-    qproperty-text: "";
-}
-
-NotifyConsole QPushButton#BtnCloseConsole:pressed{
-    border: none;
-}
-
-NotifyConsole QTreeView::indicator {
-    padding: 9px;
-    width: 16px;
-    height: 16px;
-}
-
-NotifyConsole QTreeView::indicator:unchecked {
-    image: url("@cPath/eye-off.svg");
-    border-image: none;
-}
-
-NotifyConsole QTreeView::indicator:checked {
-    image: url("@cPath/eye.svg");
-    border-image: none;
+/* ---------------- Console (NotifyConsole) ---------------- */
+NotifyConsole QLabel#label {
+    padding-right: @cContainer.padding;
 }
 
 NotifyConsole WidgetsTreeViewBase {
     qproperty-indentation: 0;
-    font-size: 10px;
+    font-size: @cFont.small;
     color: @ctext.active;
-    qproperty-gridlineColor: @cbg.3;
+    qproperty-gridlineColor: @cbg.disabled;
 }
 
+/* Visibility of a category: eye / eye off. */
+NotifyConsole QTreeView::indicator {
+    width: @cControl.iconSize;
+    height: @cControl.iconSize;
+}
 
+NotifyConsole QTreeView::indicator:unchecked {
+    image: url("@cPath/eye-off.svg");
+}
+
+NotifyConsole QTreeView::indicator:checked {
+    image: url("@cPath/eye.svg");
+}
+
+/* ---------------- Top frame of errors (TopNotifierFrame) ---------------- */
+TopNotifierFrame {
+    background: @cbg.error;
+    border-radius: @cRadius.1;
+}
+
+TopNotifierFrame QLabel {
+    color: @c.error;
+}

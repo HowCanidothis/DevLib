@@ -16,18 +16,21 @@ ToolTipArrowWidget {
 }
 
 ToolTipWidget QWidget{
-    font-size: 12px;
+    font-size: @cFont.small;
 }
 
+/* Legend under a chart: the same fixed height as the footer over it (cFooter.height). */
 VisualizationLegendWidget {
-    max-height: 52px;
-    min-height: 52px;
+    min-height: @cFooter.height;
+    max-height: @cFooter.height;
     spacing: 0px;
 }
 
 VisualizationLegendWidget QLabel {
-    font-size: 10px;
+    font-size: @cFont.small;
     margin-left: 1px;
+    /* room for the selection button (WidgetsHoverButton, shown on hover in the top-right corner of the item) */
+    margin-right: @cHoverControl.size;
 }
 
 VisualizationLegendWidget QLabel[a_selected=true] {
@@ -41,17 +44,64 @@ VisualizationLegendColorItemWidget {
     min-width: 10px;
 }
 
-VisualizationLegendItemWidget QCheckBox {
-    max-width: 16px;
-    max-height: 16px;
-    margin-left: 8px;
-    margin-right: 1px; /* Force right margin to zero */
-    padding: 0px;      /* Erase default inner text padding */
-    spacing: 0px;
+/* ---------------- Footers of visualizations ---------------- */
+/* One look for every header line of a view or a chart (property Footer: WPSCVisualizationFooter, WPSCVisualizationSeriesFooter,
+   WPSCSimulationTitleBar, analysis charts, Wall Plot): lies on the panel (transparent), no frame, fixed height
+   cFooter.height (48, Figma view header), left and right padding cContainer.padding. Title cFont.title, controls cFont.text
+   (the default), icon buttons - role Icon. The legend under a chart (VisualizationLegendWidget) uses cFont.small. */
+[Footer=true] {
+    background: transparent;
+    border: none;
+    border-radius: 0px;
+    min-height: @cFooter.height;
+    max-height: @cFooter.height;
+    padding: 0px @cContainer.padding;
 }
 
-VisualizationLegendItemWidget QCheckBox::indicator {
-    width: 16px;
-    height: 16px;
+/* "Reference Design:" row (WPSCReferenceRow) under a view header: the left margin of WidgetsHeaderLayout (style.qss), so the label
+   starts in the column of the title. */
+WPSCReferenceRow {
+    padding-left: @cContainer.spacing;
 }
 
+/* "Reference Design:" row under a footer (WPSCReferenceRow::SetUnderFooter): the footer padding, the text column of its title. */
+WPSCReferenceRow[UnderFooter=true] {
+    padding: 0px @cContainer.padding;
+}
+
+[Footer=true] QLabel[Title=true] {
+    font-size: @cFont.title;
+}
+
+/* View header of a DD Space copy (WPSCViewHeader, stage 3 of QML_SHELL_DESIGN.md): row 1 - the line of a footer (height
+   cFooter.height, padding cContainer.padding), row 2 - the reference line under it. A footer, a form title row and
+   "Reference Design:" rows adopted by the header lose their own padding and height: the header rows give them. */
+WPSCViewHeader {
+    background: transparent;
+    border: none;
+}
+
+WPSCViewHeader QFrame#ViewHeaderTitleRow {
+    min-height: @cFooter.height;
+    max-height: @cFooter.height;
+    padding: 0px @cContainer.padding;
+}
+
+WPSCViewHeader QFrame#ViewHeaderReferenceRow {
+    padding: 0px @cContainer.padding @cContainer.spacing @cContainer.padding;
+}
+
+WPSCViewHeader [Footer=true] {
+    min-height: 0px;
+    padding: 0px;
+}
+
+WPSCViewHeader WPSCReferenceRow,
+WPSCViewHeader WPSCReferenceRow[UnderFooter=true] {
+    padding: 0px;
+}
+
+WPSCViewHeader QLabel#ViewHeaderInfo {
+    color: @ctext.label;
+    padding: 0px @cControl.spacing;
+}

@@ -17,7 +17,7 @@ struct Serializer<LocalProperty<T>>
     static void Read(Buffer& buffer, target_type& data)
     {
         if(buffer.GetSerializationMode().TestFlag(SerializationMode_InvokeProperties)) {
-            T value;
+            T value = data.m_value; // a skipped field keeps the current value
             buffer << value;
             data = value;
         } else {
@@ -120,7 +120,7 @@ struct Serializer<LocalPropertySequentialEnum<T>>
     static void Read(Buffer& buffer, target_type& data)
     {
         if(buffer.GetSerializationMode().TestFlag(SerializationMode_InvokeProperties)) {
-            qint32 value;
+            qint32 value = data.m_value; // a skipped field keeps the current value
             buffer << value;
             data = value;
         } else {
@@ -249,7 +249,7 @@ struct Serializer<LocalPropertyLimitedDecimal<T>>
         }
         
         if(buffer.GetSerializationMode().TestFlag(SerializationMode_InvokeProperties)) {
-            T value;
+            T value = data.m_value; // a skipped field keeps the current value
             buffer << value;
             data = value;
         } else {
@@ -295,7 +295,7 @@ struct SerializerXml<PropertyType<T>> \
     template<class Buffer> \
     static void Read(Buffer& buffer, SerializerXmlObject<Type>& object) \
     { \
-        T value; \
+        T value = object.Value.Native(); /* a skipped field (no key) keeps the current value */ \
         buffer << object.Mutate(value); \
         if(buffer.GetSerializationMode().TestFlag(SerializationMode_InvokeProperties)) { \
             object.Value = value; \
@@ -318,7 +318,7 @@ struct SerializerXml<LocalPropertySequentialEnum<T>>
     template<class Buffer>
     static void Read(Buffer& buffer, SerializerXmlObject<Type>& object)
     {
-        qint32 value;
+        qint32 value = object.Value.m_value; // a skipped field (no key) keeps the current value
         buffer << object.Mutate(value);
         if(buffer.GetSerializationMode().TestFlag(SerializationMode_InvokeProperties)) {
             object.Value = (T)value;

@@ -38,7 +38,12 @@ WidgetsDatetimePopupPicker::WidgetsDatetimePopupPicker(QWidget *parent)
     connect(ui->CalendarButton, &QPushButton::clicked, [menu, this](bool){
         menu->setProperty("a_accept", false);
 //        m_editor->Store();
-        menu->exec(ui->dateTimeEdit->mapToGlobal(ui->dateTimeEdit->geometry().bottomLeft()));
+        // Under the calendar button, right edges aligned (the calendar opens to the left of the button). The real size
+        // (QSS frame and the editor) is known after polish and adjustSize; exec moves the menu inside the screen itself.
+        menu->ensurePolished();
+        menu->adjustSize();
+        auto* button = ui->CalendarButton;
+        menu->exec(button->mapToGlobal(QPoint(button->width() - menu->width(), button->height())));
         if(menu->property("a_accept").toBool()) {
             OnDataCommit();
         } else {

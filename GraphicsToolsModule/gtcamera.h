@@ -135,6 +135,9 @@ public:
     bool IsFrameChangedReset();
     bool IsFrameChanged() const;
     bool IsIsometric() const { return m_state.TestFlag(State_Isometric); }
+    // Isometric scale follows the eye distance (SetPosition / SetIsometric(true)); off after Zoom / SetIsometricScale.
+    // The base scale is recalculated lazily (next frame): while on, GetIsometricScale() may be stale (1 after Resize).
+    bool IsAutoIsometricScaling() const { return m_state.TestFlag(State_AutoIsometricScaling); }
     const Point2F& GetIsometricScale() const { return m_isometricScale; }
     const Point2F& GetIsometricExtraScale() const { return m_isometricExtraScale; }
     const Point3F& GetIsometricCenter() const { return m_isometricCenter; }
