@@ -36,7 +36,8 @@ if($$removeMain) {
 headers = $$files(*.h, true)
 forms = $$files(*.ui, true)
 resources = $$files(*.qrc, true)
-precompiled = $$files(*.hpp, true)
+# No *.hpp to PRECOMPILED_HEADER: qmake (MSVC) takes the first value only - the module internal.hpp files collected here never
+# were precompiled. The default precompiled header is SharedModule/internal.hpp (StdSharedModule.pri); a project sets its own.
 
 defineTest(includeFiles) {
     absfilepath
@@ -66,7 +67,6 @@ includeFiles(sources, SOURCES)
 includeFiles(headers, HEADERS)
 includeFiles(forms, FORMS)
 includeFiles(resources, RESOURCES)
-includeFiles(precompiled, PRECOMPILED_HEADER)
 
 }#includeAll
 
