@@ -278,6 +278,9 @@ public:
 
     const WidgetWrapper& BlockWheel() const;
     const WidgetWrapper& FixUp() const;
+    // Absolute letter spacing of the widget font in pixels (QSS has no letter-spacing): e.g. 0.9 - the tracking of the
+    // web buttons (Vuetify v-btn).
+    const WidgetWrapper& SetLetterSpacing(qreal pixels) const;
     DECLARE_WIDGET_WRAPPER_FUNCTIONS(WidgetWrapper, QWidget)
     const WidgetWrapper& SetPalette(const QHash<qint32, LocalPropertyColor*>& palette) const;
 
@@ -652,6 +655,10 @@ public:
 
     const WidgetSplitterWrapper& SetWidgetSize(QWidget* widget, qint32 size) const;
     const WidgetSplitterWrapper& SetInner(bool repolish = false) const;
+    // Initial sizes of the splitter parts as the ratio of parts (e.g. { 3, 2 }: 3/5 and 2/5). The sizes are known only after
+    // the layout: applied once, at the first resize with the whole extent and all the parts visible (a part hidden at first
+    // - when it is shown). parts.size() - the count of the splitter widgets.
+    const WidgetSplitterWrapper& SetInitialRatio(const QVector<qint32>& parts) const;
 
     DECLARE_WIDGET_WRAPPER_FUNCTIONS(WidgetSplitterWrapper, QSplitter);
 };

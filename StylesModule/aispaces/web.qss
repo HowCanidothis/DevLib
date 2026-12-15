@@ -43,8 +43,10 @@ QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabl
     border-bottom: 1px dashed @cWeb.fieldLineReadOnly;
 }
 
+/* Arrow without a separator (v-select: the chevron right in the underlined field). All four sides: with only
+   border-left set, the other sides stay native and QStyleSheetStyle draws the native drop-down with its separator line. */
 QComboBox::drop-down {
-    border-left: none;
+    border: none;
 }
 
 /* Editors inside cells keep the cell look: no line, a small inset. */
@@ -185,9 +187,100 @@ WPSCWellPlanningHeader QLabel#OpenChainSeparator {
     color: @ctext.disabled;
 }
 
+/* The object title: text-h6 of the web (17.5px medium, white). */
 WPSCWellPlanningHeader QLabel#PageTitle {
-    font-size: 16px;
+    font-size: 17px;
+    font-weight: 500;
     color: @ctext.active;
+}
+
+/* Button group of the web (v-btn-toggle ai-group-accent, the page tabs Site / Grid / Targets / Boundaries): a primary 12% plate
+   (2px padding, radius 8), items 24px high (0 16px, radius 6, 12px medium), the active item bg-secondary, 1px dividers
+   (white 12%, 16px) between the items, hidden next to the active one (WPSCWellPlanningHeader::rebuildChips). */
+QFrame#SegmentedGroup {
+    background: @cWeb.primary12;
+    border-radius: 8px;
+}
+
+QFrame#SegmentedGroup QPushButton {
+    min-height: 24px;
+    max-height: 24px;
+    padding: 0px 16px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: @ctext.active;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+QFrame#SegmentedGroup QPushButton:hover {
+    background: @cWeb.listHover;
+}
+
+QFrame#SegmentedGroup QPushButton:checked {
+    background: @cWeb.secondary;
+    color: @ctext.active;
+}
+
+QFrame#SegmentedGroup QFrame#SegmentedDivider {
+    background: @cWeb.border;
+}
+
+/* View template selector of the DD Space Dashboard bar (WPSCTemplateControls) as the web top-template-selector: the
+   activator - a text button 36px high (0 8px, radius 8) with the 22px medium title and the mdi-menu-down arrow (20px, 4px
+   after the text: the button adds the indicator width to its size itself, padding-right 12 = 8 + 4); the pin and the menu (three dots) - 36 x 36 icon buttons (radius 8); hover - white 8%. */
+WPSCDashboardBar QPushButton#BtnChangeViewTemplateId {
+    min-height: 36px;
+    max-height: 36px;
+    padding: 0px 12px 0px 8px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: @ctext.active;
+    font-size: 22px;
+    font-weight: 500;
+    text-align: left;
+}
+
+WPSCDashboardBar QPushButton#BtnChangeViewTemplateId:hover,
+WPSCDashboardBar QPushButton#BtnActiveTemplatePin:hover,
+WPSCDashboardBar QPushButton#BtnActiveTemplateMenu:hover {
+    background: @cWeb.listHover;
+}
+
+WPSCDashboardBar QPushButton#BtnChangeViewTemplateId::menu-indicator {
+    subcontrol-origin: padding;
+    subcontrol-position: right center;
+    right: 8px;
+    width: 20px;
+    height: 20px;
+}
+
+WPSCDashboardBar QPushButton#BtnActiveTemplatePin,
+WPSCDashboardBar QPushButton#BtnActiveTemplateMenu {
+    min-width: 36px;
+    max-width: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    padding: 0px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+}
+
+/* Plot card of the Plan / Survey page of Data Browser (WPSCDesignPage): a divider on the left, as the second card of the web
+   page; the vertical bar of the views on the right - the active view highlighted (primary 24%, radius 6). */
+WPSCDesignPage QFrame#PlotCard {
+    border-left: 1px solid @cWeb.border;
+}
+
+WPSCDesignPage QFrame#PlotBar QPushButton {
+    border-radius: 6px;
+}
+
+WPSCDesignPage QFrame#PlotBar QPushButton:checked {
+    background: @cWeb.primary24;
 }
 
 /* View header of a DD Space copy (WPSCViewHeader, stage 3): captions of the reference line - small secondary text; a read-only
@@ -227,25 +320,21 @@ QPushButton#BtnSectionCollapse:checked {
     image: url("@cPath/chevron-down.svg");
 }
 
-/* The single Dashboard of DD Space (WPSCDashboardBar, decision 14.12.2026): its title where the web Dashboards page has the
-   template name (template-selector__activator-text, 1.6rem on the web), no template controls. */
-WPSCDashboardBar QLabel#DashboardTitle {
-    font-size: 20px;
-    color: @ctext.active;
-    padding-left: @cContainer.padding;
-}
-
 /* Title row of a DD Space group page (WPSCDDPageHeader, 14.12.2026), as the web Directional Data pages: the title (text-h5),
    a vertical line, the view tabs (text buttons, the shown one accent, no slider) and the page buttons on the right (an accent
    icon and the text, as the toolbar buttons "Target Windows" / "Target Line"). */
 WPSCDDPageHeader {
-    padding: @cContainer.padding @cContainer.padding 0px @cContainer.padding;
+    background: @cbg.1; /* the page background (v-application #181818), not the black window under it */
+    /* against the web page (pa-2, the title row 36px, pb-2): the title text in the column of the cards */
+    padding: 6px @cContainer.padding 0px 0px; /* measured: the title cap 19px, the cards 52px under the page top */
 }
 
 WPSCDDPageHeader QLabel#DDPageTitle {
-    font-size: @cFont.title;
+    font-size: 22px; /* text-h5 22.4px */
     color: @ctext.active;
-    padding-right: @cContainer.padding;
+    min-height: 36px;
+    max-height: 36px;
+    padding-right: 16px;
 }
 
 WPSCDDPageHeader QFrame#DDPageTitleLine {
@@ -255,15 +344,17 @@ WPSCDDPageHeader QFrame#DDPageTitleLine {
     max-width: 1px;
     min-height: 32px;
     max-height: 32px;
-    margin: 0px @cContainer.padding 0px 0px;
+    margin: 0px 16px 0px 0px;
 }
 
 WPSCDDPageHeader QPushButton#DDPageTab {
     border: none;
     border-radius: 4px;
     background: transparent;
-    padding: 6px 16px;
-    font-size: @cFont.text;
+    min-height: 28px; /* v-tab 28px, px-4, 12.25px */
+    max-height: 28px;
+    padding: 0px 16px;
+    font-size: 12px;
     color: @ctext.label;
 }
 
@@ -286,4 +377,122 @@ WPSCDDPageHeader QPushButton[a_pageAction="true"] {
 
 WPSCDDPageHeader QPushButton[a_pageAction="true"]:hover {
     background: @cWeb.listHover;
+}
+
+/* Check boxes of side drawers (settings panels): Vuetify v-switch - a 36x14 pill track and a 20px thumb that overhangs it;
+   on - primary (track 60%), off - track white 30% and a grey thumb; disabled - 38%. Item views and forms keep check boxes. */
+QWidget[a_drawer=true] QCheckBox::indicator {
+    width: 40px;
+    height: 20px;
+}
+
+QWidget[a_drawer=true] QCheckBox::indicator:unchecked {
+    image: url("@cPath/switch-off.svg");
+}
+
+QWidget[a_drawer=true] QCheckBox::indicator:checked {
+    image: url("@cPath/switch-on.svg");
+}
+
+QWidget[a_drawer=true] QCheckBox::indicator:unchecked:disabled {
+    image: url("@cPath/switch-off-disabled.svg");
+}
+
+QWidget[a_drawer=true] QCheckBox::indicator:checked:disabled {
+    image: url("@cPath/switch-on-disabled.svg");
+}
+
+/* Side drawers (v-navigation-drawer of the widget settings): #181818, the title 16px bold in a 36px row, section lines
+   white 12% (v-divider). */
+QWidget[a_drawer=true] {
+    background: rgb(24, 24, 24);
+}
+
+QWidget[a_drawer=true] QLabel[Title=true] {
+    font-size: 16px;
+    font-weight: 700;
+    min-height: 36px;
+    max-height: 36px;
+}
+
+QWidget[a_drawer=true] QFrame[frameShape="HLine"] {
+    background: @cWeb.border;
+}
+
+/* A switch with a field in a drawer (v-switch "CtC Limit" + v-text-field): the switch label is regular text, not a caption. */
+QWidget[a_drawer=true] WidgetsDoubleSpinBoxLayout[checkable="true"] QLabel,
+QWidget[a_drawer=true] WidgetsSpinBoxLayout[checkable="true"] QLabel {
+    font-size: 14px;
+    color: @ctext.active;
+}
+
+/* Widget card header (WPSCViewHeader in the card padding 0 8 8 8 of the copy), the web BaseWrapper toolbar: the 48px title
+   row - the title text-h6 with px-2 and mr-2, the info button 36x36, the actions on the right as 36x36 icon buttons side by
+   side; the primary action ("+ Add AC Offset") 36px high, then the v-divider mx-2; the reference line 24px, px-2, mb-2. */
+WPSCViewHeader QFrame#ViewHeaderTitleRow {
+    padding: 0px;
+}
+
+WPSCViewHeader QLabel#ViewHeaderTitle {
+    padding: 0px 16px 0px 4px; /* measured: the text then starts 16px from the card, as the web title (QLabel adds ~4px) */
+}
+
+WPSCViewHeader QLabel#ViewHeaderInfo {
+    min-width: 36px;
+    max-width: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    padding: 0px;
+    qproperty-alignment: AlignCenter;
+}
+
+WPSCViewHeader QFrame#ViewHeaderReferenceRow {
+    padding: 0px 8px 8px 8px;
+}
+
+WPSCViewHeader QPushButton[a_control="1"] {
+    padding: 8px;
+}
+
+WPSCViewHeader QAbstractButton[a_control="5"],
+WPSCViewHeader QAbstractButton[a_control="8"] {
+    min-height: 34px;
+    max-height: 34px;
+    font-size: 12px;
+}
+
+WPSCViewHeader QFrame[VSeparator=true] {
+    border: none;
+    min-width: 1px;
+    max-width: 1px;
+    min-height: 36px;
+    max-height: 36px;
+    margin: 0px 8px;
+    background: @cWeb.border;
+}
+
+/* Drawer rows (v-switch / v-text-field of the web drawer, measured): a switch from the drawer padding with the text 10px
+   after it, the rows every 48px; a field with its caption every 56px. */
+QWidget[a_drawer=true] QCheckBox {
+    padding: 0px;
+    spacing: 10px;
+    margin-bottom: 8px; /* the web switch rows: 40px + 8px (the row pitch 48) */
+}
+
+QWidget[a_drawer=true] QAbstractSpinBox,
+QWidget[a_drawer=true] QLineEdit,
+QWidget[a_drawer=true] QComboBox {
+    min-height: 24px; /* the value line of the web field (40px with the caption above it) */
+    margin-bottom: 16px; /* the web field pitch 56 (40 + 16) */
+}
+
+/* Bars above the work area (Dashboard template bar, open path): the page background, as the web app bar / page. */
+WPSCDashboardBar,
+WPSCOpenChainBar {
+    background: @cbg.1;
+}
+
+/* Widget group tabs (the web base-tabs: 28px, 12.25px text): the smaller text of the web tabs. */
+DockTabBar::tab:top {
+    font-size: 12px;
 }

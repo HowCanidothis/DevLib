@@ -82,6 +82,10 @@ ColumnLayout {
             }
         }
         onEditingFinished: root.commit()
+        // Not focused: the start of a long value is shown (the end is clipped), as the web input; the cursor
+        // position is the scroll of TextInput.
+        onTextChanged: if(!activeFocus) cursorPosition = 0
+        onActiveFocusChanged: if(!activeFocus) cursorPosition = 0
         Keys.onEscapePressed: root.restore()
 
         // Underlined field as on the web: see MeasurementField

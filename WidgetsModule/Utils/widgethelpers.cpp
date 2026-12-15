@@ -1608,6 +1608,14 @@ MainProgressBar* WidgetWrapper::AddModalProgressBar(const QSet<Name>& processIds
     return AddModalProgressBar<MainProgressBar>(processIds);
 }
 
+const WidgetWrapper& WidgetWrapper::SetLetterSpacing(qreal pixels) const
+{
+    QFont font = GetWidget()->font();
+    font.setLetterSpacing(QFont::AbsoluteSpacing, pixels);
+    GetWidget()->setFont(font);
+    return *this;
+}
+
 const WidgetWrapper& WidgetWrapper::FixUp() const
 {
     ForeachChildWidget([](const WidgetWrapper& w){
@@ -2920,6 +2928,48 @@ const WidgetSplitterWrapper& WidgetSplitterWrapper::SetInner(bool repolish) cons
     } else {
         GetWidget()->setProperty(WidgetProperties::InnerSplitter, true);
     }
+    return *this;
+}
+
+const WidgetSplitterWrapper& WidgetSplitterWrapper::SetInitialRatio(const QVector<qint32>& parts) const
+{
+    auto* splitter = GetWidget();
+    qint32 total = 0;
+    for(qint32 part : parts) {
+        total += part;
+    }
+    Q_ASSERT(total > 0);
+    auto applied = ::make_shared<bool>(false);
+    auto apply = [splitter, parts, total, applied] {
+        if(*applied || splitter->count() != parts.size()) {
+            return;
+        }
+        for(qint32 i = 0; i < splitter->count(); ++i) {
+            if(!splitter->widget(i)->isVisibleTo(splitter)) {
+                return;
+            }
+        }
+        const qint32 extent = splitter->orientation() == Qt::Horizontal ? splitter->width() : splitter->height();
+        if(extent <= 0) {
+            return;
+        }
+        *applied = true;
+        QList<qint32> sizes;
+        qint32 rest = extent;
+        for(qint32 i = 0; i < parts.size(); ++i) {
+            const qint32 size = i == parts.size() - 1 ? rest : extent * parts.at(i) / total;
+            sizes.append(size);
+            rest -= size;
+        }
+        splitter->setSizes(sizes);
+    };
+    // The splitter resizes with the layout; a part shown later (a hidden card) - the splitter gets LayoutRequest.
+    AddEventFilter([apply, applied](QObject*, QEvent* event) {
+        if(!*applied && (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest)) {
+            apply();
+        }
+        return false;
+    });
     return *this;
 }
 
