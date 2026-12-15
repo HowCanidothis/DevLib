@@ -226,6 +226,8 @@ public:
     DispatcherConnection ConnectVisibilityTo(const char* conInfo, QWidget* widget) const;
 
     static DispatcherConnections ConnectVisibilityToInt(const char* debugLocation, const LocalPropertyInt& mode, const QVector<QWidget*>& widgets);
+    // The vertical divider of a toolbar row (style: [VSeparator=true], the web v-divider).
+    static class QFrame* CreateVSeparator(QWidget* parent = nullptr);
     DispatcherConnections CreateVisibilityRule(const char* debugLocation, const std::function<bool ()>& handler, const QVector<Dispatcher*>& dispatchers, const QVector<QWidget*>& additionalWidgets) const;
     DispatcherConnections CreateEnablityRule(const char* debugLocation, const std::function<bool ()>& handler, const QVector<Dispatcher*>& dispatchers, const QVector<QWidget*>& additionalWidgets) const;
     template<typename ... Dispatchers>
@@ -510,6 +512,9 @@ public:
     class QCompleter* CreateCompleter(QAbstractItemModel* model, const std::function<void (const QModelIndex& index)>& onActivated, qint32 column = 0, QCompleter::ModelSorting sorting = QCompleter::CaseInsensitivelySortedModel) const;
 
     bool SetCurrentData(const QVariant& value, Qt::ItemDataRole role) const;
+    // A select of the values (text and Qt::UserRole data). A property value outside them is listed too, in order; the choice
+    // writes the property. The connections live in `connections` (the property may change owner: clear them with it).
+    const WidgetComboboxWrapper& BindIntChoice(LocalPropertyInt* property, const QVector<qint32>& values, DispatcherConnectionsSafe& connections) const;
 
     CommonDispatcher<qint32>& OnActivated() const;
 

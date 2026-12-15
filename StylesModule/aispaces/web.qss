@@ -351,9 +351,10 @@ WPSCDDPageHeader QPushButton#DDPageTab {
     border: none;
     border-radius: 4px;
     background: transparent;
-    min-height: 28px; /* v-tab 28px, px-4, 12.25px */
+    min-height: 28px; /* v-tab 28px, px-2, 12.25px, the Vuetify 3 tab is at least 90px */
     max-height: 28px;
-    padding: 0px 16px;
+    min-width: 74px;
+    padding: 0px 8px;
     font-size: 12px;
     color: @ctext.label;
 }
@@ -363,7 +364,7 @@ WPSCDDPageHeader QPushButton#DDPageTab:hover {
 }
 
 WPSCDDPageHeader QPushButton#DDPageTab:checked {
-    color: @ctext.1;
+    color: @cbtn.primary; /* v-tabs color="primary" */
 }
 
 WPSCDDPageHeader QPushButton[a_pageAction="true"] {
@@ -379,27 +380,52 @@ WPSCDDPageHeader QPushButton[a_pageAction="true"]:hover {
     background: @cWeb.listHover;
 }
 
-/* Check boxes of side drawers (settings panels): Vuetify v-switch - a 36x14 pill track and a 20px thumb that overhangs it;
+/* Check boxes of side drawers (settings panels) and the pinned flags in the 3D / Plan / VS card header: Vuetify v-switch - a 36x14 pill track and a 20px thumb that overhangs it;
    on - primary (track 60%), off - track white 30% and a grey thumb; disabled - 38%. Item views and forms keep check boxes. */
-QWidget[a_drawer=true] QCheckBox::indicator {
+QWidget[a_drawer=true] QCheckBox::indicator,
+WPSCVisualizationFooter QCheckBox::indicator {
     width: 40px;
     height: 20px;
 }
 
-QWidget[a_drawer=true] QCheckBox::indicator:unchecked {
+QWidget[a_drawer=true] QCheckBox::indicator:unchecked,
+WPSCVisualizationFooter QCheckBox::indicator:unchecked {
     image: url("@cPath/switch-off.svg");
 }
 
-QWidget[a_drawer=true] QCheckBox::indicator:checked {
+QWidget[a_drawer=true] QCheckBox::indicator:checked,
+WPSCVisualizationFooter QCheckBox::indicator:checked {
     image: url("@cPath/switch-on.svg");
 }
 
-QWidget[a_drawer=true] QCheckBox::indicator:unchecked:disabled {
+QWidget[a_drawer=true] QCheckBox::indicator:unchecked:disabled,
+WPSCVisualizationFooter QCheckBox::indicator:unchecked:disabled {
     image: url("@cPath/switch-off-disabled.svg");
 }
 
-QWidget[a_drawer=true] QCheckBox::indicator:checked:disabled {
+QWidget[a_drawer=true] QCheckBox::indicator:checked:disabled,
+WPSCVisualizationFooter QCheckBox::indicator:checked:disabled {
     image: url("@cPath/switch-on-disabled.svg");
+}
+
+/* Outlined compact field (Vuetify variant="outlined" density="compact", rounded-8): the read-only values of the Quick Plan
+   tie-in point, the Run Type filter. */
+QLineEdit[a_variant="outlined"], QComboBox[a_variant="outlined"], QDateTimeEdit[a_variant="outlined"] {
+    border: 1px solid @cWeb.fieldLine;
+    border-radius: 8px;
+    min-height: 30px;
+    padding: 0px 6px;
+}
+
+QLineEdit[a_variant="outlined"]:disabled {
+    border: 1px solid @cWeb.border;
+    color: @ctext.disabled;
+}
+
+/* Description text (the Quick Plan scenario text, v-html "description__text pa-2"). */
+QLabel[a_description=true] {
+    color: @ctext.label;
+    padding: 8px;
 }
 
 /* Side drawers (v-navigation-drawer of the widget settings): #181818, the title 16px bold in a 36px row, section lines
@@ -419,6 +445,14 @@ QWidget[a_drawer=true] QFrame[frameShape="HLine"] {
     background: @cWeb.border;
 }
 
+/* Section caption of a drawer (WidgetsDrawer::AddSection; the web "Conditional Formatting", "Show COU"): 14px regular, 29px. */
+QWidget[a_drawer=true] QLabel[a_section=true] {
+    font-size: 14px;
+    font-weight: 400;
+    min-height: 29px;
+    max-height: 29px;
+}
+
 /* A switch with a field in a drawer (v-switch "CtC Limit" + v-text-field): the switch label is regular text, not a caption. */
 QWidget[a_drawer=true] WidgetsDoubleSpinBoxLayout[checkable="true"] QLabel,
 QWidget[a_drawer=true] WidgetsSpinBoxLayout[checkable="true"] QLabel {
@@ -434,12 +468,13 @@ WPSCViewHeader QFrame#ViewHeaderTitleRow {
 }
 
 WPSCViewHeader QLabel#ViewHeaderTitle {
-    padding: 0px 16px 0px 4px; /* measured: the text then starts 16px from the card, as the web title (QLabel adds ~4px) */
+    padding: 0px 8px 0px 4px; /* measured: the text then starts 16px from the card, as the web title (QLabel adds ~4px) */
 }
 
+/* The info mark close to the title as on the web card (~20px from the text). */
 WPSCViewHeader QLabel#ViewHeaderInfo {
-    min-width: 36px;
-    max-width: 36px;
+    min-width: 28px;
+    max-width: 28px;
     min-height: 36px;
     max-height: 36px;
     padding: 0px;
@@ -492,7 +527,8 @@ WPSCOpenChainBar {
     background: @cbg.1;
 }
 
-/* Widget group tabs (the web base-tabs: 28px, 12.25px text): the smaller text of the web tabs. */
+/* Widget group tabs (the web base-tabs: 28px, 12.25px text): the smaller text of the web tabs (the DD pages share the bar
+   width: DockArea::TabsGrow). */
 DockTabBar::tab:top {
     font-size: 12px;
 }

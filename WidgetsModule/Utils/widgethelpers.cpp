@@ -24,6 +24,7 @@
 #include <QColorDialog>
 #include <QWidgetAction>
 #include <QLabel>
+#include <QFrame>
 #include <QTextEdit>
 #include <QScrollArea>
 #include <QMenu>
@@ -1437,6 +1438,29 @@ bool WidgetComboboxWrapper::SetCurrentData(const QVariant& value, Qt::ItemDataRo
     return false;
 }
 
+const WidgetComboboxWrapper& WidgetComboboxWrapper::BindIntChoice(LocalPropertyInt* property, const QVector<qint32>& values, DispatcherConnectionsSafe& connections) const
+{
+    Q_ASSERT(property != nullptr);
+    auto* combo = GetWidget();
+    property->ConnectAndCall(CDL, [combo, values](qint32 value) {
+        QSignalBlocker blocker(combo);
+        combo->clear();
+        auto items = values;
+        if(!items.contains(value)) {
+            items.append(value);
+            std::sort(items.begin(), items.end());
+        }
+        for(qint32 item : items) {
+            combo->addItem(QString::number(item), item);
+        }
+        combo->setCurrentIndex(combo->findData(value));
+    }).MakeSafe(connections);
+    OnActivated().Connect(CDL, [combo, property](qint32 index) {
+        *property = combo->itemData(index).toInt();
+    }).MakeSafe(connections);
+    return *this;
+}
+
 CommonDispatcher<qint32>& WidgetComboboxWrapper::OnActivated() const
 {
     auto* widget = GetWidget();
@@ -1941,6 +1965,13 @@ DispatcherConnection WidgetWrapper::ConnectEnablityTo(const char* conInfo, QWidg
 DispatcherConnection WidgetWrapper::ConnectVisibilityTo(const char* conInfo, QWidget* widget) const
 {
     return WidgetWrapper(widget).WidgetVisibility().ConnectFrom(conInfo, WidgetVisibility());
+}
+
+QFrame* WidgetWrapper::CreateVSeparator(QWidget* parent)
+{
+    auto* separator = new QFrame(parent);
+    separator->setProperty("VSeparator", true);
+    return separator;
 }
 
 DispatcherConnections WidgetWrapper::ConnectVisibilityToInt(const char* debugLocation, const LocalPropertyInt& mode, const QVector<QWidget*>& widgets)

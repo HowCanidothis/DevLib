@@ -5,6 +5,7 @@
 
 #include <functional>
 
+class QCheckBox;
 class QLabel;
 class QPushButton;
 class QScrollArea;
@@ -29,17 +30,45 @@ public:
     // A drawer form placed in a view (a splitter part or a layout item): a common drawer takes its place and adopts it.
     static WidgetsDrawer* Wrap(QWidget* form, QLabel* formTitle = nullptr);
 
+    // Rows built in code (the web drawer rows, the same look as an adopted form), added to the body in call order. Values are
+    // connected by the caller (connectors); the rows only give the structure and the margins.
+    // A switch row (v-switch, 48px pitch).
+    QCheckBox* AddSwitch(const QString& text);
+    // A switch and a field on one row (the web "switch 48% + field 48%"); the field is disabled while the switch is off
+    // (disableWhenOff). The stretches give the part of each (the Boundary Proximity drawer: 60 / 35).
+    QCheckBox* AddSwitchField(const QString& text, QWidget* field, bool disableWhenOff = true, qint32 switchStretch = 1, qint32 fieldStretch = 1);
+    // A field with its caption above (the web text field label), 56px pitch.
+    QLabel* AddField(const QString& caption, QWidget* field);
+    // Two widgets side by side (the web pairs "Range start | Range end"), 12px between them.
+    void AddPair(QWidget* left, QWidget* right);
+    // A full width section line (v-divider) and a section caption (14px).
+    QFrame* AddDivider();
+    QLabel* AddSection(const QString& text);
+    // Any widget as a row (a button 255x36, a table).
+    void AddRow(QWidget* widget, qint32 stretch = 0);
+    // The rest of the height stays empty (rows at the top).
+    void AddStretch();
+
     QLabel* TitleLabel() const { return m_title; }
     QPushButton* CloseButton() const { return m_close; }
     // The close button action; by default the drawer hides itself.
     void SetCloseHandler(const std::function<void ()>& handler) { m_closeHandler = handler; }
+    // The title text (code-built drawers).
+    void SetTitle(const QString& text);
+
+    // The common drawer width (WidgetsDrawerWidth, the web 280) by default; wider contents keep their own width. A drawer in a
+    // layout gets it without a fixed width of its own; collapsing (WidgetCollapsing: the maximum size) still works.
+    QSize sizeHint() const override;
 
 private:
+    QVBoxLayout* rows(); // the layout of the code-built rows (created on the first row)
+
     QLabel* m_title;
     QPushButton* m_close;
     QHBoxLayout* m_header;
     QScrollArea* m_scroll;
     QVBoxLayout* m_body;
+    QVBoxLayout* m_rows = nullptr;
     std::function<void ()> m_closeHandler;
 };
 

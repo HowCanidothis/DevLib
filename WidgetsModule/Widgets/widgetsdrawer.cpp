@@ -1,6 +1,7 @@
 #include "widgetsdrawer.h"
 
 #include <QBoxLayout>
+#include <QCheckBox>
 #include <QGridLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -55,6 +56,100 @@ WidgetsDrawer::WidgetsDrawer(QWidget* parent)
             WidgetWrapper(this).WidgetVisibility() = false;
         }
     });
+}
+
+void WidgetsDrawer::SetTitle(const QString& text)
+{
+    m_title->setText(text);
+}
+
+QVBoxLayout* WidgetsDrawer::rows()
+{
+    if(m_rows == nullptr) {
+        auto* container = new QWidget(); // a child of the drawer (a_drawer is set): polished with the drawer rules
+        container->setObjectName(QStringLiteral("DrawerRows"));
+        m_rows = new QVBoxLayout(container);
+        m_rows->setContentsMargins(0, 0, 0, 0);
+        m_rows->setSpacing(0); // the row gaps are the style margins of the controls, as in an adopted form
+        m_body->addWidget(container, 1);
+    }
+    return m_rows;
+}
+
+QCheckBox* WidgetsDrawer::AddSwitch(const QString& text)
+{
+    auto* checkBox = new QCheckBox(text);
+    rows()->addWidget(checkBox);
+    return checkBox;
+}
+
+QCheckBox* WidgetsDrawer::AddSwitchField(const QString& text, QWidget* field, bool disableWhenOff, qint32 switchStretch, qint32 fieldStretch)
+{
+    Q_ASSERT(field != nullptr);
+    auto* row = new QHBoxLayout();
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(12);
+    auto* checkBox = new QCheckBox(text);
+    row->addWidget(checkBox, switchStretch, Qt::AlignVCenter);
+    row->addWidget(field, fieldStretch, Qt::AlignVCenter);
+    rows()->addLayout(row);
+    if(disableWhenOff) {
+        field->setEnabled(checkBox->isChecked());
+        connect(checkBox, &QCheckBox::toggled, field, &QWidget::setEnabled);
+    }
+    return checkBox;
+}
+
+QLabel* WidgetsDrawer::AddField(const QString& caption, QWidget* field)
+{
+    Q_ASSERT(field != nullptr);
+    auto* label = new QLabel(caption);
+    label->setProperty("a_label", true); // web.qss: the small caption above the value
+    rows()->addWidget(label);
+    rows()->addWidget(field);
+    return label;
+}
+
+void WidgetsDrawer::AddPair(QWidget* left, QWidget* right)
+{
+    auto* row = new QHBoxLayout();
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(12);
+    row->addWidget(left, 1);
+    row->addWidget(right, 1);
+    rows()->addLayout(row);
+}
+
+QFrame* WidgetsDrawer::AddDivider()
+{
+    auto* line = new QFrame();
+    line->setFrameShape(QFrame::HLine); // web.qss: the drawer section line
+    rows()->addWidget(line);
+    return line;
+}
+
+QLabel* WidgetsDrawer::AddSection(const QString& text)
+{
+    auto* label = new QLabel(text);
+    label->setProperty("a_section", true); // web.qss: the 14px section caption
+    rows()->addWidget(label);
+    return label;
+}
+
+void WidgetsDrawer::AddRow(QWidget* widget, qint32 stretch)
+{
+    rows()->addWidget(widget, stretch);
+}
+
+QSize WidgetsDrawer::sizeHint() const
+{
+    const QSize hint = Super::sizeHint();
+    return QSize(qMax(hint.width(), WidgetsDrawerWidth()), hint.height());
+}
+
+void WidgetsDrawer::AddStretch()
+{
+    rows()->addStretch(1);
 }
 
 WidgetsDrawer* WidgetsDrawer::Wrap(QWidget* form, QLabel* formTitle)
