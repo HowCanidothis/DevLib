@@ -35,6 +35,19 @@ QStyledItemDelegateBase::QStyledItemDelegateBase(QObject* parent)
 namespace {
 // Set while the style paints an item that already got its background from paint(): the brush is not given to the style again.
 thread_local bool BackgroundPainted = false;
+// Set while an item with an open editor is painted: the editor shows the value, the item under it has no text and icon
+// (an editor with a transparent background - a combo box of the style sheet - showed both texts shifted).
+thread_local bool EditorShown = false;
+}
+
+bool QStyledItemDelegateBase::IsEditorShown(const QStyleOptionViewItem& option, const QModelIndex& index)
+{
+    const auto* view = qobject_cast<const QAbstractItemView*>(option.widget);
+    if(view == nullptr) {
+        return false;
+    }
+    const QWidget* editor = view->indexWidget(index);
+    return editor != nullptr && editor->isVisible();
 }
 
 void QStyledItemDelegateBase::initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const
@@ -45,6 +58,11 @@ void QStyledItemDelegateBase::initStyleOption(QStyleOptionViewItem *option, cons
     }
     if(BackgroundPainted) {
         option->backgroundBrush = QBrush();
+    }
+    if(EditorShown) {
+        option->text.clear();
+        option->icon = QIcon();
+        option->features &= ~(QStyleOptionViewItem::HasDisplay | QStyleOptionViewItem::HasDecoration);
     }
 }
 
@@ -61,9 +79,9 @@ void QStyledItemDelegateBase::paint(QPainter *painter, const QStyleOptionViewIte
         }
     }
     struct BackgroundGuard {
-        BackgroundGuard() { BackgroundPainted = true; }
-        ~BackgroundGuard() { BackgroundPainted = false; }
-    } backgroundGuard;
+        explicit BackgroundGuard(bool editorShown) { BackgroundPainted = true; EditorShown = editorShown; }
+        ~BackgroundGuard() { BackgroundPainted = false; EditorShown = false; }
+    } backgroundGuard(IsEditorShown(inOption, index));
 
     if(m_drawRichText) {
         QStyleOptionViewItem option = inOption;
@@ -224,7 +242,7 @@ qint32 DelegatesCombobox::rightPadding() const
 void DelegatesCombobox::paint(QPainter* painter, const QStyleOptionViewItem& inOption, const QModelIndex& index) const
 {
     Super::paint(painter, inOption, index);
-    if(index.flags().testFlag(Qt::ItemIsEditable)) {
+    if(index.flags().testFlag(Qt::ItemIsEditable) && !IsEditorShown(inOption, index)) { // the open editor has its own arrow
         static auto expandIcon = IconsManager::GetInstance().GetIcon(ActionIcons::DropDown);
         const auto h = inOption.rect.height();
         if(!expandIcon.isNull() && inOption.rect.width() > dcbIconSize && h > dcbIconSize) {
