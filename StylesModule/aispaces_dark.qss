@@ -129,6 +129,7 @@
 @cWeb.cellSelected: rgba(62, 166, 255, 0.2); /* ag-grid rangeSelectionHighlightColor: primary 20% */
 @cWeb.primary12: rgba(62, 166, 255, 0.12); /* primary 12%: button group plate, tree active node */
 @cWeb.primary24: rgba(62, 166, 255, 0.24); /* primary 24%: active list item / chip */
+@cWeb.secondary: rgb(49, 122, 184); /* bg-secondary: the active item of a button group (v-btn-toggle) */
 @cWeb.listHover: rgba(255, 255, 255, 0.08); /* list item hover on the menu background */
 @cWeb.tooltip: rgb(97, 97, 97); /* v-tooltip rgba(97,97,97,0.9), opaque: a tooltip is a top-level window */
 @cWeb.headerFont: 11px; /* ag-header-cell-label font-size */

@@ -76,6 +76,7 @@
 #include "Widgets/widgetspicturepicker.h"
 #include "Widgets/widgetshoverbutton.h"
 #include "Widgets/widgetscaptionbutton.h"
+#include "Widgets/widgetsdrawer.h"
 #include "Widgets/propertiestoolview.h"
 #include "Widgets/Layouts/internal.hpp"
 

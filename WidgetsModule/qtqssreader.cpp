@@ -83,26 +83,28 @@ QString QtQSSReader::ReadAll()
             auto next = it.next();
             colors.insert(Name(next.captured(1)), next.captured(2));
         }
-        auto applyConstants = [&colors](QByteArray& result, const QByteArray& fileContent) {
+        // The match offsets are in characters of the decoded text: the text is cut as QString, not as UTF-8 bytes
+        // (cut as bytes, every non-ASCII character shifted the rest of the file and broke the style sheet after it).
+        auto applyConstants = [&colors](QByteArray& result, const QByteArray& fileContentUtf8) {
+            const QString fileContent = QString::fromUtf8(fileContentUtf8);
+            QString text;
+            text.reserve(fileContent.size());
             auto colorsIt = reColors.globalMatch(fileContent);
             qint32 prev = 0;
             while(colorsIt.hasNext()) {
                 auto match = colorsIt.next();
-                for(const auto& sym : adapters::range(fileContent, prev, match.capturedStart() - prev)) {
-                    result += sym;
-                }
+                text += fileContent.midRef(prev, match.capturedStart() - prev);
                 auto foundColorsIt = colors.constFind(Name(match.captured(1)));
                 if(foundColorsIt != colors.constEnd()) {
-                    result += foundColorsIt.value();
+                    text += foundColorsIt.value();
                 } else {
                     qDebug() << QString("Can't find %1 color").arg(match.captured(1));
-                    result += "red";
+                    text += QStringLiteral("red");
                 }
                 prev = match.capturedEnd();
             }
-            for(const auto& sym : adapters::range(fileContent, prev, fileContent.size() - prev)) {
-                result += sym;
-            }
+            text += fileContent.midRef(prev);
+            result += text.toUtf8();
             return result;
         };
         it = reResources.globalMatch(importsFile, 0);

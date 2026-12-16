@@ -24,6 +24,9 @@ public:
     enum class DrawerCloseMode { Linked, Independent };
     static LocalPropertyBool* BindDrawerButton(class QAbstractButton* button, QWidget* drawer, qint32 drawerSize = WidgetsDrawerWidth(), DrawerCloseMode mode = DrawerCloseMode::Linked);
     static void CreateDrawerCloseButton(QWidget* drawer, class QAbstractButton* toggleButton, LocalPropertyBool* independentExpanded = nullptr);
+    // Web look of a settings drawer (Vuetify fields): in every grid of the drawer a row "label | field" becomes two rows -
+    // the caption (a_label) above the field, both over the whole width. Other rows keep their columns.
+    static void StackDrawerFields(QWidget* drawer);
 
     LocalPropertyBool* Expanded;
 private:

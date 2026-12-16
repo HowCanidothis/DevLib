@@ -24,6 +24,7 @@
 #include <QColorDialog>
 #include <QWidgetAction>
 #include <QLabel>
+#include <QFrame>
 #include <QTextEdit>
 #include <QScrollArea>
 #include <QMenu>
@@ -1437,6 +1438,29 @@ bool WidgetComboboxWrapper::SetCurrentData(const QVariant& value, Qt::ItemDataRo
     return false;
 }
 
+const WidgetComboboxWrapper& WidgetComboboxWrapper::BindIntChoice(LocalPropertyInt* property, const QVector<qint32>& values, DispatcherConnectionsSafe& connections) const
+{
+    Q_ASSERT(property != nullptr);
+    auto* combo = GetWidget();
+    property->ConnectAndCall(CDL, [combo, values](qint32 value) {
+        QSignalBlocker blocker(combo);
+        combo->clear();
+        auto items = values;
+        if(!items.contains(value)) {
+            items.append(value);
+            std::sort(items.begin(), items.end());
+        }
+        for(qint32 item : items) {
+            combo->addItem(QString::number(item), item);
+        }
+        combo->setCurrentIndex(combo->findData(value));
+    }).MakeSafe(connections);
+    OnActivated().Connect(CDL, [combo, property](qint32 index) {
+        *property = combo->itemData(index).toInt();
+    }).MakeSafe(connections);
+    return *this;
+}
+
 CommonDispatcher<qint32>& WidgetComboboxWrapper::OnActivated() const
 {
     auto* widget = GetWidget();
@@ -1606,6 +1630,14 @@ MainProgressBar* WidgetWrapper::AddModalProgressBar(const Name& processId) const
 MainProgressBar* WidgetWrapper::AddModalProgressBar(const QSet<Name>& processIds) const
 {
     return AddModalProgressBar<MainProgressBar>(processIds);
+}
+
+const WidgetWrapper& WidgetWrapper::SetLetterSpacing(qreal pixels) const
+{
+    QFont font = GetWidget()->font();
+    font.setLetterSpacing(QFont::AbsoluteSpacing, pixels);
+    GetWidget()->setFont(font);
+    return *this;
 }
 
 const WidgetWrapper& WidgetWrapper::FixUp() const
@@ -1933,6 +1965,13 @@ DispatcherConnection WidgetWrapper::ConnectEnablityTo(const char* conInfo, QWidg
 DispatcherConnection WidgetWrapper::ConnectVisibilityTo(const char* conInfo, QWidget* widget) const
 {
     return WidgetWrapper(widget).WidgetVisibility().ConnectFrom(conInfo, WidgetVisibility());
+}
+
+QFrame* WidgetWrapper::CreateVSeparator(QWidget* parent)
+{
+    auto* separator = new QFrame(parent);
+    separator->setProperty("VSeparator", true);
+    return separator;
 }
 
 DispatcherConnections WidgetWrapper::ConnectVisibilityToInt(const char* debugLocation, const LocalPropertyInt& mode, const QVector<QWidget*>& widgets)
@@ -2920,6 +2959,48 @@ const WidgetSplitterWrapper& WidgetSplitterWrapper::SetInner(bool repolish) cons
     } else {
         GetWidget()->setProperty(WidgetProperties::InnerSplitter, true);
     }
+    return *this;
+}
+
+const WidgetSplitterWrapper& WidgetSplitterWrapper::SetInitialRatio(const QVector<qint32>& parts) const
+{
+    auto* splitter = GetWidget();
+    qint32 total = 0;
+    for(qint32 part : parts) {
+        total += part;
+    }
+    Q_ASSERT(total > 0);
+    auto applied = ::make_shared<bool>(false);
+    auto apply = [splitter, parts, total, applied] {
+        if(*applied || splitter->count() != parts.size()) {
+            return;
+        }
+        for(qint32 i = 0; i < splitter->count(); ++i) {
+            if(!splitter->widget(i)->isVisibleTo(splitter)) {
+                return;
+            }
+        }
+        const qint32 extent = splitter->orientation() == Qt::Horizontal ? splitter->width() : splitter->height();
+        if(extent <= 0) {
+            return;
+        }
+        *applied = true;
+        QList<qint32> sizes;
+        qint32 rest = extent;
+        for(qint32 i = 0; i < parts.size(); ++i) {
+            const qint32 size = i == parts.size() - 1 ? rest : extent * parts.at(i) / total;
+            sizes.append(size);
+            rest -= size;
+        }
+        splitter->setSizes(sizes);
+    };
+    // The splitter resizes with the layout; a part shown later (a hidden card) - the splitter gets LayoutRequest.
+    AddEventFilter([apply, applied](QObject*, QEvent* event) {
+        if(!*applied && (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest)) {
+            apply();
+        }
+        return false;
+    });
     return *this;
 }
 
