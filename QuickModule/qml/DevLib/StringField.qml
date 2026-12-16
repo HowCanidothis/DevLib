@@ -10,6 +10,8 @@ import DevLib 1.0
 // editable: false - read-only (the value dimmed, as MeasurementField); enabled: false dims the input only.
 // objectName of the field: the name of the former WidgetsLineEditLayout; the input inside is "lineedit" as in that layout
 // (autotests: FindComponent(name).FindLineEdit("lineedit"), FindLineEdit(name) finds it too).
+// mandatory: an empty text is an error; errorText: an error from the model (e.g. a validation message). An error colors the
+// caption and the line (Theme.error) and shows the text under the field, as a web field with rules (Vuetify error state).
 ColumnLayout {
     id: root
 
@@ -22,6 +24,11 @@ ColumnLayout {
     property alias inputObjectName: input.objectName // "spinbox" where autotests read a number (former spin box layout)
 
     property bool dirty: false // the text was edited and is not accepted yet
+
+    property bool mandatory: false // the web rules.required ("required" is a keyword of QML 5.15)
+    property string errorText
+    // The typed text counts: the error shows while typing, as the web rules (validate on input)
+    readonly property bool hasError: errorText !== "" || (mandatory && input.text.trim() === "")
 
     signal accepted(string text)
 
@@ -48,7 +55,7 @@ ColumnLayout {
 
     Text {
         text: root.label
-        color: input.activeFocus ? Theme.accent : Theme.textLabel
+        color: root.hasError ? Theme.error : input.activeFocus ? Theme.accent : Theme.textLabel
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontCaption
         elide: Text.ElideRight
@@ -97,10 +104,23 @@ ColumnLayout {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: input.activeFocus && !input.readOnly ? 2 : 1
-                color: input.readOnly || !input.enabled ? Theme.fieldLineReadOnly
+                color: root.hasError && input.enabled ? Theme.error
+                     : input.readOnly || !input.enabled ? Theme.fieldLineReadOnly
                      : input.activeFocus ? Theme.borderFocus
                      : input.hovered ? Theme.borderHover : Theme.fieldLine
             }
         }
+    }
+
+    // The error under the field (web .v-messages: 12px, error color, 6px under the line)
+    Text {
+        text: root.errorText !== "" ? root.errorText : qsTr("Required field")
+        visible: root.hasError
+        color: Theme.error
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontCaption
+        wrapMode: Text.WordWrap
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.messageSpacing - root.spacing
     }
 }

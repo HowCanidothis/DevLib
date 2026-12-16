@@ -1,3 +1,5 @@
+#include <QPropertyAnimation>
+#include <functional>
 #include "widgetstoolbar.h"
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -196,6 +198,43 @@ void WidgetsToolBar::StackDrawerFields(QWidget* drawer)
     }
 }
 
+// The web settings drawers (WidgetTemplate.vue): closed at first, opening one closes all the others
+// (CLOSE_ALL_DRAWERS_WITH_SETTINGS). The registry of the bound drawers, guarded: a drawer dies with its view.
+namespace {
+struct BoundDrawer
+{
+    QPointer<QWidget> Drawer;
+    LocalPropertyBool* Expanded; // lives with the drawer (WidgetCollapsing)
+    std::function<void()> Close; // unchecks the gear and closes the drawer (the "wanted open" flag too)
+};
+QVector<BoundDrawer>& boundDrawers()
+{
+    static QVector<BoundDrawer> result;
+    return result;
+}
+// Closed at first without the closing animation (WidgetCollapsing animates the size)
+void finishDrawerAnimations(QWidget* drawer)
+{
+    for(auto* animation : drawer->findChildren<QPropertyAnimation*>(QString(), Qt::FindDirectChildrenOnly)) {
+        animation->setCurrentTime(animation->duration());
+    }
+}
+void closeOtherDrawers(const QWidget* opened)
+{
+    auto& drawers = boundDrawers();
+    for(auto it = drawers.begin(); it != drawers.end();) {
+        if(it->Drawer.isNull()) {
+            it = drawers.erase(it);
+            continue;
+        }
+        if(it->Drawer.data() != opened && *it->Expanded) {
+            it->Close();
+        }
+        ++it;
+    }
+}
+}
+
 LocalPropertyBool* WidgetsToolBar::BindDrawerButton(QAbstractButton* button, QWidget* drawer, qint32 drawerSize, DrawerCloseMode mode)
 {
     Q_ASSERT(button != nullptr);
@@ -217,23 +256,47 @@ LocalPropertyBool* WidgetsToolBar::BindDrawerButton(QAbstractButton* button, QWi
     if(mode == DrawerCloseMode::Independent) {
         // Gear is the "wanted open" flag; the close button only hides the panel and does not touch the gear.
         auto* independentExpanded = &WidgetWrapper(drawer).WidgetCollapsing(Qt::Horizontal, drawerSize);
-        buttonWrapper.SetOnClicked([button, independentExpanded]{
+        buttonWrapper.SetOnClicked([button, independentExpanded, drawer]{
+            if(button->isChecked()) {
+                closeOtherDrawers(drawer);
+            }
             *independentExpanded = button->isChecked();
         });
-        button->setChecked(true);
-        *independentExpanded = true;
+        button->setChecked(false);
+        *independentExpanded = false;
+        finishDrawerAnimations(drawer);
+        QPointer<QAbstractButton> guardedButton(button);
+        boundDrawers().append({ drawer, independentExpanded, [guardedButton, independentExpanded]{
+            if(!guardedButton.isNull()) {
+                guardedButton->setChecked(false);
+            }
+            *independentExpanded = false;
+        } });
         return independentExpanded;
     }
     auto forceExpanded = ::make_shared<bool>(false);
     auto* expanded = &WidgetWrapper(drawer).WidgetCollapsing(Qt::Horizontal, drawerSize);
-    buttonWrapper.SetOnClicked([forceExpanded, buttonWrapper, expanded]{
+    buttonWrapper.SetOnClicked([forceExpanded, buttonWrapper, expanded, drawer]{
         *forceExpanded = buttonWrapper.WidgetChecked();
+        if(*forceExpanded) {
+            closeOtherDrawers(drawer);
+        }
         *expanded = *forceExpanded;
     });
     expanded->SetValidator([forceExpanded](bool value){
         return *forceExpanded ? true : value;
     });
+    *expanded = false; // closed at first, as on the web
+    finishDrawerAnimations(drawer);
     buttonWrapper.WidgetChecked().ConnectFrom(CDL, *expanded);
+    QPointer<QAbstractButton> guardedButton(button);
+    boundDrawers().append({ drawer, expanded, [guardedButton, forceExpanded, expanded]{
+        *forceExpanded = false;
+        if(!guardedButton.isNull()) {
+            guardedButton->setChecked(false);
+        }
+        *expanded = false;
+    } });
     return expanded;
 }
 

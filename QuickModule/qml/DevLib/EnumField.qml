@@ -6,9 +6,12 @@ import DevLib 1.0
 // Label over a combo box, as WidgetsComboBoxLayout with a combo box connector.
 // field: object of QmlProperties::BindEnum / BindIndex (props.<name>: index, names); undefined until the name is
 // bound, the combo box is empty then. The index is written when the user picks an item.
+// The list opens in a top-level window (PopupWindow): it is not clipped by a low QQuickWidget form.
 // disabledIndices: items that cannot be picked (shown dimmed), as WidgetComboboxWrapper::DisableStandardItems.
 // objectName of the field: the name of the former WidgetsComboBoxLayout; the combo box inside is "combobox" as in that
 // layout (autotests: FindComponent(name).FindComboBox("combobox"), FindComboBox(name) finds it too).
+// mandatory: no item picked (not bound or the index -1) is an error; errorText: an error from the model. An error colors
+// the caption and the line (Theme.error) and shows the text under the field, as StringField.
 ColumnLayout {
     id: root
 
@@ -18,6 +21,11 @@ ColumnLayout {
 
     readonly property bool bound: !!field
 
+    property bool mandatory: false // the web rules.required ("required" is a keyword of QML 5.15)
+    property string errorText
+    property string placeholderText // shown dimmed while no item is picked (the index -1)
+    readonly property bool hasError: errorText !== "" || (mandatory && combo.currentIndex < 0)
+
     Layout.fillWidth: true
     Layout.preferredWidth: Theme.fieldWidth
     spacing: Theme.labelSpacing
@@ -26,9 +34,18 @@ ColumnLayout {
         return disabledIndices.indexOf(index) !== -1
     }
 
+    // A pick in the list: as a pick in the combo box (a disabled item keeps the index)
+    function choose(index) {
+        dropDown.close()
+        if(!bound || index < 0) {
+            return
+        }
+        field.index = isDisabled(index) ? field.index : index
+    }
+
     Text {
         text: root.label
-        color: combo.activeFocus || combo.popup.visible ? Theme.accent : Theme.textLabel
+        color: root.hasError ? Theme.error : combo.activeFocus || dropDown.visible ? Theme.accent : Theme.textLabel
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontCaption
         elide: Text.ElideRight
@@ -59,9 +76,10 @@ ColumnLayout {
         }
 
         contentItem: Text {
-            text: combo.displayText
+            readonly property bool showPlaceholder: combo.currentIndex < 0 && root.placeholderText !== ""
+            text: showPlaceholder ? root.placeholderText : combo.displayText
             font: combo.font
-            color: combo.enabled ? Theme.text : Theme.textDisabled
+            color: !combo.enabled || showPlaceholder ? Theme.textDisabled : Theme.text
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
         }
@@ -101,42 +119,85 @@ ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: combo.activeFocus || combo.popup.visible ? 2 : 1
-                color: !combo.enabled ? Theme.fieldLineReadOnly
-                     : combo.activeFocus || combo.popup.visible ? Theme.borderFocus
+                height: combo.activeFocus || dropDown.visible ? 2 : 1
+                color: root.hasError && combo.enabled ? Theme.error
+                     : !combo.enabled ? Theme.fieldLineReadOnly
+                     : combo.activeFocus || dropDown.visible ? Theme.borderFocus
                      : combo.hovered ? Theme.borderHover : Theme.fieldLine
             }
         }
 
-        delegate: ItemDelegate {
-            id: item
-            width: combo.popup.availableWidth
-            enabled: !root.isDisabled(index)
-            highlighted: combo.highlightedIndex === index
-            leftPadding: Theme.controlPadding
-            rightPadding: Theme.controlPadding
-            font: combo.font
+        // The list of ComboBox is a Popup drawn inside the QQuickWidget (clipped in a low form): it only opens the list window
+        popup: Popup {
+            width: 0
+            height: 0
+            padding: 0
+            background: null
+            onAboutToShow: dropDown.toggle()
+            onOpened: close()
+        }
+    }
 
-            contentItem: Text {
-                text: modelData
+    // The list: a top-level window under the field (the web v-select menu: pa-2, rounded items, the current item accent)
+    PopupWindow {
+        id: dropDown
+        anchorItem: combo
+        minimumContentWidth: combo.width - 2 * padding
+
+        onAboutToShow: {
+            list.currentIndex = combo.currentIndex
+            list.positionViewAtIndex(Math.max(0, combo.currentIndex), ListView.Center)
+        }
+
+        ListView {
+            id: list
+            anchors.fill: parent
+            implicitHeight: Math.min(count * Theme.controlHeight, 300)
+            clip: true
+            focus: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: combo.model
+            ScrollBar.vertical: ScrollBar {}
+            Keys.onReturnPressed: root.choose(currentIndex)
+            Keys.onEnterPressed: root.choose(currentIndex)
+
+            delegate: ItemDelegate {
+                id: item
+                width: list.width
+                enabled: !root.isDisabled(index)
+                highlighted: hovered || ListView.isCurrentItem
+                hoverEnabled: true
+                leftPadding: Theme.controlPadding
+                rightPadding: Theme.controlPadding
                 font: combo.font
-                color: !item.enabled ? Theme.textDisabled : index === combo.currentIndex ? Theme.accent : Theme.text
-                verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideRight
-            }
+                onClicked: root.choose(index)
 
-            background: Rectangle {
-                implicitHeight: Theme.controlHeight
-                radius: Theme.radius
-                color: item.highlighted && item.enabled ? Theme.listHover : "transparent"
+                contentItem: Text {
+                    text: modelData
+                    font: combo.font
+                    color: !item.enabled ? Theme.textDisabled : index === combo.currentIndex ? Theme.accent : Theme.text
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                }
+
+                background: Rectangle {
+                    implicitHeight: Theme.controlHeight
+                    radius: Theme.radius
+                    color: item.highlighted && item.enabled ? Theme.listHover : "transparent"
+                }
             }
         }
+    }
 
-        popup.y: combo.height // below the field, as the widget combo box (Fusion opens it over the field)
-        popup.background: Rectangle {
-            radius: Theme.radius
-            color: Theme.popupBackground
-            border.width: 0
-        }
+    // The error under the field: see StringField
+    Text {
+        text: root.errorText !== "" ? root.errorText : qsTr("Required field")
+        visible: root.hasError
+        color: Theme.error
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontCaption
+        wrapMode: Text.WordWrap
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.messageSpacing - root.spacing
     }
 }

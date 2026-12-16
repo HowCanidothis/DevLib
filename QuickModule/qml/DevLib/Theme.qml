@@ -10,6 +10,7 @@ QtObject {
     readonly property color textDisabled: "#8f8f8f"      // ctext.disabled (web: white 50%)
     readonly property color accent: "#3ea6ff"            // ctext.1: focused label, checked box, selection
     readonly property color warning: "#fb8c00"           // web warning (Vuetify theme): warnings in a form
+    readonly property color error: "#ff5252"             // web error (Vuetify theme): a required empty / invalid field
 
     // Fills
     readonly property color background: "#202020"        // cbg.2 (web card)
@@ -52,4 +53,5 @@ QtObject {
     readonly property int fieldWidth: 120                // preferred width of a field in a form grid
     readonly property int formGutter: 24                 // web v-row / v-col gutter: space between the columns of a form
     readonly property int formPadding: 8                 // web v-form pa-2: padding of a form in its card
+    readonly property int messageSpacing: 6              // web .v-input__details padding-top: the error text under a field
 }

@@ -12,6 +12,8 @@ import DevLib 1.0
 // enabled: false dims the input only, the label stays (as a disabled spin box of WidgetsDoubleSpinBoxLayout).
 // objectName of the field: the name of the former WidgetsDoubleSpinBoxLayout; the input inside is "spinbox" as the
 // spin box of that layout (autotests: FindComponent(name).FindSpinBox("spinbox"), FindSpinBox(name) finds it too).
+// mandatory: an empty input (not bound or the text cleared) is an error; errorText: an error from the model (e.g. "0..100").
+// An error colors the caption and the line (Theme.error) and shows the text under the field, as StringField.
 ColumnLayout {
     id: root
 
@@ -22,6 +24,10 @@ ColumnLayout {
     readonly property bool bound: !!field
     readonly property string displayText: bound ? format(field.value, field.precision) : ""
     property bool dirty: false // the text was edited and is not written yet
+
+    property bool mandatory: false // the web rules.required ("required" is a keyword of QML 5.15)
+    property string errorText
+    readonly property bool hasError: errorText !== "" || (mandatory && input.text.trim() === "")
 
     Layout.fillWidth: true
     Layout.preferredWidth: Theme.fieldWidth
@@ -64,7 +70,7 @@ ColumnLayout {
 
     Text {
         text: root.label.replace("%un", root.bound ? root.field.unit : "")
-        color: input.activeFocus ? Theme.accent : Theme.textLabel
+        color: root.hasError ? Theme.error : input.activeFocus ? Theme.accent : Theme.textLabel
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontCaption
         elide: Text.ElideRight
@@ -115,7 +121,8 @@ ColumnLayout {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: input.activeFocus && !input.readOnly ? 2 : 1
-                color: input.readOnly || !input.enabled ? Theme.fieldLineReadOnly
+                color: root.hasError && input.enabled ? Theme.error
+                     : input.readOnly || !input.enabled ? Theme.fieldLineReadOnly
                      : input.activeFocus ? Theme.borderFocus
                      : input.hovered ? Theme.borderHover : Theme.fieldLine
             }
@@ -132,5 +139,17 @@ ColumnLayout {
                 root.stepBy(wheel.angleDelta.y > 0 ? 1 : -1)
             }
         }
+    }
+
+    // The error under the field: see StringField
+    Text {
+        text: root.errorText !== "" ? root.errorText : qsTr("Required field")
+        visible: root.hasError
+        color: Theme.error
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontCaption
+        wrapMode: Text.WordWrap
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.messageSpacing - root.spacing
     }
 }

@@ -103,14 +103,11 @@ TopControlBar QFrame#lbRefColor {
     max-height: 1px;
 }
 
-/* TEMP (backup aispaces/style.qss) */
-TTView QTableView#AvailableTargets {
-    margin-right: @cContainer.spacing;
-}
-
-/* TEMP (backup aispaces/style.qss) */
+/* Thread Targets lists inside their cards (TTView TargetsCard / SelectedCard, web.qss): the web body px-2; the gap between
+   the columns is the margin of the cards. */
+TTView QTableView#AvailableTargets,
 TTView QTableView#SelectedTargets {
-    margin-left: @cContainer.spacing;
+    margin: 0px 8px 8px 8px;
 }
 
 /* TEMP (backup aispaces/style.qss) */

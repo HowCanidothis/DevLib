@@ -2,10 +2,13 @@
 #define WIDGETSDRAWER_H
 
 #include <QFrame>
+#include <QStringList>
 
 #include <functional>
 
+class QButtonGroup;
 class QCheckBox;
+class QGridLayout;
 class QLabel;
 class QPushButton;
 class QScrollArea;
@@ -44,10 +47,22 @@ public:
     // A full width section line (v-divider) and a section caption (14px).
     QFrame* AddDivider();
     QLabel* AddSection(const QString& text);
+    // A row of radio buttons on the nested card plate (the web radioGroupWrapper "pa-2" of the target / boundary cards:
+    // Geographic / Map / Local), 32px between the buttons. The group is exclusive, the button ids are the indices of texts
+    // (buttons() in the order of texts); objectName of a button - its text without spaces. Nothing is checked.
+    QButtonGroup* AddRadioRow(const QStringList& texts);
+    // A grid of equal columns for fields (the web v-row of v-col): 24px between the columns, 12px between the rows; the
+    // caller places the widgets (addWidget(widget, row, column)). The fields in it have no own bottom margin of the
+    // drawer rows (web.qss), the grid keeps the 16px under it.
+    QGridLayout* AddFieldGrid(qint32 columns);
     // Any widget as a row (a button 255x36, a table).
     void AddRow(QWidget* widget, qint32 stretch = 0);
     // The rest of the height stays empty (rows at the top).
     void AddStretch();
+
+    // A widget in the title row (the Grid template type radios, the < > buttons): beforeClose - right before the close
+    // button (in call order); otherwise at the left edge, before the title.
+    void AddHeaderWidget(QWidget* widget, bool beforeClose = true);
 
     QLabel* TitleLabel() const { return m_title; }
     QPushButton* CloseButton() const { return m_close; }

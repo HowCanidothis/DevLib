@@ -906,3 +906,12 @@ WidgetsHoverButton {
     qproperty-glyphHoverColor: @ctext.active;
     qproperty-shadowColor: @cHoverControl.shadow;
 }
+
+/* Unsaved changes frame (WidgetsDirtyFrame::Bind over a section / card, or any QFrame with the property a_dirty): the web
+   BaseWrapper show-border - 3px warning, the radius of the card; the frame of WidgetsDirtyFrame lies over the card and takes
+   no place. */
+QFrame[a_dirty=true] {
+    border: 3px solid @c.warning;
+    border-radius: @cRadius.1;
+    background: transparent;
+}

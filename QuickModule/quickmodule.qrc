@@ -8,5 +8,9 @@
         <file>qml/DevLib/IconButton.qml</file>
         <file>qml/DevLib/StringField.qml</file>
         <file>qml/DevLib/RadioField.qml</file>
+        <file>qml/DevLib/SwitchField.qml</file>
+        <file>qml/DevLib/DateField.qml</file>
+        <file>qml/DevLib/RadioGroupField.qml</file>
+        <file>qml/DevLib/PopupWindow.qml</file>
     </qresource>
 </RCC>

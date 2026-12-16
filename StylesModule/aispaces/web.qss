@@ -532,3 +532,290 @@ WPSCOpenChainBar {
 DockTabBar::tab:top {
     font-size: 12px;
 }
+
+/* Wellplan method panel (WPSWellplanView), web MethodSettingsWrapper: the panel on the base background (pa-2 and spacing 8 in
+   the .ui), the parameters (MethodParams) and the target block (Targets, ~46%) as nested cards with radius 8 (pa-2 in the .ui). */
+WPSWellplanView {
+    background: @cbg.1;
+    border-radius: 4px;
+}
+
+WPSWellplanView QScrollArea,
+WPSWellplanView QWidget#scrollAreaWidgetContents {
+    background: transparent;
+    border: none;
+}
+
+WPSWellplanView QFrame#MethodParams,
+WPSWellplanView WPSWellplanTargetView#Targets {
+    background: @cbg.2;
+    border-radius: 8px;
+}
+
+/* Chips (v-chip size small): the Curve "N of 3" (success when 3), Thread Targets counters (Selected - accent). */
+QLabel[a_chip=true] {
+    min-height: 20px;
+    max-height: 20px;
+    min-width: 8px;
+    padding: 0px 6px;
+    border-radius: 10px;
+    font-size: 12px;
+    color: @ctext.active;
+    background: @cbg.disabled;
+}
+
+QLabel[a_chip=true][a_success=true] {
+    color: @c.white;
+    background: @c.success;
+}
+
+QLabel[a_chip=true][a_accent=true] {
+    color: @c.white;
+    background: @cbtn.primary;
+}
+
+/* Thread Targets (TTView): the two lists as web bg-wrapper cards with a 48px toolbar (title text-h6, chip), gap 8. */
+TTView QFrame#TargetsCard,
+TTView QFrame#SelectedCard {
+    background: @cbg.widget;
+    border-radius: 4px;
+}
+
+TTView QFrame#TargetsCard {
+    margin-right: 4px;
+}
+
+TTView QFrame#SelectedCard {
+    margin-left: 4px;
+}
+
+TTView QLabel#TargetsTitle,
+TTView QLabel#SelectedTitle {
+    font-size: 20px;
+    font-weight: 500;
+    color: @ctext.active;
+}
+
+/* Clear Selection: a text button in the accent color (v-btn variant text color primary). */
+TTView QPushButton#BtnClearSelection {
+    color: @ctext.1;
+    background: transparent;
+    border: none;
+}
+
+/* ---------------- Common components of the Wellplanning pages (DevLib, 16.12.2026) ---------------- */
+
+/* Segmented switch (WidgetsSegmentedButtons, the page tabs of WPSCWellPlanningHeader): the web .v-btn-group .v-btn min-width 48px;
+   disabled - the web disabled button (dimmed text, the checked item white 12%). */
+QFrame#SegmentedGroup QPushButton {
+    min-width: 48px;
+}
+
+QFrame#SegmentedGroup QPushButton:disabled {
+    color: @ctext.disabled;
+}
+
+QFrame#SegmentedGroup QPushButton:checked:disabled {
+    background: @cWeb.border;
+}
+
+/* Radio row of a drawer (WidgetsDrawer::AddRadioRow), the web radioGroupWrapper of the target / boundary cards: the nested card
+   plate (white 3%) with pa-2 (the layout margins), 16px to the next row as after a field. */
+QWidget[a_drawer=true] QFrame[a_radioRow=true] {
+    background: @cbg.widget;
+    border: none;
+    border-radius: 0px;
+    margin-bottom: 16px;
+}
+
+QWidget[a_drawer=true] QFrame[a_radioRow=true] QRadioButton {
+    padding: 0px;
+}
+
+/* Field grid of a drawer (WidgetsDrawer::AddFieldGrid): the grid gives the row gaps (12px) and the 16px under it, the fields
+   inside have no bottom margin of the drawer rows. */
+QWidget[a_drawer=true] QWidget#DrawerFieldGrid QAbstractSpinBox,
+QWidget[a_drawer=true] QWidget#DrawerFieldGrid QLineEdit,
+QWidget[a_drawer=true] QWidget#DrawerFieldGrid QComboBox {
+    margin-bottom: 0px;
+}
+
+/* Chip of a warning number (v-chip color warning, tonal): the Selected counter of WidgetsDualListSelector. */
+QLabel[a_chip=true][a_warning=true] {
+    color: @c.warning;
+    background: @cbg.wcell;
+}
+
+/* Dual list selector (WidgetsDualListSelector, the web WellPlanningOffsetDialog): two bg-wrapper cards - a 48px toolbar and the body
+   (nested card plates, radius 4, 2px between them), the title text-h6, the search outlined compact 34px, the tree rows 32px, the
+   Selected rows 40px (the x of a row in the place of the item padding-right), Select All - a primary text button, Clear Selection -
+   a warning text button. */
+QWidget[a_dualList=true] QFrame#DualListToolbar {
+    background: @cbg.widget;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+}
+
+QWidget[a_dualList=true] QFrame#DualListBody {
+    background: @cbg.widget;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+}
+
+QWidget[a_dualList=true] QTreeView,
+QWidget[a_dualList=true] QListView {
+    background: transparent;
+    border: none;
+}
+
+QWidget[a_dualList=true] QLabel#DualListTitle {
+    font-size: 17px;
+    font-weight: 500;
+    color: @ctext.active;
+}
+
+QWidget[a_dualList=true] QLineEdit#DualListSearch {
+    min-height: 32px;
+}
+
+QWidget[a_dualList=true] QTreeView::item {
+    height: 32px;
+}
+
+QWidget[a_dualList=true] QListView::item {
+    padding: 0px 40px 0px 8px;
+    color: @ctext.active;
+}
+
+QWidget[a_dualList=true] QListView::item:hover {
+    background: @cWeb.listHover;
+}
+
+QWidget[a_dualList=true] QPushButton#BtnSelectAll,
+QWidget[a_dualList=true] QPushButton#BtnClearSelection {
+    min-height: 36px;
+    max-height: 36px;
+    padding: 0px 8px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    font-weight: 500;
+    color: @ctext.1;
+}
+
+QWidget[a_dualList=true] QPushButton#BtnClearSelection {
+    color: @c.warning;
+}
+
+QWidget[a_dualList=true] QPushButton#BtnSelectAll:hover,
+QWidget[a_dualList=true] QPushButton#BtnClearSelection:hover {
+    background: @cWeb.listHover;
+}
+
+QWidget[a_dualList=true] QPushButton#BtnSelectAll:disabled {
+    color: @ctext.disabled;
+}
+
+/* Object page card (WPSCPageSectionFrame, agent D): the web base-wrapper card; the unsaved changes frame lies over it
+   (WidgetsDirtyFrame, style/style.qss). */
+QFrame#PageSectionFrame {
+    background: @cbg.2;
+    border-radius: @cRadius.1;
+}
+
+/* Section caption outside the section header (agent D): the web caption px-2. */
+QLabel#PageSectionTitle {
+    padding-left: @cControl.padding;
+}
+
+/* Grid (agent E): the template type radios in the drawer title row (WidgetsDrawer TemplatesDrawer); the "Grid View" title as the
+   section captions. */
+WidgetsDrawer#TemplatesDrawer QWidget#TemplateTypes QRadioButton {
+    padding: 0px;
+}
+
+QLabel#GridViewTitle {
+    padding-left: 0px;
+}
+
+/* Data Browser tree rows (agent B, the web v-treeview: 30px, py-2 pl-2). */
+WidgetsProjectsTreeView::item {
+    min-height: 30px;
+    padding-left: 8px;
+}
+
+/* Data Browser search (agent B, v-text-field outlined, density compact): the magnify icon is a leading QLineEdit action (TreeBar). */
+TreeBar QLineEdit#SearchEdit {
+    min-height: 40px;
+    border: 1px solid @cWeb.border;
+    border-radius: 4px;
+    padding-left: 4px;
+}
+
+/* Row buttons "..." and "+" of the Data Browser tree (agent B, K4): transparent pane, 28px icon buttons (ACTION_BUTTON_SIZE of the web). */
+QFrame#TreeRowButtons {
+    background: transparent;
+    border: none;
+}
+
+QFrame#TreeRowButtons QPushButton {
+    min-width: 28px;
+    max-width: 28px;
+    min-height: 28px;
+    max-height: 28px;
+}
+
+/* The tree button of the Well Planning path row (agent B, K1): a square icon button as the web button-square. */
+WPSCWellPlanningHeader QPushButton#BtnWellPlanningTree {
+    min-width: 36px;
+    max-width: 36px;
+    min-height: 36px;
+    max-height: 36px;
+}
+
+/* Coordinator merge (16.12.2026) of the agents' notes F and C. */
+/* The web button-square of the trajectory toolbars (WPSCToolProgramButtons, the gear, Wellplaning, Thread Targets): a tonal
+   36px icon button. */
+QPushButton[a_tonal=true] {
+    min-width: 36px;
+    max-width: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    padding: 0px;
+    border: none;
+    border-radius: 4px;
+    background: @cbg.2;
+}
+QPushButton[a_tonal=true]:hover {
+    background: @cbg.disabled;
+}
+QPushButton[a_tonal=true]:checked {
+    background: rgba(62, 166, 255, 0.24); /* the web selected button: primary 24% */
+}
+/* The program dialogs (WPSCToolProgramButtons::ShowDialog): the info mark and the path chip of the header. */
+QLabel#ProgramDialogInfo {
+    color: @ctext.1;
+    font-size: 16px;
+}
+QLabel#ProgramDialogPath {
+    max-width: 480px;
+}
+/* The radio rows and field blocks of the target / boundary cards and the Assign Targets panels outside a drawer: nested card. */
+QFrame[a_radioRow=true] {
+    background: @cbg.2;
+    border-radius: 4px;
+}
+/* The error text under a field of the cards (Name is required, TVD -50000..50000). */
+QLabel[a_error=true] {
+    color: #ff5252;
+    font-size: 12px;
+}
+/* Clear Selection of Assign Targets: the warning text button. */
+QPushButton[a_warning=true] {
+    color: #fb8c00;
+    background: transparent;
+    border: none;
+}
+QLabel[a_info=true] {
+    font-size: 16px;
+}

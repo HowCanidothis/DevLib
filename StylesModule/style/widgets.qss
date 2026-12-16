@@ -243,3 +243,22 @@ QCalendarWidget QToolButton#qt_calendar_nextmonth {
 QCalendarWidget QToolButton#qt_calendar_prevmonth {
     qproperty-icon: url("@cPath/chevron-left.svg");
 }
+
+/* ---------------- Empty state of item views ---------------- */
+/* WidgetsTableEmptyState over the viewport: the web "No data available" skeleton - the picture (96px, no_data_available.svg) and
+   the 11px secondary text under it. */
+QFrame#TableEmptyState {
+    background: transparent;
+    border: none;
+}
+
+QLabel#TableEmptyStateImage {
+    image: url("@cPath/no-data-available.svg");
+    background: transparent;
+}
+
+QLabel#TableEmptyStateText {
+    font-size: 11px;
+    color: @ctext.label;
+    background: transparent;
+}

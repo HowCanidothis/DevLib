@@ -50,6 +50,7 @@
         <file>style/res/rooms.svg</file>
         <file>style/res/radiobox-marked-disabled.svg</file>
         <file>style/res/calendar-month.svg</file>
+        <file>style/res/no-data-available.svg</file>
         <file>style/res/chart-line.svg</file>
         <file>style/res/file-download-outline.svg</file>
         <file>style/res/file-eye-outline.svg</file>

@@ -1,10 +1,12 @@
 #include "widgetsdrawer.h"
 
 #include <QBoxLayout>
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QGridLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QScrollArea>
 #include <QSplitter>
 #include <QStyle>
@@ -61,6 +63,16 @@ WidgetsDrawer::WidgetsDrawer(QWidget* parent)
 void WidgetsDrawer::SetTitle(const QString& text)
 {
     m_title->setText(text);
+}
+
+void WidgetsDrawer::AddHeaderWidget(QWidget* widget, bool beforeClose)
+{
+    Q_ASSERT(widget != nullptr);
+    if(beforeClose) {
+        m_header->insertWidget(m_header->indexOf(m_close), widget, 0, Qt::AlignVCenter);
+    } else {
+        m_header->insertWidget(m_header->indexOf(m_title), widget, 0, Qt::AlignVCenter);
+    }
 }
 
 QVBoxLayout* WidgetsDrawer::rows()
@@ -134,6 +146,44 @@ QLabel* WidgetsDrawer::AddSection(const QString& text)
     label->setProperty("a_section", true); // web.qss: the 14px section caption
     rows()->addWidget(label);
     return label;
+}
+
+QButtonGroup* WidgetsDrawer::AddRadioRow(const QStringList& texts)
+{
+    auto* plate = new QFrame();
+    plate->setProperty("a_radioRow", true); // web.qss: the nested card plate, pa-2
+    plate->setAttribute(Qt::WA_StyledBackground);
+    auto* row = new QHBoxLayout(plate);
+    row->setContentsMargins(8, 8, 8, 8); // pa-2
+    row->setSpacing(32); // mr-8 of the web radios
+    auto* group = new QButtonGroup(plate);
+    group->setExclusive(true);
+    qint32 id = 0;
+    for(const auto& text : texts) {
+        auto* button = new QRadioButton(text);
+        button->setObjectName(QString(text).remove(QLatin1Char(' ')));
+        row->addWidget(button);
+        group->addButton(button, id++);
+    }
+    row->addStretch(1);
+    rows()->addWidget(plate);
+    return group;
+}
+
+QGridLayout* WidgetsDrawer::AddFieldGrid(qint32 columns)
+{
+    Q_ASSERT(columns > 0);
+    auto* container = new QWidget(); // a child of the drawer (a_drawer is set): polished with the drawer rules
+    container->setObjectName(QStringLiteral("DrawerFieldGrid")); // web.qss: no bottom margin of the fields inside
+    auto* grid = new QGridLayout(container);
+    grid->setContentsMargins(0, 0, 0, 16); // the next row 16px under the grid, as under a drawer field (the 56px pitch)
+    grid->setHorizontalSpacing(24);
+    grid->setVerticalSpacing(12);
+    for(qint32 column = 0; column < columns; ++column) {
+        grid->setColumnStretch(column, 1); // equal columns
+    }
+    rows()->addWidget(container);
+    return grid;
 }
 
 void WidgetsDrawer::AddRow(QWidget* widget, qint32 stretch)

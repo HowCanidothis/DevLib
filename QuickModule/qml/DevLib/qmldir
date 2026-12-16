@@ -6,3 +6,7 @@ CheckField 1.0 CheckField.qml
 IconButton 1.0 IconButton.qml
 StringField 1.0 StringField.qml
 RadioField 1.0 RadioField.qml
+SwitchField 1.0 SwitchField.qml
+DateField 1.0 DateField.qml
+RadioGroupField 1.0 RadioGroupField.qml
+internal PopupWindow PopupWindow.qml
