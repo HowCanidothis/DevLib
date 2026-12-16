@@ -269,18 +269,70 @@ WPSCDashboardBar QPushButton#BtnActiveTemplateMenu {
     background: transparent;
 }
 
-/* Plot card of the Plan / Survey page of Data Browser (WPSCDesignPage): a divider on the left, as the second card of the web
-   page; the vertical bar of the views on the right - the active view highlighted (primary 24%, radius 6). */
-WPSCDesignPage QFrame#PlotCard {
-    border-left: 1px solid @cWeb.border;
+/* Widgets rail of the Plan / Survey page (WPSCPageSideRail, the web NodeWidgetsWrapper / ButtonsContainer): a column of
+   36px icon buttons right of the page (ai-wrapper-bg, rounded on the right, pa-2 and 4px gaps in code); the selected button -
+   primary 24% (its icon is primary by the icon palette). */
+WPSCPageSideRail QFrame#PageRail {
+    background: @cbg.2;
+    border: none;
+    border-top-right-radius: 4px;
+    border-bottom-right-radius: 4px;
 }
 
-WPSCDesignPage QFrame#PlotBar QPushButton {
-    border-radius: 6px;
+WPSCPageSideRail QFrame#PageRail QPushButton {
+    min-width: 36px;
+    max-width: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    padding: 0px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
 }
 
-WPSCDesignPage QFrame#PlotBar QPushButton:checked {
+WPSCPageSideRail QFrame#PageRail QPushButton:hover {
+    background: @cWeb.listHover;
+}
+
+WPSCPageSideRail QFrame#PageRail QPushButton:checked {
     background: @cWeb.primary24;
+}
+
+/* Panels of the selected views (the web second panel: ai-wrapper-bg pa-2, rounded-ts / rounded-bs): the card background;
+   the left corners by the position of the panel (a_position: single / top / bottom, set in code). */
+WPSCPageSideRail QFrame#PageRailPanel {
+    background: @cbg.2;
+    border: none;
+}
+
+WPSCPageSideRail QFrame#PageRailPanel[a_position="single"] {
+    border-top-left-radius: 4px;
+    border-bottom-left-radius: 4px;
+}
+
+WPSCPageSideRail QFrame#PageRailPanel[a_position="top"] {
+    border-top-left-radius: 4px;
+}
+
+WPSCPageSideRail QFrame#PageRailPanel[a_position="bottom"] {
+    border-bottom-left-radius: 4px;
+}
+
+/* Dividers (the web resize-divider, mx-2 / my-2): a 17px handle with a centered 1px line (rgba = @cWeb.border). */
+WPSCPageSideRail QSplitter#PageRailSplitter::handle:horizontal {
+    width: 17px;
+    border: none;
+    background: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 0, stop: 0 transparent, stop: 0.47 transparent,
+                                stop: 0.4706 rgba(255, 255, 255, 0.12), stop: 0.5294 rgba(255, 255, 255, 0.12),
+                                stop: 0.53 transparent, stop: 1 transparent);
+}
+
+WPSCPageSideRail QSplitter#PageRailViews::handle:vertical {
+    height: 17px;
+    border: none;
+    background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 transparent, stop: 0.47 transparent,
+                                stop: 0.4706 rgba(255, 255, 255, 0.12), stop: 0.5294 rgba(255, 255, 255, 0.12),
+                                stop: 0.53 transparent, stop: 1 transparent);
 }
 
 /* View header of a DD Space copy (WPSCViewHeader, stage 3): captions of the reference line - small secondary text; a read-only

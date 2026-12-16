@@ -391,6 +391,9 @@ public:
     DECLARE_WIDGET_WRAPPER_ADD_TEXT(WidgetAbstractButtonWrapper)
 
     const WidgetAbstractButtonWrapper& SetControl(ButtonRole i = ButtonRole::Icon, bool update = false) const;
+    // The square tonal icon button 36x36 (the web button-square, v-btn variant="tonal"): the icon role, the a_tonal property
+    // (QPushButton[a_tonal=true], web.qss) and the fixed size (the icon button rules of the card headers must not stretch it).
+    const WidgetAbstractButtonWrapper& SetSquare() const;
 
     LocalPropertyBool& WidgetChecked() const;
     TranslatedStringPtr WidgetText() const;

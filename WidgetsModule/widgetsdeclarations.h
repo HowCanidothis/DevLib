@@ -300,8 +300,18 @@ struct DescTableViewParams
         return foundIt.value();
     }
     DescTableViewParams& SetStateTag(const Latin1Name& stateTag) { StateTag = stateTag; return *this; }
+    // Default widths of the columns: { logicalIndex, width }. InitializeHorizontal applies them after the header gets the model
+    // and before the header state is registered, so a saved state of StateTag wins over them
+    DescTableViewParams& SetColumnsWidths(const QVector<std::pair<qint32, qint32>>& widths)
+    {
+        for(const auto& [column, width] : widths) {
+            ColumnsWidths.insert(column, width);
+        }
+        return *this;
+    }
 
     QMap<qint32, ColumnParam> ColumnsParams;
+    QMap<qint32, qint32> ColumnsWidths;
     Latin1Name StateTag;
     bool UseStandardActions = true;
     bool UseStandardActionHandlers = false;

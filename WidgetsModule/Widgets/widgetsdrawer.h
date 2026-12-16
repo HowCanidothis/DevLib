@@ -65,6 +65,9 @@ public:
     void AddHeaderWidget(QWidget* widget, bool beforeClose = true);
 
     QLabel* TitleLabel() const { return m_title; }
+    // The layout of the body (the scrolled part under the title row): an adopted form, the code-built rows - to put a block
+    // above them (insertWidget(0, ...)).
+    QVBoxLayout* BodyLayout() const { return m_body; }
     QPushButton* CloseButton() const { return m_close; }
     // The close button action; by default the drawer hides itself.
     void SetCloseHandler(const std::function<void ()>& handler) { m_closeHandler = handler; }

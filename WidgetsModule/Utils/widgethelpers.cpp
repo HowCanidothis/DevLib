@@ -618,6 +618,13 @@ QHeaderView* WidgetTableViewWrapper::InitializeHorizontal(const DescTableViewPar
     auto* verticalHeader = tableView->verticalHeader();
     verticalHeader->setSectionResizeMode(QHeaderView::ResizeMode::Fixed);
     WidgetsActiveTableViewAttachment::Attach(tableView);
+    // Default widths go before Register: it captures them into a new state of the tag or overrides them by a saved one
+    Q_ASSERT(params.ColumnsWidths.isEmpty() || dragDropHeader->count() != 0);
+    for(auto it(params.ColumnsWidths.begin()), e(params.ColumnsWidths.end()); it != e; ++it) {
+        if(it.key() < dragDropHeader->count()) {
+            dragDropHeader->resizeSection(it.key(), it.value());
+        }
+    }
     WidgetsStandardTableHeaderManager::GetInstance().Register(params, dragDropHeader);
     return dragDropHeader;
 }
@@ -769,6 +776,14 @@ const WidgetAbstractButtonWrapper& WidgetAbstractButtonWrapper::SetControl(Butto
         WidgetCounter();
     }
     return *this;
+}
+
+const WidgetAbstractButtonWrapper& WidgetAbstractButtonWrapper::SetSquare() const
+{
+    auto* button = GetWidget();
+    button->setProperty("a_tonal", true);
+    button->setFixedSize(36, 36);
+    return SetControl(ButtonRole::Icon);
 }
 
 LocalPropertyInt& WidgetAbstractButtonWrapper::WidgetCounter() const
