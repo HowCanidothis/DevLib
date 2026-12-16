@@ -142,15 +142,15 @@ public:
             }, EPriority::Low);
             m_latestTask.ThenException([this, currentData](const std::exception_ptr& exception){
                 currentData->Data->Handler([this, exception, currentData]{
+                    // Always called (exception is nullptr on success): releases the data of a task canceled before start.
+                    // A finished task is handled by its result handler queued before this one: on success nothing to do.
                     currentData->Release();
                     const auto& data = currentData->Data;
-                    if(data->Destroyed || isStale(currentData)) {
+                    if(exception == nullptr || data->Destroyed || isStale(currentData)) {
                         return;
                     }
                     data->Calculating = false;
-                    if(exception != nullptr) {
-                        onExceptionCaught(exception);
-                    }
+                    onExceptionCaught(exception);
                 });
             });
         });
