@@ -287,3 +287,35 @@ WPSCDDPageHeader QPushButton[a_pageAction="true"] {
 WPSCDDPageHeader QPushButton[a_pageAction="true"]:hover {
     background: @cWeb.listHover;
 }
+
+/* Wellbore Design page (WPSCWellboreDesignView, WPSCDesignSectionView; 15.12.2026) as the web Wellbore Schematic: the schematic
+   panel and the sections - accordion cards (bg-3) with a 2px gap; the section caption - 16px text with the casing summary in
+   small secondary text; inside a section the nested cards Open Hole / Casing / Cementing Details (white 3%). The child
+   combinators keep the section title rule off the nested card titles. */
+QFrame#VisualPlaceHolder,
+QFrame#DesignSectionCard {
+    background: @cbg.2;
+    border: none;
+    border-radius: @cRadius.1;
+}
+
+QFrame[a_detailsCard="true"] {
+    background: @cbg.widget;
+    border: none;
+    border-radius: @cRadius.1;
+}
+
+QFrame#DesignSectionCard > WPSCPageSectionHeader > QLabel#PageSectionTitle {
+    font-size: 16px;
+}
+
+QFrame[a_detailsCard="true"] > WPSCPageSectionHeader > QLabel#PageSectionTitle {
+    font-size: 16px;
+    font-weight: 400;
+    color: @ctext.active;
+}
+
+QLabel#SectionSummary {
+    font-size: @cWeb.labelFont;
+    color: @ctext.label;
+}
