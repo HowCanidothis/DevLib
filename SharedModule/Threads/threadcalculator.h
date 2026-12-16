@@ -125,7 +125,7 @@ public:
                     currentData->Release();
                     currentData->Data->Exception = nullptr;
                     const auto& data = currentData->Data;
-                    if(data->Destroyed) {
+                    if(data->Destroyed || isStale(currentData)) {
                         return;
                     }
                     data->Calculating = false;
@@ -144,7 +144,7 @@ public:
                 currentData->Data->Handler([this, exception, currentData]{
                     currentData->Release();
                     const auto& data = currentData->Data;
-                    if(data->Destroyed) {
+                    if(data->Destroyed || isStale(currentData)) {
                         return;
                     }
                     data->Calculating = false;
@@ -157,6 +157,18 @@ public:
     }
     
     bool IsCalculating() const {return m_data->Calculating; }
+
+private:
+    // The handler of a finished task runs later on the handler thread: a newer task may have started in between (the
+    // finished task was resolved, so Calculate did not wait for it). The finished task must not touch the state of the
+    // newer one: it would reset Calculating and the next Calculate would run a third task in parallel with the newer one
+    // over the same calculator data (WPSCalculator: heap corruption, 16.12.2026). Its result is dropped, the newer comes.
+    bool isStale(const SharedPointer<CurrentData>& currentData) const
+    {
+        return currentData != m_prevData;
+    }
+
+public:
     const std::exception_ptr& GetException() const { return m_data->Exception; }
     void SafeQuit()
     {
