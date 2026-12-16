@@ -72,6 +72,13 @@ void WidgetsAbstractViewRowAttachment::Attach(QAbstractItemView* v)
     v->connect(v, &QTableView::viewportEntered, [this, v] {
         hidePane(v);
     });
+    // Mouse out of the table: the pane must not stay on the last hovered row.
+    WidgetWrapper(v->viewport()).AddEventFilter([this, v](QObject*, QEvent* event){
+        if(event->type() == QEvent::Leave && m_target == v) {
+            hidePane(v);
+        }
+        return false;
+    });
     // Children positions for ChildRect before the first hover. The layout of a never shown pane does not place its children
     // (they stay at 0,0): a show off screen (the hidden pane has no parent: it is a window). Deferred after Attach, not
     // in paint: a window shown while a menu with the view is open closes the menu.
