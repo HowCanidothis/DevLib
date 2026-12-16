@@ -114,9 +114,20 @@ QMenu* WidgetsResizableHeaderAttachment::CreateShowColumsMenu(QHeaderView* hv, c
     Q_ASSERT(table != nullptr);
     hv->setMouseTracking(true);
     if(hv->orientation() == Qt::Horizontal) {
-        WidgetWrapper(hv->viewport()).AddEventFilter([hv, params](QObject*, QEvent* e) {
+        WidgetWrapper(hv->viewport()).AddEventFilter([hv, params, table](QObject*, QEvent* e) {
             static auto* hoverButton = new WidgetsResizableHeaderAttachmentShowColumnsButton;
             if(e->type() == QEvent::MouseMove) {
+                // The mouse over the header is not over the table viewport (siblings). The viewport may miss its Leave when
+                // the mouse goes out through the header (the columns button shown under the cursor synthesizes enter / leave):
+                // its hover row and the row pane (WidgetsAbstractViewRowAttachment) would stay. Delivered once
+                auto* viewport = table->viewport();
+                if(viewport->testAttribute(Qt::WA_UnderMouse)) {
+                    viewport->setAttribute(Qt::WA_UnderMouse, false);
+                    QHoverEvent hoverLeave(QEvent::HoverLeave, QPointF(-1, -1), QPointF(-1, -1));
+                    QCoreApplication::sendEvent(viewport, &hoverLeave);
+                    QEvent leave(QEvent::Leave);
+                    QCoreApplication::sendEvent(viewport, &leave);
+                }
                 auto* me = static_cast<QMouseEvent*>(e);
                 auto logicalIndex = hv->logicalIndexAt(me->pos());
                 hoverButton->Show(hv, logicalIndex, params);

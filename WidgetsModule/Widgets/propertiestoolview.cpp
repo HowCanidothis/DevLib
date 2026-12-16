@@ -315,6 +315,24 @@ LineData PropertiesToolView::AddTableView(const Name& id, ViewModelsTableBase* v
     return AddData(id, tv);
 }
 
+LineData PropertiesToolView::AddCatalog(const Name& id, const FTranslationHandler& title, QAbstractItemModel* model,
+                                        const std::function<LocalPropertyString* ()>& keyGetter)
+{
+    auto* cb = new QComboBox;
+    cb->setModel(model);
+    cb->setEditable(true);
+    cb->setInsertPolicy(QComboBox::NoInsert);
+
+    return addProperty(id, title, cb, [this, keyGetter](QWidget* w){
+        auto* key = keyGetter();
+        if(key == nullptr) {
+            return;
+        }
+        auto* comboBox = reinterpret_cast<QComboBox*>(w);
+        m_connectors.AddConnector<LocalPropertiesComboBoxConnector>(key, comboBox, (qint32)IdRole);
+    });
+}
+
 LineData PropertiesToolView::AddData(const Name& id, QWidget* widget, const FTranslationHandler& title, const QVector<Dispatcher*>& labelUpdaters, Qt::Orientation orientation)
 {
     widget->setObjectName(id.AsString());
@@ -428,7 +446,9 @@ LocalPropertyBoolCommutator& WidgetPropertiesToolViewWrapper::ContentVisibilityC
     auto toolView = GetWidget();
     auto value = toolView->property("a_content").value<SharedPointer<LocalPropertyBoolCommutator>>();
     if(value == nullptr) {
-        value = new LocalPropertyBoolCommutator();
+        // Folder visibility conditions: And, an empty commutator means visible
+        value = new LocalPropertyBoolCommutator(LocalPropertyBoolCommutator::And);
+        value->Update();
         toolView->setProperty("a_content", QVariant::fromValue(value));
     }
     return *value;
@@ -469,6 +489,7 @@ LocalPropertyBoolCommutator& LineData::ContentVisibilityCommutator() const
     auto value = Editor->property("a_content").value<SharedPointer<LocalPropertyBoolCommutator>>();
     if(value == nullptr) {
         value = new LocalPropertyBoolCommutator(LocalPropertyBoolCommutator::And);
+        value->Update();
         Editor->setProperty("a_content", QVariant::fromValue(value));
         WidgetVisibility().ConnectFrom(CONNECTION_DEBUG_LOCATION, [](bool v){ return v; }, *value);
     }

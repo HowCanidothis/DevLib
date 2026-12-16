@@ -129,6 +129,11 @@ WidgetsTableViewBase::WidgetsTableViewBase(QWidget* parent)
                 }
             }
         }
+        if(event->type() == QEvent::Leave || event->type() == QEvent::HoverLeave) {
+            // Qt clears the hover index on leave but repaints only the cell of the old index (SelectItems); the hover is
+            // painted over the whole row (paintEvent), as mouseMoveEvent does - the whole viewport, deferred (after the clear)
+            viewport()->update();
+        }
         return false;
     });
 }

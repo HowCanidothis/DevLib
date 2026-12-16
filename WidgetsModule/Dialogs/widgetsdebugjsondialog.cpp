@@ -2,6 +2,7 @@
 #include "ui_widgetsdebugjsondialog.h"
 
 #include <QCheckBox>
+#include <QPointer>
 #include <QTableView>
 
 #include "WidgetsModule/Utils/widgethelpers.h"
@@ -49,7 +50,14 @@ void WidgetsDebugJsonDialog::SetTableView(QTableView* tv)
     bool vertical = model->property(WidgetProperties::InvertedModel).toBool();
     std::function<QCheckBox* (const QModelIndex& i)> hGetter;
 
-    auto update = m_updateUi.Wrap(CONNECTION_DEBUG_LOCATION, [this, vertical, tv]{
+    // The dialog is shared (GetOrCreateDialog "DebugJson") and outlives the table it was set to: a deleted table - empty output
+    QPointer<QTableView> table(tv);
+    auto update = m_updateUi.Wrap(CONNECTION_DEBUG_LOCATION, [this, vertical, table]{
+        if(table.isNull()) {
+            m_output = QString();
+            return;
+        }
+        auto* tv = table.data();
         auto selected = vertical ? WidgetTableViewWrapper(tv).SelectedColumnsSorted() : WidgetTableViewWrapper(tv).SelectedRowsSorted();
         StringBuilder rString;
         for(auto row : selected) {
