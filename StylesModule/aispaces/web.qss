@@ -364,6 +364,11 @@ WPSCPageSectionHeader QLabel#PageSectionTitle {
     padding-left: @cControl.padding;
 }
 
+/* The lock button before the title (AddLockButton): the gap as in WidgetsHeaderLayout - only the layout spacing. */
+WPSCPageSectionHeader[hasLockButton=true] QLabel#PageSectionTitle {
+    padding-left: 0px;
+}
+
 QPushButton#BtnSectionCollapse:!checked {
     image: url("@cPath/chevron-up.svg");
 }

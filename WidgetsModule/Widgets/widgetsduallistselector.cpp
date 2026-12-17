@@ -110,7 +110,21 @@ public:
             // A partially checked branch becomes checked (the view sends Checked for it), as the web toggleNode
             QVector<QPersistentModelIndex> leaves;
             CollectLeaves(index, leaves);
-            m_selector->setChecked(leaves, value.toInt() == Qt::Unchecked ? Qt::Unchecked : Qt::Checked);
+            if(value.toInt() == Qt::Unchecked) {
+                m_selector->setChecked(leaves, Qt::Unchecked);
+                return true;
+            }
+            qint32 total = 0;
+            qint32 checkedBefore = 0;
+            CountLeaves(index, total, checkedBefore);
+            m_selector->setChecked(leaves, Qt::Checked);
+            qint32 checkedAfter = 0;
+            total = 0;
+            CountLeaves(index, total, checkedAfter);
+            // The source refuses to check the rest of the leaves: the branch stays partially checked, the click unchecks it
+            if(checkedAfter == checkedBefore && checkedAfter != 0) {
+                m_selector->setChecked(leaves, Qt::Unchecked);
+            }
             return true;
         }
         return Super::setData(index, value, role);

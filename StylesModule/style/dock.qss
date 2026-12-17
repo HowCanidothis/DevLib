@@ -19,6 +19,18 @@ DockArea {
     qproperty-canvasColor: @cbg.1;
 }
 
+/* The window card around a view (dev-stand: card-text pa-0 px-2 pb-2): 8px left, right and bottom, the header row on top.
+   One place for all the views: their root layouts have no margins. */
+DockWidget {
+    qproperty-cardPadding: 8;
+    qproperty-cardTopPadding: 0;
+}
+
+/* The header row of a view on top of its card: the web toolbar (density compact) is 48px high, its items centered. */
+DockWidget WidgetsHeaderLayout, DockWidget WPSCPageSectionHeader {
+    min-height: 48px;
+}
+
 QWidget#DockStrip {
     background: transparent;
 }
