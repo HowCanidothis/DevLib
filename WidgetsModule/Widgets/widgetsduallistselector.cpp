@@ -5,6 +5,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
@@ -262,6 +263,8 @@ WidgetsDualListSelector::WidgetsDualListSelector(QWidget* parent)
     m_tree->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_tree->setFrameShape(QFrame::NoFrame);
     m_tree->setExpandsOnDoubleClick(false);
+    m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_tree, &QWidget::customContextMenuRequested, this, &WidgetsDualListSelector::showContextMenu);
     body->addWidget(m_tree);
     WidgetsTableEmptyState::Attach(m_tree);
 
@@ -316,6 +319,30 @@ WidgetsDualListSelector::WidgetsDualListSelector(QWidget* parent)
             m_tree->setExpanded(first, !m_tree->isExpanded(first));
         }
     });
+}
+
+void WidgetsDualListSelector::showContextMenu(const QPoint& pos)
+{
+    // The project tree menu (WPSCSpaceTreeView::createExpandCollapseGroup): Expand / Collapse of the subtree of a branch.
+    const auto index = m_tree->indexAt(pos).siblingAtColumn(0);
+    if(!index.isValid() || !m_proxy->IsBranch(index)) {
+        return;
+    }
+    const QPersistentModelIndex root(index);
+    auto forSubtree = [this, root](bool expand) {
+        QModelIndexList indexes{ root };
+        while(!indexes.isEmpty()) {
+            const auto current = indexes.takeLast();
+            for(qint32 i = 0; i < m_proxy->rowCount(current); ++i) {
+                indexes.append(m_proxy->index(i, 0, current));
+            }
+            m_tree->setExpanded(current, expand);
+        }
+    };
+    QMenu menu(this);
+    MenuWrapper(&menu).AddAction(tr("Expand"), [forSubtree]{ forSubtree(true); }).SetIcon("TreeExpandAllIcon");
+    MenuWrapper(&menu).AddAction(tr("Collapse"), [forSubtree]{ forSubtree(false); }).SetIcon("TreeCollapseAllIcon");
+    menu.exec(m_tree->viewport()->mapToGlobal(pos));
 }
 
 WidgetsDualListSelector::~WidgetsDualListSelector()

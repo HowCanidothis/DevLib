@@ -17,7 +17,8 @@ class QTreeView;
 
 // Two lists of a choice from a tree, the web WellPlanningOffsetDialog (Offsets, Assign Targets, EDM wellbores): on the left a
 // card with the title, the chip with the number of the shown leaves, the search and "Select All" over the tree with check
-// boxes (all nodes open; a click on a branch opens / closes it); on the right a card "Selected" with the warning chip of the
+// boxes (all nodes open; a click on a branch opens / closes it; the context menu of a branch - Expand / Collapse of its
+// subtree, as the project tree); on the right a card "Selected" with the warning chip of the
 // number, "Clear Selection" (while something is selected) and the list of the checked leaves (the path, the leaf icon, x in
 // the row removes it). The cards share the width, 8px between them; the tree rows 32px, the list rows 40px.
 // The state is the check state of the source model (Qt::CheckStateRole of column 0; leaves - the items without children,
@@ -56,6 +57,7 @@ private:
     void rebuildSelection();
     void updateLeafCount();
     void setChecked(const QVector<QPersistentModelIndex>& indexes, Qt::CheckState state);
+    void showContextMenu(const QPoint& pos);
     void beginBulk();
     void endBulk();
     QString selectedText(const QModelIndex& sourceIndex) const;
