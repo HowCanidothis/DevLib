@@ -85,6 +85,12 @@ QMenu QLabel#MenuLabelItem {
     border-radius: @cRadius.1;
 }
 
+/* Lists in a menu ("+ Add Widgets" of DD Space): the row hover as the menu items. The common hover cbg.hover (#303030) equals
+   the menu background cbg.3, and the hovered row had no highlight (WPS-3707). */
+QMenu WidgetsStyledTreeView {
+    qproperty-highlightHoverColor: @cWeb.listHover;
+}
+
 QMenu::separator {
     background: @cWeb.border;
 }
@@ -870,4 +876,31 @@ QPushButton[a_warning=true] {
 }
 QLabel[a_info=true] {
     font-size: 16px;
+}
+/* Template Notes (WPS-3700, the web Notes widget): the note in the card - no frame, the card background. */
+QTextBrowser#TemplateNotesContent {
+    background: transparent;
+    border: none;
+}
+/* The rich text editor of the notes dialog (AiRichEditor .editor-sheet-wrapper): outlined, rounded-8; white on hover, accent on focus. */
+QTextEdit[a_variant="outlined"] {
+    background: @cbg.2;
+    border: 1px solid @cWeb.fieldLine;
+    border-radius: 8px;
+    padding: 8px;
+}
+QTextEdit[a_variant="outlined"]:hover {
+    border: 1px solid @cbr.hover;
+}
+QTextEdit[a_variant="outlined"]:focus {
+    border: 1px solid @cbr.inputActive;
+}
+/* Toolbar buttons of the notes editor: flat icons; disabled ones (Undo / Redo with nothing to undo, cell fill outside a table) without the button background. */
+QWidget#RichTextToolbar QPushButton:disabled {
+    background: transparent;
+    border: none;
+}
+QFrame#RichToolbarDivider {
+    color: @cWeb.border;
+    max-width: 1px;
 }
