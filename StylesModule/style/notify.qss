@@ -49,7 +49,7 @@ NotifyConsole QLabel#label {
     padding-right: @cContainer.padding;
 }
 
-NotifyConsole WidgetsTreeViewBase {
+NotifyConsole WidgetsGridTreeView {
     qproperty-indentation: 0;
     font-size: @cFont.small;
     color: @ctext.active;

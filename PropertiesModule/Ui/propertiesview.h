@@ -1,15 +1,15 @@
 #ifndef PROPERTIESVIEW_H
 #define PROPERTIESVIEW_H
 
-#include <QTreeView>
+#include <WidgetsModule/TableViews/widgetstreeviewbase.h>
 #include <PropertiesModule/internal.hpp>
 
 #include "propertiesviewbase.h"
 
-class _Export PropertiesView : public QTreeView, public PropertiesViewBase
+class _Export PropertiesView : public WidgetsTreeViewBase, public PropertiesViewBase
 {
     Q_OBJECT
-    typedef QTreeView Super;
+    typedef WidgetsTreeViewBase Super;
     Q_PROPERTY(QColor gradientLeft READ getLeftGradientColor WRITE setLeftGradientColor)
     Q_PROPERTY(QColor gradientRight READ getRightGradientColor WRITE setRightGradientColor)
     Q_PROPERTY(double gradientRightBorder READ getRightGradientBorder WRITE setRightGradientBorder)

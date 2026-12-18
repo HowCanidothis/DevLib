@@ -55,6 +55,7 @@
 #include "TableViews/widgetstableviewbase.h"
 #include "TableViews/widgetsadjustabletableview.h"
 #include "TableViews/widgetstreeviewbase.h"
+#include "TableViews/widgetsgridtreeview.h"
 #include "TableViews/widgetsstyledtreeview.h"
 #include "TableViews/Header/widgetsresizableheaderattachment.h"
 

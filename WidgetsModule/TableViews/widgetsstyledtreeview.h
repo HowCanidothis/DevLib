@@ -2,15 +2,15 @@
 #define WIDGETSSTYLEDTREEVIEW_H
 
 #include <QColor>
-#include <QTreeView>
+#include "widgetstreeviewbase.h"
 
 // Tree or list (a QTreeView without root decoration) with rows drawn by WidgetsStyledTreeDelegate: rounded highlight of
 // the open row and of the row under the mouse, section headers, row buttons of WidgetsAbstractViewRowAttachment.
 // Values are set in QSS: WidgetsStyledTreeView { qproperty-rowHeight: 40; ... }; a rule by class name also applies to subclasses.
-class WidgetsStyledTreeView : public QTreeView
+class WidgetsStyledTreeView : public WidgetsTreeViewBase
 {
     Q_OBJECT
-    using Super = QTreeView;
+    using Super = WidgetsTreeViewBase;
     Q_PROPERTY(int rowHeight READ GetRowHeight WRITE SetRowHeight)     // row height; 0 - by the content
     Q_PROPERTY(QColor highlightOpenColor MEMBER HighlightOpenColor)    // background of the open row
     Q_PROPERTY(QColor highlightHoverColor MEMBER HighlightHoverColor)  // background of the row under the mouse

@@ -1,33 +1,30 @@
 #ifndef WIDGETSTREEVIEWBASE_H
 #define WIDGETSTREEVIEWBASE_H
 
+#include <QAccessible>
 #include <QTreeView>
 
-class WidgetsTreeViewBasePrivate;
-
-class WidgetsTreeViewBase : public QTreeView
+// Base of every tree view of the project (WidgetsObserver asserts it in debug).
+// QAccessibleTree (Qt 5.15) reads the view items without running the delayed items layout. After a model change they keep
+// indexes into freed model data (QSortFilterProxyModel mappings) until the layout timer fires (never for a hidden view, the
+// timer lays out visible views only), and a UI Automation query crashes on them. So while accessibility is active
+// (UI Automation clients, screen readers, autotests) the items are laid out at once after a model change and when it gets active.
+class WidgetsTreeViewBase : public QTreeView, private QAccessible::ActivationObserver
 {
     Q_OBJECT
     using Super = QTreeView;
 
-    Q_PROPERTY(QColor gridlineColor MEMBER m_borderColor)
-
 public:
-    using Super::Super;
+    explicit WidgetsTreeViewBase(QWidget* parent = nullptr);
+    ~WidgetsTreeViewBase() override;
 
-    void drawRow(QPainter *painter,
-                         const QStyleOptionViewItem &options,
-                         const QModelIndex &index) const;
-
-private:
-    Q_DECLARE_PRIVATE(WidgetsTreeViewBase);
-    void calcLogicalIndices(QVector<int> *logicalIndices, QVector<QStyleOptionViewItem::ViewItemPosition> *itemPositions, int left, int right) const;
-    int logicalIndexForTree() const;
-    bool isTreePosition(int logicalIndex) const;
-    int indentationForItem(int item) const;
+    void setModel(QAbstractItemModel* model) override;
 
 private:
-    QColor m_borderColor;
+    void accessibilityActiveChanged(bool active) override;
+    void updateAccessibleLayout();
+
+    QVector<QMetaObject::Connection> m_modelConnections;
 };
 
 #endif // WIDGETSTREEVIEWBASE_H

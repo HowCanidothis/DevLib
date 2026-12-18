@@ -28,6 +28,7 @@
 #include <QTextEdit>
 #include <QScrollArea>
 #include <QMenu>
+#include <QTreeView>
 #include <QSettings>
 #include <QHBoxLayout>
 #include <QPointer>
@@ -47,6 +48,7 @@
 #include "WidgetsModule/Managers/widgetsdialogsmanager.h"
 #include "WidgetsModule/Managers/widgetsfocusmanager.h"
 #include "WidgetsModule/Managers/widgetsstandardtableheadermanager.h"
+#include "WidgetsModule/TableViews/widgetstreeviewbase.h"
 
 #include "WidgetsModule/ProgressBars/mainprogressbar.h"
 #include "WidgetsModule/ProgressBars/progressbar.h"
@@ -442,6 +444,15 @@ WidgetsObserver& WidgetsObserver::GetInstance()
 
 bool WidgetsObserver::eventFilter(QObject* o, QEvent *e)
 {
+#ifdef QT_DEBUG
+    // Every tree view of the project derives from WidgetsTreeViewBase (accessibility crash guard, see there).
+    // Trees inside Qt widgets (QFileDialog etc.) are not ours: their classes are Q* subclasses of QTreeView.
+    if(e->type() == QEvent::Polish && qobject_cast<QTreeView*>(o) != nullptr) {
+        const QByteArray className = o->metaObject()->className();
+        const bool isOurs = !className.startsWith('Q') || className == "QTreeView" || className == "QTreeWidget";
+        Q_ASSERT_X(!isOurs || qobject_cast<WidgetsTreeViewBase*>(o) != nullptr, className.constData(), "a tree view must derive from WidgetsTreeViewBase");
+    }
+#endif
     if(o->isWidgetType() && e->type() == QEvent::Create) {
 #ifdef QT_DEBUG
         Q_ASSERT(!o->property("a_command").toBool());

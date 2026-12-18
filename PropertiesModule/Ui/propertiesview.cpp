@@ -97,7 +97,7 @@ void PropertiesView::mouseReleaseEvent(QMouseEvent* event)
         validateActionsVisiblity();
     }
     QAbstractItemView::State preState = state();
-    QTreeView::mouseReleaseEvent(event);
+    Super::mouseReleaseEvent(event);
     if (preState == QAbstractItemView::AnimatingState)
         setState(preState);
 }

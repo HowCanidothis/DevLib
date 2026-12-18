@@ -176,15 +176,15 @@
     </layout>
    </item>
    <item>
-    <widget class="WidgetsTreeViewBase" name="IssuesView"/>
+    <widget class="WidgetsGridTreeView" name="IssuesView"/>
    </item>
   </layout>
  </widget>
  <customwidgets>
   <customwidget>
-   <class>WidgetsTreeViewBase</class>
+   <class>WidgetsGridTreeView</class>
    <extends>QTreeView</extends>
-   <header>WidgetsModule/TableViews/widgetstreeviewbase.h</header>
+   <header>WidgetsModule/TableViews/widgetsgridtreeview.h</header>
   </customwidget>
  </customwidgets>
  <resources/>
