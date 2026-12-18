@@ -5,6 +5,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
@@ -110,7 +111,21 @@ public:
             // A partially checked branch becomes checked (the view sends Checked for it), as the web toggleNode
             QVector<QPersistentModelIndex> leaves;
             CollectLeaves(index, leaves);
-            m_selector->setChecked(leaves, value.toInt() == Qt::Unchecked ? Qt::Unchecked : Qt::Checked);
+            if(value.toInt() == Qt::Unchecked) {
+                m_selector->setChecked(leaves, Qt::Unchecked);
+                return true;
+            }
+            qint32 total = 0;
+            qint32 checkedBefore = 0;
+            CountLeaves(index, total, checkedBefore);
+            m_selector->setChecked(leaves, Qt::Checked);
+            qint32 checkedAfter = 0;
+            total = 0;
+            CountLeaves(index, total, checkedAfter);
+            // The source refuses to check the rest of the leaves: the branch stays partially checked, the click unchecks it
+            if(checkedAfter == checkedBefore && checkedAfter != 0) {
+                m_selector->setChecked(leaves, Qt::Unchecked);
+            }
             return true;
         }
         return Super::setData(index, value, role);
@@ -248,6 +263,8 @@ WidgetsDualListSelector::WidgetsDualListSelector(QWidget* parent)
     m_tree->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_tree->setFrameShape(QFrame::NoFrame);
     m_tree->setExpandsOnDoubleClick(false);
+    m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_tree, &QWidget::customContextMenuRequested, this, &WidgetsDualListSelector::showContextMenu);
     body->addWidget(m_tree);
     WidgetsTableEmptyState::Attach(m_tree);
 
@@ -302,6 +319,30 @@ WidgetsDualListSelector::WidgetsDualListSelector(QWidget* parent)
             m_tree->setExpanded(first, !m_tree->isExpanded(first));
         }
     });
+}
+
+void WidgetsDualListSelector::showContextMenu(const QPoint& pos)
+{
+    // The project tree menu (WPSCSpaceTreeView::createExpandCollapseGroup): Expand / Collapse of the subtree of a branch.
+    const auto index = m_tree->indexAt(pos).siblingAtColumn(0);
+    if(!index.isValid() || !m_proxy->IsBranch(index)) {
+        return;
+    }
+    const QPersistentModelIndex root(index);
+    auto forSubtree = [this, root](bool expand) {
+        QModelIndexList indexes{ root };
+        while(!indexes.isEmpty()) {
+            const auto current = indexes.takeLast();
+            for(qint32 i = 0; i < m_proxy->rowCount(current); ++i) {
+                indexes.append(m_proxy->index(i, 0, current));
+            }
+            m_tree->setExpanded(current, expand);
+        }
+    };
+    QMenu menu(this);
+    MenuWrapper(&menu).AddAction(tr("Expand"), [forSubtree]{ forSubtree(true); }).SetIcon("TreeExpandAllIcon");
+    MenuWrapper(&menu).AddAction(tr("Collapse"), [forSubtree]{ forSubtree(false); }).SetIcon("TreeCollapseAllIcon");
+    menu.exec(m_tree->viewport()->mapToGlobal(pos));
 }
 
 WidgetsDualListSelector::~WidgetsDualListSelector()

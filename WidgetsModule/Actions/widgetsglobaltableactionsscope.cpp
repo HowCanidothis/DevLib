@@ -260,6 +260,10 @@ QAction* WidgetsGlobalTableActionsScope::registerAction(const Latin1Name& id, En
     if(!icon.IsNull()){
         ActionWrapper(action).SetIcon(icon);
     }
+    // Off until a table becomes active: m_currentHandlers starts as nullptr, and assigning nullptr again
+    // (updateActiveTable with no active table) does not call updateHandlers, so offAction would never run.
+    ActionWrapper(action).WidgetVisibility() = false;
+    ActionWrapper(action).WidgetEnablity() = false;
     switch(mode)
     {
     case EIM_TableSelectionOnlyOne:
