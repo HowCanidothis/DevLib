@@ -1,8 +1,11 @@
 #include "widgetslineeditlayout.h"
 #include "ui_widgetslineeditlayout.h"
 
+#include <QBoxLayout>
+
 #include "WidgetsModule/Utils/widgethelpers.h"
 #include "WidgetsModule/Utils/widgetstyleutils.h"
+
 
 WidgetsLineEditLayout::WidgetsLineEditLayout(QWidget* parent)
     : Super(parent)
@@ -10,6 +13,8 @@ WidgetsLineEditLayout::WidgetsLineEditLayout(QWidget* parent)
 {
     ui->setupUi(this);
     WidgetWrapper(ui->lineedit).ConnectFocus(ui->label);
+    // The tile takes the .ui box over (the caption above the line edit): Filled in a filled form, Underlined elsewhere
+    ui->verticalLayout = adoptUiLayout(ui->label, ui->lineedit);
     setFocusProxy(ui->lineedit);
 }
 
@@ -20,18 +25,12 @@ WidgetsLineEditLayout::~WidgetsLineEditLayout()
 
 Qt::Orientation WidgetsLineEditLayout::orientation() const
 {
-    return ui->verticalLayout->direction() == QBoxLayout::TopToBottom ? Qt::Vertical : Qt::Horizontal;
+    return tileOrientation();
 }
 
 void WidgetsLineEditLayout::setOrientation(Qt::Orientation orientation)
 {
-    if(this->orientation() != orientation) {
-        if(orientation == Qt::Vertical) {
-            ui->verticalLayout->setDirection(QBoxLayout::TopToBottom);
-        } else {
-            ui->verticalLayout->setDirection(QBoxLayout::LeftToRight);
-        }
-    }
+    setTileOrientation(orientation); // the underlined field only: a filled tile always has its caption inside
 }
 
 QLabel* WidgetsLineEditLayout::label() const

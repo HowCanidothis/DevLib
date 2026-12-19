@@ -2,6 +2,7 @@
 #define WIDGETSDRAWER_H
 
 #include <QFrame>
+#include <QPointer>
 #include <QStringList>
 
 #include <functional>
@@ -15,11 +16,12 @@ class QScrollArea;
 class QVBoxLayout;
 class QHBoxLayout;
 
-// The settings side drawer: one structure and one set of margins for every drawer (the web v-navigation-drawer of a widget).
-// The drawer padding (drawer.qss / web.qss), the title row (the title and the close button, 36px), 8px to the rows, the rows in
-// a scroll area. A drawer built as a form (.ui) is adopted: the form becomes the body, its own title moves into the title row,
-// its own close buttons and the margins of its layouts are dropped and its rows get the web look (StackDrawerFields): the
-// margins are never set by the forms.
+#include "widgetsdrawerform.h"
+
+// The settings side drawer: one structure and one set of margins for every drawer (the web v-navigation-drawer of a widget,
+// DrawerWithSettings). The drawer padding (drawer.qss / web.qss), the title row (the title and the close button, 36px), 8px to the
+// rows, the rows in a scroll area: form() - WidgetsDrawerForm, the typed rows (spec A 2.3). A drawer built as a form (.ui) is
+// adopted (Adopt / Wrap): the drawer gives the title row, the close button and the padding, the form becomes one row of form().
 class WidgetsDrawer : public QFrame
 {
     Q_OBJECT
@@ -27,46 +29,27 @@ class WidgetsDrawer : public QFrame
 public:
     explicit WidgetsDrawer(QWidget* parent = nullptr);
 
-    // The form goes into the body (reparented). formTitle - the title label of the form: it takes the place of the drawer title
-    // (the code that sets its text keeps working). Call before the drawer is shown.
+    // The form becomes one row of form() (reparented; its root layout margins 0, its own close buttons BtnCloseMinor hidden).
+    // formTitle - the title label of the form: it takes the place of the drawer title (the code that sets its text keeps working).
+    // The form keeps its own layout until it moves to the rows API. Hiding the form (its view's visibility rule) hides the drawer,
+    // showing it again shows the drawer: the panel never stays open empty. Call before the drawer is shown.
     void Adopt(QWidget* form, QLabel* formTitle = nullptr);
-    // A drawer form placed in a view (a splitter part or a layout item): a common drawer takes its place and adopts it.
+    // A drawer form placed in a view (a splitter part or a layout item, also nested): a common drawer takes its place and adopts it.
     static WidgetsDrawer* Wrap(QWidget* form, QLabel* formTitle = nullptr);
+    // The form is in a splitter or in a layout of its parent: Wrap can put the drawer in its place
+    static bool CanWrap(const QWidget* form);
+    // The drawer that adopted the form (Adopt / Wrap / WidgetsToolBar::BindDrawerButton), nullptr if none
+    static WidgetsDrawer* ShellOf(const QWidget* form);
 
-    // Rows built in code (the web drawer rows, the same look as an adopted form), added to the body in call order. Values are
-    // connected by the caller (connectors); the rows only give the structure and the margins.
-    // A switch row (v-switch, 48px pitch).
-    QCheckBox* AddSwitch(const QString& text);
-    // A switch and a field on one row (the web "switch 48% + field 48%"); the field is disabled while the switch is off
-    // (disableWhenOff). The stretches give the part of each (the Boundary Proximity drawer: 60 / 35).
-    QCheckBox* AddSwitchField(const QString& text, QWidget* field, bool disableWhenOff = true, qint32 switchStretch = 1, qint32 fieldStretch = 1);
-    // A field with its caption above (the web text field label), 56px pitch.
-    QLabel* AddField(const QString& caption, QWidget* field);
-    // Two widgets side by side (the web pairs "Range start | Range end"), 12px between them.
-    void AddPair(QWidget* left, QWidget* right);
-    // A full width section line (v-divider) and a section caption (14px).
-    QFrame* AddDivider();
-    QLabel* AddSection(const QString& text);
-    // A row of radio buttons on the nested card plate (the web radioGroupWrapper "pa-2" of the target / boundary cards:
-    // Geographic / Map / Local), 32px between the buttons. The group is exclusive, the button ids are the indices of texts
-    // (buttons() in the order of texts); objectName of a button - its text without spaces. Nothing is checked.
-    QButtonGroup* AddRadioRow(const QStringList& texts);
-    // A grid of equal columns for fields (the web v-row of v-col): 24px between the columns, 12px between the rows; the
-    // caller places the widgets (addWidget(widget, row, column)). The fields in it have no own bottom margin of the
-    // drawer rows (web.qss), the grid keeps the 16px under it.
-    QGridLayout* AddFieldGrid(qint32 columns);
-    // Any widget as a row (a button 255x36, a table).
-    void AddRow(QWidget* widget, qint32 stretch = 0);
-    // The rest of the height stays empty (rows at the top).
-    void AddStretch();
+    // The rows of the body (WidgetsDrawerForm, objectName DrawerRows), created on the first call
+    WidgetsDrawerForm* form();
 
     // A widget in the title row (the Grid template type radios, the < > buttons): beforeClose - right before the close
     // button (in call order); otherwise at the left edge, before the title.
     void AddHeaderWidget(QWidget* widget, bool beforeClose = true);
 
     QLabel* TitleLabel() const { return m_title; }
-    // The layout of the body (the scrolled part under the title row): an adopted form, the code-built rows - to put a block
-    // above them (insertWidget(0, ...)).
+    // The layout of the body (the scrolled part under the title row): form() - to put a block above it (insertWidget(0, ...)).
     QVBoxLayout* BodyLayout() const { return m_body; }
     QPushButton* CloseButton() const { return m_close; }
     // The close button action; by default the drawer hides itself.
@@ -78,16 +61,27 @@ public:
     // layout gets it without a fixed width of its own; collapsing (WidgetCollapsing: the maximum size) still works.
     QSize sizeHint() const override;
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+    // Esc closes the drawer (the close button action) when it reaches the drawer: the focus is in the drawer and the focused control
+    // does not use the key (a field tile uses it only to restore its value, an open list takes it itself)
+    void keyPressEvent(QKeyEvent* event) override;
+    // Show / Hide / Resize: the Esc shortcut is active while the drawer is open (shown and not collapsed to 0)
+    bool event(QEvent* event) override;
+
 private:
-    QVBoxLayout* rows(); // the layout of the code-built rows (created on the first row)
+    void adoptShell(QWidget* form, QLabel* formTitle);
 
     QLabel* m_title;
     QPushButton* m_close;
     QHBoxLayout* m_header;
     QScrollArea* m_scroll;
     QVBoxLayout* m_body;
-    QVBoxLayout* m_rows = nullptr;
+    WidgetsDrawerForm* m_form = nullptr;
     std::function<void ()> m_closeHandler;
+    class QShortcut* m_escape = nullptr; // Esc closes the open drawer also before a click put the focus into it (UT4-03)
+    QPointer<QWidget> m_adopted;   // the adopted form (Adopt): its explicit hide / show is mirrored by the drawer
+    bool m_hiddenWithForm = false; // the drawer is hidden because the adopted form was hidden (eventFilter)
 };
 
 #endif // WIDGETSDRAWER_H

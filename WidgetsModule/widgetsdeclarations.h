@@ -56,6 +56,46 @@ struct EnumHelper<DateTimeDisplayFormatEnum>
     Q_DECLARE_TR_FUNCTIONS(EnumHelper)
 };
 
+// Column kinds of the tables on WidgetsTableViewBase (B_columns.md 2.1). Resolved once per column by WidgetsColumnKinds::Resolve
+// (TableViews/widgetstablecolumnlayout.h); the model header alignment, the delegate (alignment, padding, elide) and the column
+// layout (WidgetsColumnLayout) all read that one result instead of guessing each on its own.
+enum class WidgetsColumnKind
+{
+    Auto = 0, // not declared: resolved from the model (UnitRole, the value type) and the delegate
+    Text,     // names, descriptions, enums, paths: left, elided first when the table is too narrow
+    Number,   // measurements, numbers: right (value and title), never elided
+    Date,     // date / time: left, never elided
+    Control,  // a control of fixed width (drag handle, check box, color, icon, actions, index): centered, never measured as text
+    Record    // a column of a transposed table (InitializeVertical): one width for every record
+};
+
+enum class WidgetsColumnControl
+{
+    None = 0,
+    DragHandle, // drag icon 16 + 2 x 8 = 32
+    Check,      // check box 18 + 16 = 34
+    Color,      // dot 12 + gap 4 + arrow 16 + 16 = 48
+    Icon,       // icon 20 + 16 = 36
+    Actions,    // n x 28 + (n - 1) x 4 + 16 (contentWidth)
+    Index       // the longest number + 16, at least 40
+};
+
+enum class WidgetsColumnLayoutMode
+{
+    Content,   // widths from the titles and values (B_columns.md 2.4)
+    Transposed // columns are records (Run Summary, AC Risk): one width for all, max(Want) up to 240
+};
+
+// headerData(section, Qt::Horizontal, role) roles of the column layout. A model that knows its columns declares them (the
+// builder: AddDragField -> Control / DragHandle); otherwise WidgetsColumnKinds::Resolve finds the kind.
+enum WidgetsColumnRoles
+{
+    ColumnKindRole = Qt::UserRole + 0x4C00, // qint32(WidgetsColumnKind)
+    ColumnControlRole,                      // qint32(WidgetsColumnControl)
+    ColumnKeyRole,                          // QByteArray: the stable key of the saved header state (default: the logical index)
+    ColumnControlWidthRole                  // qint32: the content width of the control (Actions), -1 - the default of the control
+};
+
 template<class T> class TViewModelsTableBase;
 template<class T> class TViewModelsEditTable;
 
@@ -203,7 +243,16 @@ struct DescTableViewParams
         bool Visible = true;
         bool CanBeHidden = true;
         qint32 ReplacePlaceTo = -1;
-        qint32 FixedSize = -1;
+        // Column layout (WidgetsColumnLayout, B_columns.md 3.2): declared by the view only where the model does not know
+        WidgetsColumnKind Kind = WidgetsColumnKind::Auto;
+        WidgetsColumnControl Control = WidgetsColumnControl::None;
+        qint32 ControlContentWidth = -1;
+        bool Primary = false;
+        qint32 Priority = 0;
+        qint32 MinWidth = -1;
+        qint32 MaxWidth = -1;
+        qint32 ElideMode = -1; // Qt::TextElideMode; -1 - the view's
+        bool Resizable = true;
 
         ColumnParam& MoveTo(qint32 logicalIndex) { ReplacePlaceTo = logicalIndex; return *this; }
         ColumnParam& ShowAlways() { Visible = true; CanBeHidden = false; return *this; }
@@ -211,7 +260,19 @@ struct DescTableViewParams
         ColumnParam& Add() { Visible = true; CanBeHidden = true; return *this;  }
         ColumnParam& Hide() { Visible = false; return *this;  }
         ColumnParam& Remove() { Visible = false; CanBeHidden = false; return *this;  }
-        ColumnParam& SetFixedSize(qint32 size) { FixedSize = size; return *this; }
+
+        // Only if the model does not know the kind of the column (or is wrong)
+        ColumnParam& SetKind(WidgetsColumnKind kind) { Kind = kind; return *this; }
+        // A control column: its width is the control + the cell paddings 8 / 8 (contentWidth -1: the default of the control)
+        ColumnParam& SetControl(WidgetsColumnControl control, qint32 contentWidth = -1) { Kind = WidgetsColumnKind::Control; Control = control; ControlContentWidth = contentWidth; return *this; }
+        // The identifier column: narrowed last, double share of the free width, never hidden
+        ColumnParam& SetPrimary() { Primary = true; Visible = true; CanBeHidden = false; return *this; }
+        // Text columns: a lower priority is narrowed earlier (default 0)
+        ColumnParam& SetPriority(qint32 priority) { Priority = priority; return *this; }
+        // Width limits in px; -1 - the default of the kind (Text 48 / 600, Number: its values)
+        ColumnParam& SetWidthRange(qint32 min, qint32 max) { MinWidth = min; MaxWidth = max; return *this; }
+        ColumnParam& SetElide(Qt::TextElideMode mode) { ElideMode = mode; return *this; }
+        ColumnParam& SetResizable(bool resizable) { Resizable = resizable; return *this; }
     };
 
     DescTableViewParams(const QSet<qint32>& ignoreColumns);
@@ -300,29 +361,26 @@ struct DescTableViewParams
         return foundIt.value();
     }
     DescTableViewParams& SetStateTag(const Latin1Name& stateTag) { StateTag = stateTag; return *this; }
-    // Default widths of the columns: { logicalIndex, width }. InitializeHorizontal applies them after the header gets the model
-    // and before the header state is registered, so a saved state of StateTag wins over them
-    DescTableViewParams& SetColumnsWidths(const QVector<std::pair<qint32, qint32>>& widths)
-    {
-        for(const auto& [column, width] : widths) {
-            ColumnsWidths.insert(column, width);
-        }
-        return *this;
-    }
 
     QMap<qint32, ColumnParam> ColumnsParams;
-    QMap<qint32, qint32> ColumnsWidths;
     Latin1Name StateTag;
     bool UseStandardActions = true;
     bool UseStandardActionHandlers = false;
+    WidgetsColumnLayoutMode LayoutMode = WidgetsColumnLayoutMode::Content;
+    bool ColumnsResettable = true;
+    DescTableViewParams& SetLayoutMode(WidgetsColumnLayoutMode mode) { LayoutMode = mode; return *this; }
+    // "Autosize column" / "Reset columns" in the column menu (default true)
+    DescTableViewParams& SetColumnsResettable(bool resettable) { ColumnsResettable = resettable; return *this; }
 
+    // The vertical header only (InitializeVertical: a transposed table, one row per field). The horizontal header of a
+    // WidgetsTableViewBase never stretches its last section: the column layout owns the widths (B_columns.md 3.2).
     bool StretchLastSection = true;
     bool SectionsMovable = true;
     bool SectionsClickable = true;
     bool HighlightSections = true;
     bool DropIndicatorShown = true;
     bool SortIndicatorShown = true;
-    DescTableViewParams& SetStretchLastSection (bool state) { StretchLastSection = state; return *this; }
+    DescTableViewParams& SetVerticalStretchLastSection(bool state) { StretchLastSection = state; return *this; }
     DescTableViewParams& SetSectionsMovable    (bool state) { SectionsMovable = state; return *this; }
     DescTableViewParams& SetSectionsClickable  (bool state) { SectionsClickable = state; return *this; }
     DescTableViewParams& SetHighlightSections  (bool state) { HighlightSections = state; return *this; }

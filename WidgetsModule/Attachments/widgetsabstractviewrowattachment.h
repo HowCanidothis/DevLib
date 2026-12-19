@@ -1,6 +1,8 @@
 #ifndef WIDGETSABSTRACTVIEWROWATTACHMENT_H
 #define WIDGETSABSTRACTVIEWROWATTACHMENT_H
 
+#include <QPointer>
+
 #include <SharedModule/internal.hpp>
 
 #include "WidgetsModule/widgetsdeclarations.h"
@@ -9,14 +11,18 @@ class Latin1Name;
 class WidgetAbstractButtonWrapper;
 class QTableView;
 class QWidget;
+class QPixmap;
 
 // A pane (usually buttons) shown over the row under the mouse, at the right or the left edge of the row.
 // Several attachments may be attached to one view (for example, buttons on both sides).
 // The gap between the pane and the row edge is the view property "rowButtonsMargin" (int, may be set in QSS), otherwise 8.
 // A pane without visible child widgets for the row is not shown. The pane follows the row under a still mouse when the view
 // scrolls and when the rows of the model set at Attach change.
+// A table follows the Appearance setting "Table actions" (Cloud ActionsCell): On hover - as above, Always - every row of the
+// table shows the pane too (its picture for that row, WidgetsAbstractViewRowAttachmentGhosts), the row under the mouse the pane itself.
 class WidgetsAbstractViewRowAttachment
 {
+    friend class WidgetsAbstractViewRowAttachmentGhosts;
 public:
     enum class Side { Right, Left };
 
@@ -46,11 +52,28 @@ private:
     QPoint panePos(const QAbstractItemView* v, const QRect& rowRect, const QSize& paneSize) const;
     QSize paneSize() const;
     static qint32 edgeMargin(const QAbstractItemView* v);
+    bool hasVisibleChild() const;
+    // "Table actions: Always": the pane as it is for the row of index (null - no visible children there); the pane keeps its state
+    QPixmap ghostPixmap(const QModelIndex& index, const QAbstractItemView* view);
+    // The pane shows a button for the row on view (a read-only table hides the buttons of the actions that change it)
+    bool hasActionsFor(const QAbstractItemView* v) const;
+    void hideEditButtons(const QAbstractItemView* v);
+    void restoreEditButtons();
+    bool isShownOnRow(const QAbstractItemView* v, qint32 row) const;
+    void invalidateGhosts();
+    // "rowPaneReservedWidth" of the attached tables (a right pane): the width their cells leave free for the pane
+    void updateReservedWidth();
 
     QAbstractItemView* m_target;
     QWidget* m_pane;
     Side m_side;
     mutable bool m_laidOut;
+    bool m_renderingGhost;
+    bool m_switchingRow = false;         // showOn / hidePane set CurrentIndex: children toggled for the row, not by their own rule
+    QVector<QPointer<QWidget>> m_ghosts; // WidgetsAbstractViewRowAttachmentGhosts of the tables, die with their viewports
+    QVector<QPointer<QAbstractItemView>> m_views; // tables with this pane at the right (updateReservedWidth)
+    QVector<QPointer<QWidget>> m_readOnlyHidden;  // edit buttons hidden for the row of a read-only table (hideEditButtons)
+    SharedPointer<bool> m_alive;         // for the filters of the pane children (the pane may outlive the attachment)
 };
 
 #endif // WIDGETSABSTRACTVIEWROWATTACHMENT_H

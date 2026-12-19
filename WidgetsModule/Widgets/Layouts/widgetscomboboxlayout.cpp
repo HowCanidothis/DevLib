@@ -1,6 +1,8 @@
 #include "widgetscomboboxlayout.h"
 #include "ui_widgetscomboboxlayout.h"
 
+#include <QAbstractItemView>
+#include <QEvent>
 #include <QPushButton>
 
 #include "WidgetsModule/Utils/widgethelpers.h"
@@ -13,6 +15,9 @@ WidgetsComboBoxLayout::WidgetsComboBoxLayout(QWidget *parent)
     ui->setupUi(this);
     WidgetWrapper(ui->combobox).ConnectFocus(ui->label);
     WidgetWrapper(ui->combobox->view()).ConnectFocus(ui->label);
+    // The tile takes the .ui box over (the caption row, the value row with the combo box and the optional button): it mirrors the
+    // states of the combo box, paints the arrow, elides a long value, keeps a locked combo box closed and opens the list under itself
+    ui->verticalLayout = adoptUiLayout(ui->label, ui->combobox);
     setFocusProxy(ui->combobox);
 }
 
@@ -23,18 +28,12 @@ WidgetsComboBoxLayout::~WidgetsComboBoxLayout()
 
 Qt::Orientation WidgetsComboBoxLayout::orientation() const
 {
-    return ui->verticalLayout->direction() == QBoxLayout::TopToBottom ? Qt::Vertical : Qt::Horizontal;
+    return tileOrientation();
 }
 
 void WidgetsComboBoxLayout::setOrientation(Qt::Orientation orientation)
 {
-    if(this->orientation() != orientation) {
-        if(orientation == Qt::Vertical) {
-            ui->verticalLayout->setDirection(QBoxLayout::TopToBottom);
-        } else {
-            ui->verticalLayout->setDirection(QBoxLayout::LeftToRight);
-        }
-    }
+    setTileOrientation(orientation); // the underlined field only: a filled tile always has its caption inside
 }
 
 QLabel* WidgetsComboBoxLayout::label() const
@@ -68,7 +67,10 @@ void WidgetsComboBoxLayout::setHasButton(bool has)
         if(m_button == nullptr) {
             m_button = new WidgetsLayoutComponent<QPushButton>("button");
             WidgetAbstractButtonWrapper(m_button->Widget).SetControl(ButtonRole::Icon);
-            ui->horizontalLayout_2->insertWidget(0, m_button->Widget);
+            // A trailing icon of the field (Cloud: append-inner-icon), right after the combo box in the value row: inside the
+            // tile in a filled form, at the end of the underlined field elsewhere. Not in front of the caption: the caption stays
+            // aligned with the value and with the captions of the other fields (dd2-25).
+            ui->horizontalLayout->insertWidget(ui->horizontalLayout->indexOf(ui->combobox) + 1, m_button->Widget);
         }
     } else if(m_button != nullptr){
         m_button->Detach();

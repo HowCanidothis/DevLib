@@ -1,8 +1,9 @@
 #ifndef WIDGETSDATETIMELAYOUT_H
 #define WIDGETSDATETIMELAYOUT_H
 
-#include <QFrame>
 #include <PropertiesModule/internal.hpp>
+
+#include "widgetsfieldtile.h"
 
 namespace Ui {
 class WidgetsDateTimeLayout;
@@ -11,13 +12,13 @@ class WidgetsDateTimeLayout;
 class QLabel;
 class WidgetsDateTimeEdit;
 class WidgetsDateTimeWidget;
-class WidgetsDateTimeLayout : public QFrame
+class WidgetsDateTimeLayout : public WidgetsFieldTileBase
 {
     Q_OBJECT
     Q_PROPERTY(QString title READ title WRITE setTitle)
     Q_PROPERTY(bool readOnly READ readOnly WRITE setReadOnly)
     Q_PROPERTY(bool isDateTime READ isDateTime WRITE setIsDateTime)
-    using Super = QFrame;
+    using Super = WidgetsFieldTileBase;
 public:
     explicit WidgetsDateTimeLayout(QWidget *parent = nullptr);
     ~WidgetsDateTimeLayout();
@@ -30,6 +31,7 @@ public:
 
     bool readOnly() const;
     void setReadOnly(bool readOnly);
+
 
 public slots:
     void setTitle(const QString& title);

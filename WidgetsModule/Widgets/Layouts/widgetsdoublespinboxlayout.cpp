@@ -19,6 +19,8 @@ WidgetsDoubleSpinBoxLayout::WidgetsDoubleSpinBoxLayout(QWidget *parent)
 {
     ui->setupUi(this);
     WidgetWrapper(ui->spinbox).ConnectFocus(ui->label);
+    // The tile takes the .ui box over (the caption row, the value row); checkable: the switch row of a drawer (SwitchRow)
+    ui->verticalLayout = adoptUiLayout(ui->label, ui->spinbox);
     setFocusProxy(ui->spinbox);
 }
 
@@ -54,18 +56,19 @@ WidgetsDoubleSpinBoxWithCustomDisplay* WidgetsDoubleSpinBoxLayout::spinBox() con
 
 Qt::Orientation WidgetsDoubleSpinBoxLayout::orientation() const
 {
-    return ui->verticalLayout->direction() == QBoxLayout::TopToBottom ? Qt::Vertical : Qt::Horizontal;
+    return tileOrientation();
 }
 
 void WidgetsDoubleSpinBoxLayout::setOrientation(Qt::Orientation orientation)
 {
-    if(this->orientation() != orientation) {
-        if(orientation == Qt::Vertical) {
-            ui->verticalLayout->setDirection(QBoxLayout::TopToBottom);
-        } else {
-            ui->verticalLayout->setDirection(QBoxLayout::LeftToRight);
-        }
-    }
+    // The underlined field only (a filled tile has its caption inside; a checkable one in a drawer is the SwitchRow of the tile)
+    setTileOrientation(orientation);
+    // A row: the caption takes the free width and wraps only when it does not fit (the Expanding spacer took the width, a long
+    // caption was cut); the caption right after the switch as the text of a plain switch (the empty switch keeps its 10px spacing).
+    const bool row = orientation == Qt::Horizontal;
+    ui->label->setWordWrap(row);
+    ui->horizontalLayout_2->setStretchFactor(ui->label, row ? 1 : 0);
+    ui->horizontalLayout_2->setSpacing(row ? 0 : 8);
 }
 
 QString WidgetsDoubleSpinBoxLayout::title() const
@@ -84,12 +87,18 @@ void WidgetsDoubleSpinBoxLayout::ensureCheckable()
         m_checkbox = new WidgetsLayoutComponent<QCheckBox>("checkbox");
         auto& connections = WidgetWrapper(m_checkbox->Widget).WidgetConnections();
         ui->horizontalLayout_2->insertWidget(0, m_checkbox->Widget);
-        WidgetWrapper(ui->spinbox).WidgetEnablity().ConnectFrom(CDL, [](bool disable, bool check){
-            return !disable && check;
-        }, Disable, WidgetCheckBoxWrapper(m_checkbox->Widget).WidgetChecked()).MakeSafe(connections);
+        // Disable (the layout property): read-only as before (WidgetEnablity of a spin box is its read-only state). The switch off:
+        // the value is inactive - disabled, the dimmed field (as read-only it kept the normal contrast, SD3-03)
+        WidgetWrapper(ui->spinbox).WidgetEnablity().ConnectFrom(CDL, FInverseBool, Disable).MakeSafe(connections);
+        auto* spinBox = ui->spinbox;
+        auto& checked = WidgetCheckBoxWrapper(m_checkbox->Widget).WidgetChecked();
+        checked.OnChanged.ConnectAndCall(CDL, [spinBox, &checked]{
+            spinBox->setEnabled(checked.Native());
+        }).MakeSafe(connections);
 
         setFocusProxy(m_checkbox->Widget);
         QWidget::setTabOrder(m_checkbox->Widget, ui->spinbox);
+        setSwitchButton(m_checkbox->Widget); // the tile: SwitchRow in a drawer
     }
 }
 
@@ -143,6 +152,7 @@ void WidgetsDoubleSpinBoxLayout::setCheckable(bool checkable)
     if(checkable) {
         ensureCheckable();
     } else if(m_checkbox != nullptr){
+        setSwitchButton(nullptr);
         m_checkbox->Detach();
         m_checkbox = nullptr;
     }

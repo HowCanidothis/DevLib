@@ -1,8 +1,17 @@
 #include "modelstablebase.h"
 
+#include "WidgetsModule/Managers/widgetsthememanager.h"
+#include "WidgetsModule/TableViews/widgetstablecolumnlayout.h"
+
 #ifdef UNITS_MODULE_LIB
 #include <UnitsModule/internal.hpp>
 #endif
+
+QColor ModelsAppendRowPlaceholderColor()
+{
+    const QColor color = WidgetsThemeManager::GetInstance().Token(QStringLiteral("textDisabled"));
+    return color.isValid() ? color : SharedSettings::GetInstance().StyleSettings.DisabledTableCellTextColor.Native();
+}
 
 void ModelsWrapperBase::ConnectModel(QAbstractItemModel* qmodel)
 {
@@ -254,11 +263,13 @@ QVariant ViewModelsTableBase::headerData(qint32 section, Qt::Orientation orienta
         auto foundIt = m_roleHorizontalHeaderDataHandlers.find(role);
         if(foundIt == m_roleHorizontalHeaderDataHandlers.end()) {
             if(role == Qt::TextAlignmentRole) {
-                if(headerData(section, orientation, UnitRole).isValid()) {
-                    return qVariantFromValue(Qt::AlignVCenter | Qt::AlignRight | Qt::TextWordWrap);
-                }
-                return qVariantFromValue(Qt::AlignVCenter | Qt::AlignLeft | Qt::TextWordWrap);
+                // The title is aligned as the values of its column kind (WidgetsColumnKinds, B_columns.md 2.6: numbers - a
+                // measurement or numeric values, DR3-15 - right, controls centered, the rest left); not the first two rows any more
+                const auto kind = WidgetsColumnKinds::Resolve(this, section);
+                return qVariantFromValue(WidgetsColumnKinds::Alignment(kind.Kind) | Qt::TextWordWrap);
             }
+            // ColumnKeyRole: not answered by default - WidgetsColumnLayout::ColumnKey falls back to the title (CR4-06: the logical
+            // index matched another column set by position); a model with stable column ids returns them here
             return QVariant();
         }
         return foundIt.value()(section);
@@ -266,7 +277,8 @@ QVariant ViewModelsTableBase::headerData(qint32 section, Qt::Orientation orienta
         auto foundIt = m_roleVerticalHeaderDataHandlers.find(role);
         if(foundIt == m_roleVerticalHeaderDataHandlers.end()) {
             if(role == Qt::DisplayRole) {
-                return QString::number(section + 1);
+                // The append row ("-", LastEditRowRole) is not a record yet: no number
+                return IsLastRow(section) ? QString() : QString::number(section + 1);
             } else if(role == Qt::TextAlignmentRole) {
                 return qVariantFromValue(Qt::AlignVCenter | Qt::AlignLeft);
             }
@@ -375,6 +387,14 @@ void ViewModelsTableColumnComponents::AddDragField(qint32 column)
     auto dragIcon = IconsManager::GetInstance().GetIcon("DragIcon");
     AddComponent(Qt::DecorationRole, column, ColumnComponentData().SetGetter([dragIcon](const QModelIndex& index) -> std::optional<QVariant> {
         return dragIcon;
+    }));
+    // The column layout gives it the width of the drag icon and its paddings (Control / DragHandle: 16 + 8 + 8 = 32; 19.12 the
+    // BHA drag column was squeezed to 22 px), never measured as text
+    AddComponent(ColumnKindRole, column, ColumnComponentData().SetHeader([]() -> std::optional<QVariant> {
+        return qint32(WidgetsColumnKind::Control);
+    }));
+    AddComponent(ColumnControlRole, column, ColumnComponentData().SetHeader([]() -> std::optional<QVariant> {
+        return qint32(WidgetsColumnControl::DragHandle);
     }));
 }
 

@@ -61,7 +61,7 @@ ColumnLayout {
                     leftPadding: 0
                     topPadding: 8 // a 36px row, the web v-radio of density comfortable
                     bottomPadding: 8
-                    focusPolicy: root.editable ? Qt.StrongFocus : Qt.NoFocus
+                    editable: root.editable
                     onActivated: {
                         if(root.editable) {
                             root.activated(index)

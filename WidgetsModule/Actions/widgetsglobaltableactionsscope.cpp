@@ -226,9 +226,34 @@ QList<QString> WidgetsGlobalTableActionsScope::ClipboardRows()
     return ret;
 }
 
+namespace {
+QSet<Latin1Name>& editActionIds()
+{
+    static QSet<Latin1Name> result;
+    return result;
+}
+}
+
+bool WidgetsGlobalTableActionsScope::IsEditAction(const Latin1Name& id)
+{
+    return editActionIds().contains(id);
+}
+
+bool WidgetsGlobalTableActionsScope::IsTableReadOnly(const QTableView* table)
+{
+    if(table == nullptr) {
+        return false;
+    }
+    const auto handlers = table->property("a_tableActionsHandlers").value<WidgetsGlobalTableActionsScopeHandlersPtr>();
+    return handlers != nullptr && handlers->IsReadOnly.Native();
+}
+
 QAction* WidgetsGlobalTableActionsScope::registerAction(const Latin1Name& id, EnableIfMode mode, const Name& icon)
 {
     Q_ASSERT(FindAction(id) == nullptr);
+    if(mode & EIM_TableIsEditable) {
+        editActionIds().insert(id);
+    }
     auto* action = createAction(id, [this, id]{
         auto* action = FindAction(id);
         if(m_currentHandlers == nullptr) {
@@ -452,6 +477,9 @@ WidgetsGlobalTableActionsScopeHandler WidgetsGlobalTableActionsScopeHandlers::Fi
 WidgetsGlobalTableActionId::WidgetsGlobalTableActionId(const char* id, WidgetsGlobalTableActionsScope::EnableIfMode mode, const Name& icon)
     : Super(id)
 {
+    if(mode & WidgetsGlobalTableActionsScope::EIM_TableIsEditable) {
+        editActionIds().insert(*this); // known before the scope exists (row buttons are made early)
+    }
     if(WidgetsGlobalTableActionsScope::IsInitialized()) {
         WidgetsGlobalTableActionsScope::GetInstance().registerAction(*this, mode, icon);
     } else {

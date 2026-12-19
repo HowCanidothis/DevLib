@@ -15,6 +15,7 @@
 #include <QAbstractButton>
 #include <QFileDialog>
 #include <QPointer>
+#include <QKeyEvent>
 
 #include <WidgetsModule/internal.hpp>
 
@@ -582,6 +583,101 @@ void LocalPropertiesComboBoxConnector::connectComboBox(QComboBox* comboBox)
     });
     m_connections.connect(comboBox->model(), &QAbstractItemModel::rowsInserted,       [this]{ m_widgetSetter(); });
     m_connections.connect(comboBox->model(), &QAbstractItemModel::rowsRemoved,        [this]{ m_widgetSetter(); });
+
+    BlockInputWhenLocked(comboBox);
+}
+
+void LocalPropertiesComboBoxConnector::BlockInputWhenLocked(QComboBox* comboBox)
+{
+    // Vuetify readonly on a locked form: without this the list opened and highlighted items and the choice was then silently
+    // reverted by m_propertySetter (UT-03)
+    if(comboBox == nullptr || comboBox->property("w_lockInputBlocked").toBool()) {
+        return;
+    }
+    comboBox->setProperty("w_lockInputBlocked", true);
+    auto isLocked = [comboBox]{ return comboBox->property(WidgetProperties::ForceDisabled).toBool(); };
+    auto updateLocked = [comboBox, isLocked]{
+        if(isLocked()) {
+            comboBox->hidePopup();
+            comboBox->setCursor(Qt::ArrowCursor);
+        } else {
+            comboBox->unsetCursor();
+        }
+    };
+    WidgetWrapper(comboBox).AddEventFilter([isLocked, updateLocked](QObject*, QEvent* e) {
+        switch(e->type()) {
+        case QEvent::DynamicPropertyChange:
+            if(static_cast<QDynamicPropertyChangeEvent*>(e)->propertyName() == WidgetProperties::ForceDisabled) {
+                updateLocked();
+            }
+            return false;
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonRelease:
+        case QEvent::MouseButtonDblClick:
+        case QEvent::Wheel:
+            return isLocked();
+        case QEvent::KeyPress: {
+            if(!isLocked()) {
+                return false;
+            }
+            // Only the keys that open the list or change the item; Return / Enter / Escape (the default button and closing of a
+            // dialog), Tab and the shortcuts still pass (CR2-05)
+            auto* keyEvent = static_cast<QKeyEvent*>(e);
+            switch(keyEvent->key()) {
+            case Qt::Key_Space:
+            case Qt::Key_F4:
+            case Qt::Key_Up:
+            case Qt::Key_Down:
+            case Qt::Key_PageUp:
+            case Qt::Key_PageDown:
+            case Qt::Key_Home:
+            case Qt::Key_End:
+                return true;
+            default: {
+                // keyboard search: a printable character picks an item
+                const QString text = keyEvent->text();
+                return !text.isEmpty() && text.at(0).isPrint() && !(keyEvent->modifiers() & (Qt::ControlModifier | Qt::AltModifier));
+            }
+            }
+        }
+        default:
+            return false;
+        }
+    });
+    // An editable combo box: its editor takes the keys, it may still move the caret and copy, not change the text
+    if(auto* lineEdit = comboBox->lineEdit()) {
+        WidgetWrapper(lineEdit).AddEventFilter([isLocked](QObject*, QEvent* e) {
+            switch(e->type()) {
+            case QEvent::ContextMenu:
+                return isLocked();
+            case QEvent::KeyPress: {
+                if(!isLocked()) {
+                    return false;
+                }
+                auto* keyEvent = static_cast<QKeyEvent*>(e);
+                switch(keyEvent->key()) {
+                case Qt::Key_Tab:
+                case Qt::Key_Backtab:
+                case Qt::Key_Return:
+                case Qt::Key_Enter:
+                case Qt::Key_Escape:
+                case Qt::Key_Left:
+                case Qt::Key_Right:
+                case Qt::Key_Home:
+                case Qt::Key_End:
+                    return false;
+                default:
+                    return !keyEvent->matches(QKeySequence::Copy) && !keyEvent->matches(QKeySequence::SelectAll);
+                }
+            }
+            default:
+                return false;
+            }
+        });
+    }
+    if(isLocked()) {
+        updateLocked(); // an unlocked combo box keeps whatever cursor it has
+    }
 }
 
 void LocalPropertiesComboBoxConnector::setCurrentIndex(QComboBox* comboBox, const std::function<bool (const QModelIndex&)>& handler)

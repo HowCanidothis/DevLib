@@ -15,6 +15,13 @@
 #include <QDesktopWidget>
 #include <QLineEdit>
 #include <QAbstractTextDocumentLayout>
+#include <QPainter>
+#include <QStyle>
+#include <QHash>
+#include <QToolTip>
+#include <QHelpEvent>
+#include <QAbstractItemView>
+#include <limits>
 #include <SharedModule/internal.hpp>
 
 #include "WidgetsModule/Widgets/widgetsspinboxwithcustomdisplay.h"
@@ -26,10 +33,14 @@
 #include "WidgetsModule/Widgets/DateTime/widgetsmonthpicker.h"
 #include "WidgetsModule/Widgets/DateTime/widgetsmonthpopuppicker.h"
 #include "WidgetsModule/Managers/widgetsdialogsmanager.h"
+#include "WidgetsModule/Managers/widgetsthememanager.h"
+#include "WidgetsModule/TableViews/widgetstableviewbase.h"
+#include "WidgetsModule/TableViews/widgetstablecolumnlayout.h"
 
 QStyledItemDelegateBase::QStyledItemDelegateBase(QObject* parent)
     : Super(parent)
     , m_drawRichText(false)
+    , m_selectionColoredIcons(false)
 {}
 
 namespace {
@@ -38,6 +49,105 @@ thread_local bool BackgroundPainted = false;
 // Set while an item with an open editor is painted: the editor shows the value, the item under it has no text and icon
 // (an editor with a transparent background - a combo box of the style sheet - showed both texts shifted).
 thread_local bool EditorShown = false;
+// The right edge of the text of the item being painted (SetTextRightLimit); max - no limit.
+constexpr qint32 NoTextRightLimit = std::numeric_limits<qint32>::max();
+thread_local qint32 TextRightLimit = NoTextRightLimit;
+// Set while DelegatesCombobox paints an editable item: its drop-down arrow is the item decoration at the right.
+thread_local bool ComboArrowPainting = false;
+// Set while the item of a control column is painted without its icon (the icon is painted in the middle afterwards).
+thread_local bool ControlIconPainting = false;
+
+// The text elided to end before limit (the coordinates of option->rect). The style draws the text in SE_ItemViewItemText
+// within its text margins and elides it only to that rectangle, so the shorter text fits there and is drawn as is.
+void elideTextBefore(QStyleOptionViewItem* option, qint32 limit)
+{
+    const QWidget* widget = option->widget;
+    const QStyle* style = widget != nullptr ? widget->style() : QApplication::style();
+    const QRect textRect = style->subElementRect(QStyle::SE_ItemViewItemText, option, widget);
+    if(textRect.isEmpty() || textRect.right() <= limit) {
+        return;
+    }
+    const qint32 textMargin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, widget) + 1; // as QCommonStyle draws the text
+    const qint32 width = qMax(0, limit - textRect.left() - 2 * textMargin);
+    const auto mode = option->textElideMode == Qt::ElideNone ? Qt::ElideRight : option->textElideMode;
+    option->text = QFontMetrics(option->font).elidedText(option->text, mode, width);
+}
+
+// A table with a pane of row buttons at its right edge (WidgetsAbstractViewRowAttachment sets "rowPaneReservedWidth"): the
+// content of a cell that reaches under the pane ends before it, as the Cloud actions column takes its own width (UT-13: the
+// edit / delete buttons covered the last digits of Northing / Easting; UT2-21: also the cell cut by the viewport edge of a
+// scrolled table). Only when the whole text still fits before the pane (WP3-03: a cut-off cell showed a lone "..."): the
+// value is moved, never elided by this. The background is painted on the whole cell before.
+void insetBeforeRowPane(QStyleOptionViewItem* option, const std::function<qint32 ()>& textWidth)
+{
+    const auto* table = qobject_cast<const QTableView*>(option->widget);
+    if(table == nullptr) {
+        return;
+    }
+    const QVariant reserved = table->property("rowPaneReservedWidth");
+    if(!reserved.isValid() || reserved.toInt() <= 0) {
+        return;
+    }
+    const qint32 limit = table->viewport()->width() - reserved.toInt();
+    if(option->rect.right() <= limit || limit - option->rect.left() < textWidth()) {
+        return;
+    }
+    option->rect.setRight(limit);
+}
+}
+
+QIcon QStyledItemDelegateBase::ColoredIcon(const QIcon& icon, const QSize& size, const QColor& color, QIcon::State state)
+{
+    // CR3-12: painted for every selected item on every paint: the recoloured icon is kept per (icon, size, color, state)
+    // (GUI thread only; dropped as a whole when it grows - icons of a theme are few)
+    static QHash<QString, QIcon> cache;
+    const QString key = QStringLiteral("%1/%2x%3/%4/%5").arg(icon.cacheKey()).arg(size.width()).arg(size.height())
+                            .arg(color.rgba()).arg(int(state));
+    auto foundIt = cache.constFind(key);
+    if(foundIt != cache.constEnd()) {
+        return foundIt.value();
+    }
+    if(cache.size() > 512) {
+        cache.clear();
+    }
+    QIcon colored = coloredIconUncached(icon, size, color, state);
+    cache.insert(key, colored);
+    return colored;
+}
+
+QIcon QStyledItemDelegateBase::coloredIconUncached(const QIcon& icon, const QSize& size, const QColor& color, QIcon::State state)
+{
+    QPixmap pixmap = icon.pixmap(size, QIcon::Normal, state);
+    if(pixmap.isNull()) {
+        return icon;
+    }
+    {
+        QPainter painter(&pixmap);
+        painter.setCompositionMode(QPainter::CompositionMode_SourceIn); // the color where the icon is, its alpha kept
+        painter.fillRect(pixmap.rect(), color);
+    }
+    // Every mode: a pixmap icon without a Selected pixmap gets the style tint (highlight 30%) over the color.
+    QIcon result;
+    for(const auto iconState : { QIcon::Off, QIcon::On }) {
+        for(const auto mode : { QIcon::Normal, QIcon::Active, QIcon::Selected }) {
+            result.addPixmap(pixmap, mode, iconState);
+        }
+    }
+    return result;
+}
+
+QColor QStyledItemDelegateBase::SelectionTextColor()
+{
+    return WidgetsThemeManager::GetInstance().Token(QStringLiteral("selectionText"));
+}
+
+bool QStyledItemDelegateBase::IsDecimalWithoutAlignment(const QModelIndex& index)
+{
+    if(index.data(Qt::TextAlignmentRole).isValid()) {
+        return false;
+    }
+    const int type = index.data(Qt::DisplayRole).userType();
+    return type == QMetaType::Double || type == QMetaType::Float;
 }
 
 bool QStyledItemDelegateBase::IsEditorShown(const QStyleOptionViewItem& option, const QModelIndex& index)
@@ -64,6 +174,53 @@ void QStyledItemDelegateBase::initStyleOption(QStyleOptionViewItem *option, cons
         option->icon = QIcon();
         option->features &= ~(QStyleOptionViewItem::HasDisplay | QStyleOptionViewItem::HasDecoration);
     }
+    if(ControlIconPainting) {
+        option->icon = QIcon();
+        option->features &= ~QStyleOptionViewItem::HasDecoration;
+    }
+    // The kind of the column (WidgetsColumnKinds: one source with the header and the column layout, B_columns.md 2.6):
+    // numbers right, controls centered, the rest left. An explicit alignment of the model wins (Cloud useNumericAlignment.ts:
+    // the column alignment over the type).
+    const auto kind = WidgetsColumnKinds::ForIndex(option->widget, index);
+    if(!index.data(Qt::TextAlignmentRole).isValid()) {
+        option->displayAlignment = WidgetsColumnKinds::Alignment(kind.Kind);
+    }
+    if(const auto* table = qobject_cast<const WidgetsTableViewBase*>(option->widget)) {
+        const qint32 elide = table->ColumnElideMode(index.column());
+        if(elide >= 0) {
+            option->textElideMode = Qt::TextElideMode(elide); // SetElide (ElideMiddle for paths)
+        }
+        // A number ends 16 px before the cell edge (the right edge of its header title, numberPaddingRight 16 - WP4-02), not
+        // at the ::item padding-right 4: >= 24 px to the next left-aligned text (R3-36). An empty decoration at the right takes
+        // the extra room, so the size hint (the column layout) and the painting agree. From the cell edge the text ends after
+        // the ::item border (1) and padding-right (4), the decoration with the frame margin on both its sides (2 x margin) and
+        // the text margin of QCommonStyle (margin): 5 + extra + 3 x margin = 16.
+        if(kind.Kind == WidgetsColumnKind::Number && numberRightPadding() && !EditorShown && (option->displayAlignment & Qt::AlignRight)
+           && !(option->features & QStyleOptionViewItem::HasDecoration)) {
+            const QStyle* style = option->widget->style();
+            const qint32 margin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, option->widget) + 1;
+            static constexpr qint32 ItemBorder = 1; // style.qss QTableView::item border: 1px solid transparent
+            const qint32 extra = WidgetsColumnKinds::NumberRightPadding - WidgetsColumnKinds::CellRightPadding - ItemBorder - 3 * margin;
+            if(extra > 0) {
+                option->icon = QIcon();
+                option->features |= QStyleOptionViewItem::HasDecoration;
+                option->decorationPosition = QStyleOptionViewItem::Right;
+                option->decorationAlignment = Qt::AlignCenter;
+                option->decorationSize = QSize(extra, 1);
+            }
+        }
+    }
+    if(m_selectionColoredIcons && (option->state & QStyle::State_Selected) && !option->icon.isNull()) {
+        const QColor color = SelectionTextColor();
+        if(color.isValid()) {
+            option->icon = ColoredIcon(option->icon, option->decorationSize, color);
+        }
+    }
+    // Rich text is laid out from the markup: not elided here
+    if(TextRightLimit < option->rect.right() && !m_drawRichText && (option->features & QStyleOptionViewItem::HasDisplay)
+       && !option->text.isEmpty()) {
+        elideTextBefore(option, TextRightLimit);
+    }
 }
 
 void QStyledItemDelegateBase::paint(QPainter *painter, const QStyleOptionViewItem& inOption, const QModelIndex &index) const
@@ -79,9 +236,14 @@ void QStyledItemDelegateBase::paint(QPainter *painter, const QStyleOptionViewIte
         }
     }
     struct BackgroundGuard {
-        explicit BackgroundGuard(bool editorShown) { BackgroundPainted = true; EditorShown = editorShown; }
-        ~BackgroundGuard() { BackgroundPainted = false; EditorShown = false; }
-    } backgroundGuard(IsEditorShown(inOption, index));
+        BackgroundGuard(bool editorShown, qint32 textRightLimit)
+        {
+            BackgroundPainted = true;
+            EditorShown = editorShown;
+            TextRightLimit = textRightLimit;
+        }
+        ~BackgroundGuard() { BackgroundPainted = false; EditorShown = false; TextRightLimit = NoTextRightLimit; }
+    } backgroundGuard(IsEditorShown(inOption, index), m_textRightLimit != nullptr ? m_textRightLimit(inOption, index) : NoTextRightLimit);
 
     if(m_drawRichText) {
         QStyleOptionViewItem option = inOption;
@@ -117,14 +279,54 @@ void QStyledItemDelegateBase::paint(QPainter *painter, const QStyleOptionViewIte
         doc.documentLayout()->draw(painter, ctx);
         painter->restore();
     } else {
-        if(index.model()->headerData(index.column(), Qt::Horizontal, UnitRole).isValid()) {
-            auto opt = inOption;
-            opt.displayAlignment = Qt::AlignVCenter | Qt::AlignRight;
-            Super::paint(painter, opt, index);
-        } else {
-            Super::paint(painter, inOption, index);
+        auto opt = inOption;
+        insetBeforeRowPane(&opt, [&]{ return sizeHint(inOption, index).width(); });
+        // The alignment comes from the column kind (initStyleOption). A control column (drag handle, icon, index icon): its icon
+        // in the middle of the cell, paddings 8 / 8 (B_columns.md 2.1: the style would put it at the left edge)
+        const auto kind = WidgetsColumnKinds::ForIndex(opt.widget, index);
+        if(kind.Kind == WidgetsColumnKind::Control) {
+            QStyleOptionViewItem probe = opt;
+            initStyleOption(&probe, index);
+            if(!probe.icon.isNull() && probe.text.isEmpty()) {
+                QSize size = kind.Control == WidgetsColumnControl::DragHandle ? QSize(16, 16) : probe.decorationSize;
+                size = size.boundedTo(QSize(qMax(0, opt.rect.width() - WidgetsColumnKinds::ControlPadding), opt.rect.height()));
+                {
+                    struct ControlIconGuard {
+                        ControlIconGuard() { ControlIconPainting = true; }
+                        ~ControlIconGuard() { ControlIconPainting = false; }
+                    } guard;
+                    Super::paint(painter, opt, index);
+                }
+                const QIcon::Mode mode = !(probe.state & QStyle::State_Enabled) ? QIcon::Disabled
+                                       : (probe.state & QStyle::State_Selected) ? QIcon::Selected : QIcon::Normal;
+                probe.icon.paint(painter, QStyle::alignedRect(probe.direction, Qt::AlignCenter, size, opt.rect), Qt::AlignCenter, mode);
+                return;
+            }
+        }
+        Super::paint(painter, opt, index);
+    }
+}
+
+bool QStyledItemDelegateBase::helpEvent(QHelpEvent* event, QAbstractItemView* view, const QStyleOptionViewItem& option, const QModelIndex& index)
+{
+    if(event != nullptr && view != nullptr && event->type() == QEvent::ToolTip && index.isValid() && !m_drawRichText) {
+        const QVariant tooltip = index.data(Qt::ToolTipRole);
+        if(!tooltip.isValid() || tooltip.toString().isEmpty()) {
+            QStyleOptionViewItem opt = option;
+            initStyleOption(&opt, index);
+            if((opt.features & QStyleOptionViewItem::HasDisplay) && !opt.text.isEmpty() && !opt.text.contains(QLatin1Char('\n'))) {
+                const QWidget* widget = opt.widget;
+                const QStyle* style = widget != nullptr ? widget->style() : QApplication::style();
+                const QRect textRect = style->subElementRect(QStyle::SE_ItemViewItemText, &opt, widget);
+                const qint32 textMargin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, widget) + 1; // as QCommonStyle draws the text
+                if(QFontMetrics(opt.font).horizontalAdvance(opt.text) > textRect.width() - 2 * textMargin) {
+                    QToolTip::showText(event->globalPos(), opt.text, view->viewport(), view->visualRect(index));
+                    return true;
+                }
+            }
         }
     }
+    return Super::helpEvent(event, view, option, index);
 }
 
 DelegatesLineEdit::DelegatesLineEdit(QObject* parent)
@@ -239,19 +441,61 @@ qint32 DelegatesCombobox::rightPadding() const
     return dcbIconSize + dcbIconRightMargin;
 }
 
+static const QIcon& comboArrowIcon()
+{
+    static auto expandIcon = IconsManager::GetInstance().GetIcon(ActionIcons::DropDown);
+    return expandIcon;
+}
+
+void DelegatesCombobox::initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const
+{
+    Super::initStyleOption(option, index);
+    // The arrow of an editable item is its decoration at the right: the style elides the text before it (Cloud: the text is
+    // elided before the chevron; it was painted over the text). Items with their own icon get the arrow over them (paint).
+    if(ComboArrowPainting && !EditorShown && option->icon.isNull() && !(option->features & QStyleOptionViewItem::HasDecoration)) {
+        option->icon = comboArrowIcon();
+        option->features |= QStyleOptionViewItem::HasDecoration;
+        option->decorationPosition = QStyleOptionViewItem::Right;
+        option->decorationAlignment = Qt::AlignCenter;
+        option->decorationSize = QSize(dcbIconSize, dcbIconSize);
+    }
+}
+
+QSize DelegatesCombobox::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
+{
+    // The arrow of an editable item takes its place at the right: the column fit (WidgetsTableViewBase) keeps the longest
+    // item beside it (SD-11: "Lease ..." was cut under the arrow)
+    QSize result = Super::sizeHint(option, index);
+    if(index.flags().testFlag(Qt::ItemIsEditable) && !index.data(LastEditRowRole).toBool()) {
+        result.rwidth() += rightPadding();
+    }
+    return result;
+}
+
 void DelegatesCombobox::paint(QPainter* painter, const QStyleOptionViewItem& inOption, const QModelIndex& index) const
 {
-    Super::paint(painter, inOption, index);
-    if(index.flags().testFlag(Qt::ItemIsEditable) && !IsEditorShown(inOption, index)) { // the open editor has its own arrow
-        static auto expandIcon = IconsManager::GetInstance().GetIcon(ActionIcons::DropDown);
-        const auto h = inOption.rect.height();
-        if(!expandIcon.isNull() && inOption.rect.width() > dcbIconSize && h > dcbIconSize) {
-            const auto tl = inOption.rect.topLeft();
-            const auto br = inOption.rect.bottomRight();
-
-            expandIcon.paint(painter, br.x() - dcbIconRightMargin - dcbIconSize, tl.y() + (h - dcbIconSize) / 2.0, dcbIconSize, dcbIconSize, Qt::AlignCenter);
-        }
+    const auto& expandIcon = comboArrowIcon();
+    const auto h = inOption.rect.height();
+    // The open editor has its own arrow; the append row is a quiet "-" (DR-03: it showed a combo arrow on empty tables)
+    const bool drawArrow = index.flags().testFlag(Qt::ItemIsEditable) && !IsEditorShown(inOption, index)
+                           && !index.data(LastEditRowRole).toBool()
+                           && !expandIcon.isNull() && inOption.rect.width() > dcbIconSize && h > dcbIconSize;
+    if(!drawArrow) {
+        Super::paint(painter, inOption, index);
+        return;
     }
+    if(!index.data(Qt::DecorationRole).isValid()) {
+        struct ArrowGuard {
+            ArrowGuard() { ComboArrowPainting = true; }
+            ~ArrowGuard() { ComboArrowPainting = false; }
+        } arrowGuard;
+        Super::paint(painter, inOption, index);
+        return;
+    }
+    Super::paint(painter, inOption, index);
+    const auto tl = inOption.rect.topLeft();
+    const auto br = inOption.rect.bottomRight();
+    expandIcon.paint(painter, br.x() - dcbIconRightMargin - dcbIconSize, tl.y() + (h - dcbIconSize) / 2.0, dcbIconSize, dcbIconSize, Qt::AlignCenter);
 }
 
 DelegatesIntSpinBox::DelegatesIntSpinBox(QObject* parent)
@@ -423,8 +667,15 @@ void DelegatesCheckBox::paint(QPainter* painter, const QStyleOptionViewItem& opt
         return;
     }
     QStyleOptionButton checkboxstyle;
-    
-    checkboxstyle.rect = option.rect.adjusted(2,1,-1,-1);
+    // Control / Check: the box in the middle of the cell, paddings 8 / 8 (B_columns.md 2.1; Cloud centers its check cells)
+    const QStyle* style = QApplication::style();
+    const QSize indicator(style->pixelMetric(QStyle::PM_IndicatorWidth, nullptr, option.widget),
+                          style->pixelMetric(QStyle::PM_IndicatorHeight, nullptr, option.widget));
+    // The last column of a scrolled table takes the row pane strip (WidgetsColumnLayout): the box stays out from under the
+    // pane as the text does
+    QStyleOptionViewItem cell = option;
+    insetBeforeRowPane(&cell, [&]{ return indicator.width() + WidgetsColumnKinds::ControlPadding; });
+    checkboxstyle.rect = QStyle::alignedRect(option.direction, Qt::AlignCenter, indicator, cell.rect);
 
     if(value.toBool()) {
         checkboxstyle.state = QStyle::State_On|QStyle::State_Enabled;
@@ -784,22 +1035,17 @@ void DelegatesColor::paint(QPainter* painter, const QStyleOptionViewItem& option
     }
 
     Super::paint(painter, option, index);
+    // Cloud: a small color dot at the text start instead of a cell-wide block with a drop-down arrow (SD-11); a click opens the
+    // picker (the edit trigger) as before
+    static constexpr qint32 DotSize = 12;
+    static constexpr qint32 DotLeft = 9; // the text inset of the cells
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
     painter->setPen(Qt::NoPen);
     painter->setBrush(value.value<QColor>());
-    const qint32 iconSize = 20;
-    const qint32 right = 5;
-    painter->drawRoundedRect(option.rect.adjusted(9,4,-(iconSize + right + 4),-4), 4,4);
-    if(index.flags().testFlag(Qt::ItemIsEditable)) {
-        static auto expandIcon = IconsManager::GetInstance().GetIcon(ActionIcons::DropDown);
-        const auto h = option.rect.height();
-
-        if(!expandIcon.isNull() && option.rect.width() > iconSize && h > iconSize) {
-            const auto tl = option.rect.topLeft();
-            const auto br = option.rect.bottomRight();
-
-            expandIcon.paint(painter, br.x() - right - iconSize, tl.y() + (h - iconSize) / 2.0, iconSize, iconSize, Qt::AlignCenter);
-        }
-    }
+    const QRectF dot(option.rect.left() + DotLeft, option.rect.top() + (option.rect.height() - DotSize) / 2.0, DotSize, DotSize);
+    painter->drawEllipse(dot);
+    painter->restore();
 }
 
 void DelegatesColor::updateEditorGeometry(QWidget* w, const QStyleOptionViewItem& option, const QModelIndex&) const

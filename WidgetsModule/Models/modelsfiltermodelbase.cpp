@@ -106,6 +106,10 @@ QVariant ViewModelsFilterModelBase::DefaultHeaderData(qint32 section, Qt::Orient
     }
 
     if(role == Qt::DisplayRole && orientation == Qt::Vertical) {
+        // The append row ("-", LastEditRowRole) is not a record yet: no number (Targets / Boundaries showed "3" on it)
+        if(IsLastRow(section)) {
+            return QString();
+        }
         return section + 1;
     }
     return Super::headerData(section, orientation, role);

@@ -60,9 +60,13 @@ qint32 WidgetsStyledTreeDelegate::highlightInset(const WidgetsStyledTreeView* vi
 void WidgetsStyledTreeDelegate::initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const
 {
     Super::initStyleOption(option, index);
-    // Open row: icon in the On state.
+    // Open row: the icon in the text color of the open row (QSS ::item:open - @cTheme.selectionText), as Cloud draws the
+    // icon of the selected item (white on the accent of light mode, where the accent On state was invisible); the On state
+    // pixmap if the theme has no such color.
     if((option->state & QStyle::State_Open) && !option->icon.isNull()) {
-        option->icon = QIcon(option->icon.pixmap(option->decorationSize, QIcon::Normal, QIcon::On));
+        const QColor color = SelectionTextColor();
+        option->icon = color.isValid() ? ColoredIcon(option->icon, option->decorationSize, color, QIcon::On)
+                                       : QIcon(option->icon.pixmap(option->decorationSize, QIcon::Normal, QIcon::On));
     }
 }
 
@@ -163,6 +167,8 @@ void WidgetsStyledTreeDelegate::paintCheckedIcons(QPainter* painter, const QStyl
     if(itemView == nullptr) {
         return;
     }
+    // On the open row the checked icons take its text color, as its icon (the accent On state is lost on the light accent)
+    const QColor openColor = (rowState(option, index) & QStyle::State_Open) ? SelectionTextColor() : QColor();
     for(const auto& checkedIcon : m_checkedIcons) {
         if(checkedIcon.Button == nullptr || checkedIcon.Attachment->IsShownOn(index) || !checkedIcon.IsOn(index)) {
             continue; // the pane is over the row: the button draws itself
@@ -173,7 +179,11 @@ void WidgetsStyledTreeDelegate::paintCheckedIcons(QPainter* painter, const QStyl
         }
         QRect iconRect(QPoint(0, 0), checkedIcon.Button->iconSize());
         iconRect.moveCenter(buttonRect.center());
-        checkedIcon.Icon.paint(painter, iconRect, Qt::AlignCenter, QIcon::Normal, QIcon::On);
+        if(openColor.isValid()) {
+            ColoredIcon(checkedIcon.Icon, iconRect.size(), openColor, QIcon::On).paint(painter, iconRect, Qt::AlignCenter, QIcon::Normal, QIcon::On);
+        } else {
+            checkedIcon.Icon.paint(painter, iconRect, Qt::AlignCenter, QIcon::Normal, QIcon::On);
+        }
     }
 }
 

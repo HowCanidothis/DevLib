@@ -6,8 +6,12 @@ import DevLib 1.0
 // Check box with a text, the look of QCheckBox in style/style.qss.
 // Two-way binding by the user: checked: props.<name>; onToggled: props.<name> = checked
 // (onToggled is emitted for user changes only, a change from the model does not write back).
+// editable: false - read-only (a locked form): a click or a key changes nothing, the box keeps its normal colors (as EnumField
+// and RadioGroupField); enabled: false stays for inactive or computed options only (dimmed).
 CheckBox {
     id: root
+
+    property bool editable: true
 
     Layout.fillWidth: true
     Layout.preferredWidth: Theme.fieldWidth
@@ -15,6 +19,17 @@ CheckBox {
     spacing: Theme.controlSpacing
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontText
+    focusPolicy: editable ? Qt.StrongFocus : Qt.NoFocus
+    // Read-only: the state does not move (no toggled(), so the view does not write the model); otherwise the default order
+    nextCheckState: function() {
+        if(!editable) {
+            return checkState
+        }
+        if(tristate) {
+            return (checkState + 1) % 3
+        }
+        return checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
+    }
 
     readonly property color indicatorColor: !enabled ? Theme.textDisabled : checked ? Theme.accent : Theme.icon
 
@@ -51,5 +66,14 @@ CheckBox {
         color: !root.enabled ? Theme.textDisabled : root.activeFocus ? Theme.accent : Theme.text
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
+    }
+
+    // Read-only: swallows the clicks before the box toggles itself (the binding of checked stays intact)
+    MouseArea {
+        anchors.fill: parent
+        z: 1
+        enabled: !root.editable
+        acceptedButtons: Qt.AllButtons
+        cursorShape: Qt.ArrowCursor
     }
 }

@@ -58,7 +58,9 @@ void WidgetsGroupBoxLayout::setCollapsable(bool collapsable)
             Opened.ConnectAndCall(CDL, [this](bool opened) {
                 WidgetWrapper(m_icon).ApplyStyleProperty("a_opened", opened);
             });
-            WidgetWrapper(m_icon).LocateToParent(DescWidgetsLocationAttachmentParams(QuadTreeF::Location_MiddleRight));
+            // The chevron at the right end of the left-aligned title (QSS groupBar), inset as the icon of a 32px square button
+            // (cControl.iconPadding), the place of the page section chevron (BtnSectionCollapse)
+            WidgetWrapper(m_icon).LocateToParent(DescWidgetsLocationAttachmentParams(QuadTreeF::Location_MiddleRight).SetOffset(QPoint(6, 0)));
             WidgetGroupboxLayoutWrapper(this).AddCollapsing();
             auto updateChecked = [this]{
                 Opened = !Opened;

@@ -7,6 +7,10 @@
 #include <PropertiesModule/internal.hpp>
 #include "WidgetsModule/Utils/iconsmanager.h"
 
+// Text color of the "-" placeholders of the append row of an editable table (TViewModelsEditTable): the theme disabled text
+// (@cTheme.textDisabled), quiet as the Cloud empty cells; the table disabled text color if the theme has none.
+QColor ModelsAppendRowPlaceholderColor();
+
 class ModelsAbstractItemModel : public QAbstractItemModel
 {
     using Super = QAbstractItemModel;
@@ -506,18 +510,26 @@ public:
                     }
                 }
                 switch(role) {
-                // Placeholder of an empty input cell of the append row: a gray dash in the middle of the cell.
+                // Placeholder of an empty input cell of the append row: a dimmed dash in the middle of the cell, on the row
+                // background (no cell tint: the row stays quiet, Cloud has no placeholder row; it is still editable).
                 case Qt::DisplayRole: return DASH;
                 case Qt::TextAlignmentRole: return Qt::AlignCenter;
-                case Qt::ForegroundRole: return SharedSettings::GetInstance().StyleSettings.DisabledTableCellTextColor.Native();
-                case Qt::BackgroundRole: return SharedSettings::GetInstance().StyleSettings.EnabledTableCellColor.Native();
-                case BackgroundAltRole: return SharedSettings::GetInstance().StyleSettings.EnabledTableCellAltColor.Native();
+                case Qt::ForegroundRole: return ModelsAppendRowPlaceholderColor();
                 default: break;
                 }
             }
             return QVariant();
         }
         return Super::data(index, role);
+    }
+
+    QVariant headerData(int section, Qt::Orientation orientation, int role) const override
+    {
+        // The append row has no number: it is not a record yet (an empty table showed a stray "1")
+        if(m_isEditable && orientation == Qt::Vertical && role == Qt::DisplayRole && section == rowCount() - 1) {
+            return QString();
+        }
+        return Super::headerData(section, orientation, role);
     }
 
     bool setData(const QModelIndex& index, const QVariant& value, int role = Qt::EditRole) override

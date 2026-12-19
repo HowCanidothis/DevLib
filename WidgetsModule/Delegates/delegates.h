@@ -16,19 +16,45 @@ class QStyledItemDelegateBase : public QStyledItemDelegate
 public:
     QStyledItemDelegateBase(QObject* parent);
 
+    using FTextRightLimit = std::function<qint32 (const QStyleOptionViewItem& option, const QModelIndex& index)>;
+
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
+    // A text cut by the column width (elided) shows its full value in a tooltip when the model has no tooltip of its own
+    // (B_columns.md 2.6, R1-88)
+    bool helpEvent(QHelpEvent* event, QAbstractItemView* view, const QStyleOptionViewItem& option, const QModelIndex& index) override;
     QStyledItemDelegateBase* SetDrawRichText(bool draw) { m_drawRichText = draw; return this; }
+    // The right edge of the text in the coordinates of option.rect (e.g. a pane of row buttons over the item): the text is
+    // elided before it, the item background still fills the whole item. nullptr, or a value >= option.rect.right() - no limit.
+    QStyledItemDelegateBase* SetTextRightLimit(const FTextRightLimit& limit) { m_textRightLimit = limit; return this; }
+    // Icons of selected items in the selection text color (@cTheme.selectionText), as their text (Cloud: the icon takes the
+    // color of the row). For views of monochrome icons: the solid accent selection of light mode hides an icon in its own color.
+    QStyledItemDelegateBase* SetSelectionColoredIcons(bool colored) { m_selectionColoredIcons = colored; return this; }
+
+    // The icon (its shape, the alpha) in one color, the same pixmap for every mode and state: a monochrome icon on a highlighted row.
+    static QIcon ColoredIcon(const QIcon& icon, const QSize& size, const QColor& color, QIcon::State state = QIcon::Off);
+    // @cTheme.selectionText of the current theme: the text (and icon) color of selected and open rows; invalid if unknown.
+    static QColor SelectionTextColor();
 
 protected:
     void initStyleOption(QStyleOptionViewItem *option,
                                 const QModelIndex &index) const override;
 
     virtual qint32 rightPadding() const { return 0; }
+    // A Number column of a WidgetsTableViewBase gets the 16 px right padding (WidgetsColumnKinds::NumberRightPadding) as an empty
+    // decoration at the right; false - the delegate uses that place itself (the combo box arrow)
+    virtual bool numberRightPadding() const { return true; }
     // An editor of the view of option is open on index (the item is painted without its text and icon).
     static bool IsEditorShown(const QStyleOptionViewItem& option, const QModelIndex& index);
+public:
+    // A decimal value (double / float) whose model gives no alignment: drawn on the right, as the measurement columns
+    static bool IsDecimalWithoutAlignment(const QModelIndex& index);
+protected:
+    static QIcon coloredIconUncached(const QIcon& icon, const QSize& size, const QColor& color, QIcon::State state);
 
 private:
     bool m_drawRichText;
+    bool m_selectionColoredIcons;
+    FTextRightLimit m_textRightLimit;
 };
 
 class QComboBox;
@@ -48,12 +74,15 @@ public:
     void setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const override;
     void updateEditorGeometry(QWidget* editor, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 
     CommonDispatcher<QComboBox*, const QModelIndex&> OnEditorAboutToBeShown;
     CommonDispatcher<QComboBox*, const QModelIndex&> OnAboutToSetModelData;
 
 protected:
     qint32 rightPadding() const override;
+    bool numberRightPadding() const override { return false; }
+    void initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const override;
 
 protected:
     std::function<QStringList ()> m_valuesExtractor;

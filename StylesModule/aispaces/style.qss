@@ -10,7 +10,7 @@ MenuBar MenuBarMovePane {
 
 /* ---------------- Tree bar ---------------- */
 TreeBar {
-    background: @cbg.1;
+    background: @cTheme.background;
 }
 
 /* ---------------- Tree style lists ---------------- */
@@ -21,12 +21,12 @@ TreeBar {
    cControl.iconPadding from the highlight edges. */
 WidgetsStyledTreeView {
     qproperty-rowHeight: 40; /* highlight 32 (an icon button: icon 20 + 2 * iconPadding 6) + highlightSpacing */
-    qproperty-highlightOpenColor: @cbg.selected;
-    qproperty-highlightHoverColor: @cbg.hover;
+    qproperty-highlightOpenColor: @cTheme.selectionBg; /* Cloud selection rule: selected - selection-bg, hover - hover-bg */
+    qproperty-highlightHoverColor: @cTheme.hoverBg;
     qproperty-highlightRadius: @cRadius.1n;
     qproperty-highlightSpacing: @cControl.paddingN; /* gap between backgrounds of adjacent rows, half above and half below */
     qproperty-childHighlightInset: @cTree.indentation; /* left edge of a child row background */
-    qproperty-sectionTextColor: @ctext.label;
+    qproperty-sectionTextColor: @cTheme.textSecondary;
     qproperty-rowButtonsMargin: 0; /* row buttons (role Icon) at the highlight edge: their own iconPadding insets the icon */
     qproperty-iconSize: @cControl.iconSize @cControl.iconSize;
     qproperty-rowInset: @cControl.paddingN; /* rows start here; left of it - marks (bookmark line) at the panel edge */
@@ -41,7 +41,7 @@ WidgetsStyledTreeView::item {
 
 /* Open row (active item, expanded folder): text color; the background is qproperty-highlightOpenColor. */
 WidgetsStyledTreeView::item:open {
-    color: @ctext.active;
+    color: @cTheme.selectionText;
 }
 
 /* No selection outline. */
@@ -66,13 +66,18 @@ WPSCSpaceStyleTreeView {
     qproperty-bookmarkContentShift: 5;
     /* Bookmark mark on the left */
     qproperty-pinnedLineWidth: 3;
-    qproperty-pinnedLineColor: @ctext.1;
+    qproperty-pinnedLineColor: @cTheme.accent;
     /* Line under Dashboard and under the last bookmark */
-    qproperty-separatorColor: @cbg.3;
+    qproperty-separatorColor: @cTheme.border;
     qproperty-separatorSpacing: @cControl.paddingN; /* gap between the line and the row highlights above and below it */
     /* Folder arrow at the right edge: an end icon inset as in a button (iconPadding) */
     qproperty-arrowSize: @cControl.iconSizeN;
     qproperty-arrowMarginRight: @cControl.iconPaddingN;
+}
+
+/* "+ Add Widgets" popup inside its rounded menu (WPSCDDAddWidgetsPopup): no square fill over the menu corners (SD3-06) */
+QWidget#AddWidgetsPopup {
+    background: transparent;
 }
 
 /* ---------------- Data trees (WPSCTreeViewBase) ---------------- */
@@ -81,11 +86,18 @@ WPSCTreeViewBase::item {
     color: none;
 }
 
+/* Data Browser tree: QTreeView fills the branch (indent) area of the selected row with the palette Highlight (the system
+   #0078D7) under the ::branch:selected background (web.qss). With the translucent dark selection (selectionBg = accent 30%)
+   the indent became a bright tab left of a muted row; the style sheet backgrounds alone draw the selection. */
+WidgetsProjectsTreeView {
+    selection-background-color: transparent;
+}
+
 /* ---------------- Empty state (WPSCEmptyState) ---------------- */
 /* Placeholder over an empty area: the work area without data (MainWindow), Dashboard without a template.
    Illustration lines take the title color. */
 WPSCEmptyState {
-    background: @cbg.1;
+    background: transparent; /* over the page background of the main window (below) */
 }
 
 /* ---------------- Window open path (WPSCOpenChainBar) ---------------- */
@@ -95,39 +107,36 @@ WPSCOpenChainBar {
     padding: @cControl.paddingV @cContainer.padding;
 }
 
+/* Cloud breadcrumbs (v-breadcrumbs): the ancestors in the secondary color, the last (current) crumb in the default one. */
 WPSCPathButton {
     border: none;
     background: transparent;
     padding: 0px @cControl.spacing;
     font-size: @cFont.text;
-    color: @ctext.active;
+    color: @cTheme.textSecondary;
+}
+
+WPSCPathButton[Current="true"] {
+    color: @cTheme.textDefault;
 }
 
 WPSCPathButton:hover {
-    color: @ctext.1;
+    color: @cTheme.accent;
 }
 
 WPSCPathButton[Current="true"]:hover {
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
-/* Reference selectors (Dashboard bar and copy headers, WPSCDDToolboxManager): text color by the reference.
-   Survey - red, Plan - blue. A copy with Default takes the color of its Dashboard reference. Prototypes - default color. */
-QPushButton[a_reference="survey"],
-QPushButton[a_reference="survey"]:hover,
-QPushButton[a_reference="survey"]:pressed,
-QPushButton[a_reference="survey"]:open {
-    color: @c.error;
+/* The Well Planning page path: Cloud crumbs 16.8px (QSS sizes are whole pixels) */
+WPSCWellPlanningHeader WPSCPathButton {
+    font-size: 16px;
 }
 
-QPushButton[a_reference="plan"],
-QPushButton[a_reference="plan"]:hover,
-QPushButton[a_reference="plan"]:pressed,
-QPushButton[a_reference="plan"]:open {
-    color: @ctext.1;
-}
+/* Reference selectors of the copy headers (WPSCDDToolboxManager): the Cloud chip - a dash of the reference color as the
+   button icon, the text in the default color (no colored text on the gray pill: pink on gray read as disabled). */
 
-/* Items of the reference selector menus (WPSCMenuLabelAction): the same colors; Default - the color of its Dashboard reference.
+/* Items of the reference selector menus (WPSCMenuLabelAction): Survey red, Plan blue (the colors of the chip marks).
    The reference color wins over the checked color (QMenu QLabel#MenuLabelItem[Checked=true], style/style.qss). */
 QMenu QLabel#MenuLabelItem[a_reference="survey"],
 QMenu QLabel#MenuLabelItem[a_reference="survey"][Checked=true] {
@@ -137,4 +146,16 @@ QMenu QLabel#MenuLabelItem[a_reference="survey"][Checked=true] {
 QMenu QLabel#MenuLabelItem[a_reference="plan"],
 QMenu QLabel#MenuLabelItem[a_reference="plan"][Checked=true] {
     color: @ctext.1;
+}
+
+/* ---------------- Page background and Ambient mode (Cloud CLOUD-15501, ai-ambient-mode.scss) ---------------- */
+/* The page background is painted once, by the main window (CFramelessWindow): the theme background; with Ambient mode on
+   (Appearance, cAppearance.ambientN = 1) lit by three spots of the theme colors - accent top left, ambient top right, horizon
+   at the bottom (ambient.svg: only the spots, empty without Ambient; stretched over the window by border-image).
+   The app frame lets it through: the title bar, the bars above the work area, the dock canvas (style/dock.qss), the rail and the
+   footer are transparent. Cards, menus, dialogs and drawers stay solid: content is not tinted (Cloud: calm atmosphere around the
+   content, not on it). */
+CFramelessWindow {
+    background: @cTheme.background;
+    border-image: url("@cPath/ambient.svg") 0 0 0 0 stretch stretch;
 }

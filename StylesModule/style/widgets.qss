@@ -138,7 +138,7 @@ QPushButton#BtnClose {
 
 QPushButton#BtnMinimize:hover,
 QPushButton#BtnMaximize:hover {
-    background: @cbg.hover;
+    background: @cTheme.hoverBg;
 }
 
 QPushButton#BtnClose:hover {
@@ -167,7 +167,7 @@ QFrame#CloseSectionLine {
     border: none;
     min-height: 1px;
     max-height: 1px;
-    background: @cbg.disabled;
+    background: @cTheme.border;
 }
 
 /* Footer progress bar: no frame. */
@@ -231,7 +231,7 @@ QPushButton#BtnSave[a_control="13"] {
    Default name WidgetsTVRAWidget; WPSCDrillCaseView names its pane TreeViewActionAttachment. */
 #WidgetsTVRAWidget,
 #TreeViewActionAttachment {
-    background: @cbg.plate;
+    background: @cTheme.surfaceRaised; /* Cloud surface-raised: raised bars over the content, opaque */
     border-radius: @cRadius.1;
 }
 
@@ -259,6 +259,6 @@ QLabel#TableEmptyStateImage {
 
 QLabel#TableEmptyStateText {
     font-size: 11px;
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
     background: transparent;
 }

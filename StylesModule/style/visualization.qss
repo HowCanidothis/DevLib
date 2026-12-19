@@ -1,6 +1,8 @@
+/* Chart tooltip (CLOUD-15439 / CLOUD-15501): the theme tooltip background, already translucent (0.9) - the widget itself opaque. */
 ToolTipWidget {
-    qproperty-opacity: 0.9;
-    background: @cbg.3;
+    qproperty-opacity: 1;
+    background: @cTheme.tooltipBackground;
+    color: @cTheme.textDefault;
 }
 
 ToolTipWidget QAbstractSpinBox {
@@ -12,22 +14,24 @@ ToolTipWidget QAbstractSpinBox {
 }
 
 ToolTipArrowWidget {
-    background: @cbg.3;
+    background: @cTheme.tooltipBackground;
 }
 
 ToolTipWidget QWidget{
     font-size: @cFont.small;
 }
 
-/* Legend under a chart: the same fixed height as the footer over it (cFooter.height). */
+/* Legend under a chart: one row of 24px (spec C 2.1, Cloud Highcharts legend: one line of 12px items), not the 48px footer height -
+   that doubled the strip and made the card chrome 176-182 px instead of 160 (DR4-02). Keep equal to VisualizationChartMinimum::Legend
+   (visualizationdeclarations.h): the chart minimums count it. */
 VisualizationLegendWidget {
-    min-height: @cFooter.height;
-    max-height: @cFooter.height;
+    min-height: 24px;
+    max-height: 24px;
     spacing: 0px;
 }
 
 VisualizationLegendWidget QLabel {
-    font-size: @cFont.small;
+    font-size: 12px; /* Cloud chart legends: ~11-12px, one line */
     margin-left: 1px;
     /* room for the selection button (WidgetsHoverButton, shown on hover in the top-right corner of the item) */
     margin-right: @cHoverControl.size;
@@ -71,6 +75,7 @@ WPSCReferenceRow[UnderFooter=true] {
 
 [Footer=true] QLabel[Title=true] {
     font-size: @cFont.title;
+    font-weight: 500; /* Cloud card title 22.4px / 500; Qt 5: 500 / 8 = 62 -> the TitilliumWeb-SemiBold face */
 }
 
 /* View header of a DD Space copy (WPSCViewHeader, stage 3 of QML_SHELL_DESIGN.md): row 1 - the line of a footer (height
@@ -104,4 +109,19 @@ WPSCViewHeader WPSCReferenceRow[UnderFooter=true] {
 WPSCViewHeader QLabel#ViewHeaderInfo {
     color: @ctext.label;
     padding: 0px @cControl.spacing;
+}
+
+/* Tonal square buttons in a card header (WidgetAbstractButtonWrapper::SetSquare: the toolbars of Surveys, Definitive Plan, the
+   gear of the design views): their 36px min / max-width in web.qss (QPushButton[a_tonal=true]) is the content box, so the header
+   icon padding (web.qss: WPSCViewHeader QPushButton[a_control="1"] 8px, compact 6px) made them 52x52 tiles clipped by the 48px row
+   (19.12.2026). The id selector outweighs those rules, which come later (web.qss is imported after this file). */
+WPSCViewHeader QFrame#ViewHeaderTitleRow QPushButton[a_tonal=true] {
+    padding: 0px;
+}
+
+/* Reference selectors of row 2 (Reference Design / Projection Tie-In chips): 24px as the web reference line (BaseWrapper chips
+   size small; web.qss: "the reference line 24px, px-2, mb-2"): row 2 is 24 + 8 = 32 px (spec C 2.1), not 30 + 8 + 1 (DR4-02). */
+WPSCViewHeader QFrame#ViewHeaderReferenceRow QPushButton[a_control="10"] {
+    min-height: 24px;
+    max-height: 24px;
 }

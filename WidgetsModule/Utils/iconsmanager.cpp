@@ -46,6 +46,12 @@ public:
         }).MakeSafe(m_connections);
 
         auto resetCache = [this](QIcon::Mode ) {
+            // At once: a pixmap requested right after the palette change (the QML image provider reloads on the change)
+            // must not come from the cache of the previous colors
+            if(Preload == nullptr) {
+                Cache.clear();
+                return;
+            }
             m_clearCacheDelayed.Call(CONNECTION_DEBUG_LOCATION, [this]{
                 if(Preload == nullptr) {
                     Cache.clear();

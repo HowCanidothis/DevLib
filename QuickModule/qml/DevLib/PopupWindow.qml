@@ -4,7 +4,8 @@ import DevLib 1.0
 
 // A popup in a top-level window (Qt.Popup) under an item: the lists and the calendar of the fields. A Popup of Quick Controls
 // is drawn inside the QQuickWidget and is clipped in a low form (QML_MIGRATION.md, "Popups"); this window is not. It opens
-// under anchorItem (2px lower, as the web v-menu offset), above it when the screen has no room below, and is kept on the
+// under anchorItem (offset px lower: 2 as the web v-menu of the date field, 4 for the lists), above it when the screen has no
+// room below, and is kept on the
 // screen; a press outside closes it (Qt.Popup), Escape too. The content goes into the rounded menu plate (Theme.popupBackground)
 // with padding; the window takes the implicit size of the content (width at least minimumContentWidth).
 // Internal type of the DevLib fields (qmldir: internal).
@@ -14,6 +15,7 @@ Window {
     property Item anchorItem
     property int padding: Theme.containerPadding
     property int minimumContentWidth: 0
+    property int offset: 2 // the gap between the anchor item and the window
     default property alias content: container.data
     readonly property Item popupContent: container.children.length > 0 ? container.children[0] : null
     readonly property bool opened: visible
@@ -27,8 +29,8 @@ Window {
             return
         }
         aboutToShow()
-        var below = anchorItem.mapToGlobal(0, anchorItem.height + 2)
-        var above = anchorItem.mapToGlobal(0, -2)
+        var below = anchorItem.mapToGlobal(0, anchorItem.height + offset)
+        var above = anchorItem.mapToGlobal(0, -offset)
         var left = Screen.virtualX
         var top = Screen.virtualY
         var right = left + Screen.desktopAvailableWidth
@@ -68,10 +70,14 @@ Window {
         }
     }
 
+    // The plate with the hairline edge of the Widgets menus (QMenu: 1px @cTheme.sheetBorder, Cloud menu-shadow): without it the
+    // white light-theme calendar / list had no visible panel on the white page (R3-38)
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius
         color: Theme.popupBackground
+        border.width: 1
+        border.color: Theme.tokens.sheetBorder !== undefined ? Theme.tokens.sheetBorder : Theme.filledBorder
     }
 
     // Escape closes; the content item with focus: true takes the keys first (the list of EnumField)

@@ -5,11 +5,13 @@
 #include "WidgetsModule/Utils/widgetstyleutils.h"
 
 WidgetsTextEditLayout::WidgetsTextEditLayout(QWidget *parent)
-    : QFrame(parent)
+    : Super(parent)
     , ui(new Ui::WidgetsTextEditLayout)
 {
     ui->setupUi(this);
     WidgetWrapper(ui->lineedit).ConnectFocus(ui->label);
+    // The tile takes the .ui box over: Multiline (the caption at the top, the text under it, Cloud textarea)
+    ui->verticalLayout = adoptUiLayout(ui->label, ui->lineedit);
     setFocusProxy(ui->lineedit);
     ui->lineedit->setTabChangesFocus(true);
 }
@@ -21,18 +23,12 @@ WidgetsTextEditLayout::~WidgetsTextEditLayout()
 
 Qt::Orientation WidgetsTextEditLayout::orientation() const
 {
-    return ui->verticalLayout->direction() == QBoxLayout::TopToBottom ? Qt::Vertical : Qt::Horizontal;
+    return tileOrientation();
 }
 
 void WidgetsTextEditLayout::setOrientation(Qt::Orientation orientation)
 {
-    if(this->orientation() != orientation) {
-        if(orientation == Qt::Vertical) {
-            ui->verticalLayout->setDirection(QBoxLayout::TopToBottom);
-        } else {
-            ui->verticalLayout->setDirection(QBoxLayout::LeftToRight);
-        }
-    }
+    setTileOrientation(orientation); // the underlined field only
 }
 
 QLabel* WidgetsTextEditLayout::label() const

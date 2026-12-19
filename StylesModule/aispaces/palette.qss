@@ -24,7 +24,7 @@ MainWindow {
     qproperty-iconPersonnelColor: #B04303;
     qproperty-iconTicketsColor: #A53906;
 
-    qproperty-iconCalendarColor: #F3F3F3;
+    qproperty-iconCalendarColor: @cTheme.iconColor; /* was #F3F3F3: invisible in the light mode */
     qproperty-iconNetworkOnlineColor: #22b14c;
     qproperty-iconNetworkOfflineColor: @cpal.survey;
 

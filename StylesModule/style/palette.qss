@@ -1,38 +1,40 @@
 WidgetsStyleSettings {
     qproperty-warningColor: @c.warning;
     qproperty-errorColor: @c.error;
-    qproperty-normalColor: @ctext.label;
-    qproperty-disabledColor: @ctext.disabled;
-    qproperty-selectionColor: @ctext.active;
-    qproperty-secondaryColor: @ctext.label;
-    qproperty-secondarySelectionColor: @ctext.1;
-    qproperty-secondaryDisabledColor: @ctext.disabled;
-    qproperty-enabledTableColor: @cbg.cell;
-    qproperty-enabledTableAltColor: @cbg.cell2;
-    qproperty-enabledTableTextColor: @ctext.active;
-    qproperty-disabledTableColor: transparent; /* read-only cells: no fill, only editable cells are tinted */
+    qproperty-normalColor: @cTheme.textSecondary;
+    qproperty-disabledColor: @cTheme.textDisabled;
+    qproperty-selectionColor: @cTheme.textDefault;
+    qproperty-secondaryColor: @cTheme.textSecondary;
+    qproperty-secondarySelectionColor: @cTheme.accent;
+    qproperty-secondaryDisabledColor: @cTheme.textDisabled;
+    /* Cloud tables (AgTable .editable-cell): editable cells get a light primary tint (5% light / 10% dark), no stripes;
+       read-only cells no tint; one text color, editable or not */
+    qproperty-enabledTableColor: @cWeb.editableCell;
+    qproperty-enabledTableAltColor: @cWeb.editableCell;
+    qproperty-enabledTableTextColor: @cTheme.textDefault;
+    qproperty-disabledTableColor: transparent;
     qproperty-disabledTableAltColor: transparent;
-    qproperty-disabledTableTextColor: @ctext.label;
+    qproperty-disabledTableTextColor: @cTheme.textDefault;
     qproperty-showFocusMinFrame: 3;
     qproperty-drawerWidth: @cDrawer.widthN; /* side drawers: WidgetsDrawerWidth() */
-    qproperty-placeHolderColor: @ctext.label;
+    qproperty-placeHolderColor: @cTheme.textSecondary;
     qproperty-shadowColor: @cbg.alt;
     qproperty-shadowBlurRadius: 12;
-    qproperty-defaultBlueColor: @ctext.1;
+    qproperty-defaultBlueColor: @cTheme.accent;
     qproperty-errorCellColor: @cbg.ecell;
     qproperty-errorCellAltColor: @cbg.ecell2;
     qproperty-warningCellColor: @cbg.wcell;
     qproperty-warningCellAltColor: @cbg.wcell2;
 
-    qproperty-visualizationTextColor: @ctext.visTextColor;
+    qproperty-visualizationTextColor: @cTheme.textSecondaryOpaque; /* Cloud: axis labels in the secondary text color */
     qproperty-visualizationTextBorderColor: @cbg.control;
-    qproperty-visualizationBackgroundColor: @cbg.2;
+    qproperty-visualizationBackgroundColor: @cTheme.surface;
     qproperty-visualizationBoxColor: @cbg.1;
-    qproperty-visualizationAxisColor: @ctext.disabled;
+    qproperty-visualizationAxisColor: @cTheme.textDisabled;
     qproperty-visualizationFrameColor: @cbg.2;
     qproperty-visualizationAltAxisColor: @cbg.3;
     qproperty-visualizationAltBackgroundColor: @cbg.2;
-    qproperty-visualizationAltTextColor: @ctext.visTextColor;
+    qproperty-visualizationAltTextColor: @cTheme.textSecondaryOpaque;
     qproperty-visualizationAltFrameColor: @cbg.2;
     qproperty-visualizationFrameSelectionColor: @cbg.hover;
     qproperty-visualizationAreaAlpha: @c.areaAlpha;

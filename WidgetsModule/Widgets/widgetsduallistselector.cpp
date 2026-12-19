@@ -179,6 +179,9 @@ public:
     {
         auto result = Super::sizeHint(option, index);
         result.setHeight(qMax(result.height(), SelectedRowHeight));
+        // No width of the text: the row takes the list width (QListView top-to-bottom) and the long path is elided instead of
+        // a horizontal scroll bar under a cut path (DR-19); the full path is the tooltip of the row.
+        result.setWidth(SelectedRowHeight);
         return result;
     }
 };
@@ -208,11 +211,13 @@ QFrame* createCard(QVBoxLayout*& toolbarRow, QHBoxLayout*& toolbar, QVBoxLayout*
     return card;
 }
 
-QLabel* createChip(bool warning)
+QLabel* createChip(bool accent)
 {
     auto* chip = new QLabel(QStringLiteral("0"));
     chip->setProperty("a_chip", true); // web.qss: v-chip size small (20px)
-    chip->setProperty("a_warning", warning);
+    // The Selected counter: the accent chip (onAccent on accent, as the Thread Targets Selected counter); the tonal warning chip
+    // (orange on a light cell) was hard to read in light mode (DR2-09).
+    chip->setProperty("a_accent", accent);
     chip->setAlignment(Qt::AlignCenter);
     return chip;
 }
@@ -247,7 +252,7 @@ WidgetsDualListSelector::WidgetsDualListSelector(QWidget* parent)
     m_leafCount->setObjectName(QStringLiteral("DualListShownCount"));
     toolbar->addWidget(m_leafCount);
     m_search->setObjectName(QStringLiteral("DualListSearch"));
-    m_search->setProperty("a_variant", QStringLiteral("outlined")); // web.qss: v-text-field outlined compact (ai-toolbar-search)
+    m_search->setProperty("a_search", true); // the filled pill of the Cloud toolbar search (widgets.qss), as in Targets / Boundaries
     m_search->setClearButtonEnabled(true);
     WidgetLineEditWrapper(m_search).AddIconAction(IconsManager::GetInstance().GetIcon(Name("Search"))); // the icon of the application (Icons::Search)
     toolbar->addWidget(m_search, 1);
@@ -286,7 +291,8 @@ WidgetsDualListSelector::WidgetsDualListSelector(QWidget* parent)
     m_list->setUniformItemSizes(true);
     m_list->setSelectionMode(QAbstractItemView::NoSelection);
     m_list->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    m_list->setTextElideMode(Qt::ElideLeft); // text-truncate-left: the end of the path stays
+    m_list->setTextElideMode(Qt::ElideMiddle); // the start (database / project) and the end (the trajectory) of the path stay
+    m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_list->setFrameShape(QFrame::NoFrame);
     m_list->setMouseTracking(true);
     m_list->viewport()->installEventFilter(this);

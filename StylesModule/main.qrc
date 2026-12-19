@@ -69,6 +69,7 @@
         <file>style/res/dots-vertical.svg</file>
         <file>style/res/checkbox-checked.svg</file>
         <file>style/res/checkbox-checked-disabled.svg</file>
+        <file>style/res/checkbox-marked-disabled.svg</file>
         <file>style/res/pagesetup.svg</file>
         <file>style/res/cut.svg</file>
         <file>style/res/download.svg</file>
@@ -109,6 +110,7 @@
         <file>aispaces/res/switch-off.svg</file>
         <file>aispaces/res/switch-on-disabled.svg</file>
         <file>aispaces/res/switch-off-disabled.svg</file>
+        <file>aispaces/res/ambient.svg</file>
         <file>aispaces/res/view_left.svg</file>
         <file>aispaces/res/view_top.svg</file>
         <file>style/res/link.svg</file>

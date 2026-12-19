@@ -4,6 +4,8 @@
 #include <QPushButton>
 #include <QCheckBox>
 #include <QKeyEvent>
+#include <QLabel>
+#include <QBoxLayout>
 
 #include "WidgetsModule/Utils/widgethelpers.h"
 
@@ -70,6 +72,42 @@ void WidgetsDialog::Initialize(const std::function<bool (qint32)>& onDone, const
 void WidgetsDialog::SetHeaderText(const FTranslationHandler& text)
 {
     WidgetLabelWrapper(ui->label).WidgetText()->SetTranslationHandler(text);
+}
+
+void WidgetsDialog::MoveHeaderTo(QLabel* titleBarLabel)
+{
+    // Cloud dialog layout (DR-19): the title in the title bar row with the window buttons, not in a row under an empty title bar.
+    // A content with a title row of its own (a child named DialogHeader: "Select AC Offsets" with its info mark) moves it there too.
+    // The labels do not take the mouse: a drag on the title still moves the window (MenuBarMovePane).
+    if(titleBarLabel == nullptr || titleBarLabel->parentWidget() == nullptr) {
+        return;
+    }
+    auto* barLayout = qobject_cast<QBoxLayout*>(titleBarLabel->parentWidget()->layout());
+    const qint32 index = barLayout != nullptr ? barLayout->indexOf(titleBarLabel) : -1;
+    if(index < 0) {
+        return;
+    }
+    auto* header = new QWidget();
+    header->setObjectName(QStringLiteral("DialogTitleBarHeader"));
+    auto* headerLayout = new QHBoxLayout(header);
+    headerLayout->setContentsMargins(ui->verticalLayout->contentsMargins().left(), 0, 0, 0); // aligned with the content below
+    headerLayout->setSpacing(8);
+    ui->label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    WidgetWrapper(ui->label).WidgetVisibility().ConnectFrom(CDL, [](const QString& t) {
+        return !t.isEmpty();
+    }, *WidgetLabelWrapper(ui->label).WidgetText());
+    headerLayout->addWidget(ui->label);
+    auto* contentHeader = m_content != nullptr ? m_content->findChild<QWidget*>(QStringLiteral("DialogHeader")) : nullptr;
+    if(contentHeader != nullptr) {
+        headerLayout->addWidget(contentHeader);
+    }
+    // One title (CR2-04): the window title of the title bar only when the dialog has no header text and no content title row.
+    const bool hasContentHeader = contentHeader != nullptr;
+    WidgetWrapper(titleBarLabel).WidgetVisibility().ConnectFrom(CDL, [hasContentHeader](const QString& t) {
+        return !hasContentHeader && t.isEmpty();
+    }, *WidgetLabelWrapper(ui->label).WidgetText());
+    headerLayout->addStretch(1);
+    barLayout->insertWidget(index + 1, header, 1);
 }
 
 QAbstractButton* WidgetsDialog::AddButton(const WidgetsDialogsManagerButtonStruct& b)

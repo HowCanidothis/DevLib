@@ -1,26 +1,112 @@
 /* TEMP: rules carried over from the QSS backup (_qss_backup_2026-11-24) as is, to be reviewed one by one and moved
    to the regular files (tokens, roles, images only by objectName). Delete a block once it is reviewed. */
 
-/* TEMP (backup style/style.qss) */
+/* ---------------- Date pickers (WidgetsDatetimePopupPicker, WidgetsDateTimeLayout) ---------------- */
+/* As every other field of the app (Cloud: underlined by default, aid-web-vision-app plugins/vuetify.ts): the picker frame
+   carries the line under the value and the calendar button sits inside the field on the right; the editor inside has no
+   line of its own (also on hover / focus / disabled, where the QDateTimeEdit rules of web.qss are more specific). No fill:
+   the old boxed picker with the field background looked disabled in light mode. */
 WidgetsDatetimePopupPicker {
-    border-radius: @cRadius.1;
-    border: 1px solid @cbr.normal;
-    background: @cbg.control;
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: 1px solid @cTheme.textFieldEnabled;
+    border-radius: 0px;
 }
 
-/* TEMP (backup style/style.qss) */
+WidgetsDatetimePopupPicker:hover {
+    border-bottom: 1px solid @cTheme.textDefault;
+}
+
 WidgetsDatetimePopupPicker[a_focus=true] {
-    border: 1px solid @ctext.1;
+    border-bottom: 2px solid @cTheme.accent;
 }
 
-/* TEMP (backup style/style.qss) */
-WidgetsDatetimePopupPicker WidgetsDateTimeEdit {
+WidgetsDatetimePopupPicker[ForceDisabled=true],
+WidgetsDatetimePopupPicker[a_readOnly=true],
+WidgetsDatetimePopupPicker:disabled {
+    border-bottom: 1px dashed @cTheme.transparentBg16;
+}
+
+/* Error (CR-OPEN 6): the picker frame mirrors the error state of its editor (a_error, WidgetsDatetimePopupPicker) or is highlighted
+   itself; the line in the error color, 2px when focused, as the other underlined fields. */
+WidgetsDatetimePopupPicker[a_error=true],
+WidgetsDatetimePopupPicker[Highlighted="1"] {
+    border-bottom: 1px solid @cTheme.error;
+}
+
+WidgetsDatetimePopupPicker[a_error=true][a_focus=true],
+WidgetsDatetimePopupPicker[Highlighted="1"][a_focus=true] {
+    border-bottom: 2px solid @cTheme.error;
+}
+
+WidgetsDatetimePopupPicker WidgetsDateTimeEdit,
+WidgetsDatetimePopupPicker WidgetsDateTimeEdit:hover,
+WidgetsDatetimePopupPicker WidgetsDateTimeEdit:focus,
+WidgetsDatetimePopupPicker WidgetsDateTimeEdit:disabled {
+    background: transparent;
     border: none;
+    padding-left: 0px;
 }
 
-/* TEMP (backup style/style.qss) */
+/* The calendar button inside the field at the right end (reports-07): a 20px icon with a 4px inset. */
+WidgetsDatetimePopupPicker QPushButton#CalendarButton {
+    min-width: @cControl.iconSize;
+    max-width: @cControl.iconSize;
+    min-height: @cControl.iconSize;
+    max-height: @cControl.iconSize;
+    padding: 4px;
+    margin-left: @cControl.spacing;
+}
+
+/* A picker as a table cell editor keeps the cell editor look of web.qss (QAbstractItemView QDateTimeEdit). */
+QAbstractItemView WidgetsDatetimePopupPicker,
+QAbstractItemView WidgetsDatetimePopupPicker:hover {
+    border: 1px solid transparent;
+    border-bottom: 2px solid @cTheme.accent;
+}
+
+/* The caption above an underlined picker: the gap of the other field layouts (WidgetsLineEditLayout: 8px; the date .ui layout
+   spacing is 0, and the tile layout keeps the .ui spacing). The filled tile resets it (web.qss, Filled forms). */
+WidgetsDateTimeLayout QLabel#label {
+    margin-bottom: 8px;
+}
+
+/* ---------------- Group titles (WidgetsGroupBoxLayout) ---------------- */
+/* The title bar of a group (QPushButton#groupBar, a click toggles a collapsable group) is a Cloud section title, not a centered
+   button: left-aligned at the start of the group content, 16px medium as the page section titles (web.qss PageSectionTitle:
+   Cloud BaseWrapper caption; Qt 5: weight 500 -> the TitilliumWeb-SemiBold face, 600 would be Bold), no fill on hover; the
+   collapse chevron at the right end (the room on the right is for it), neutral as BtnSectionCollapse. */
+WidgetsGroupBoxLayout QPushButton#groupBar,
+WidgetsGroupBoxLayout QPushButton#groupBar:hover,
+WidgetsGroupBoxLayout QPushButton#groupBar:pressed {
+    text-align: left;
+    padding: 0px 32px 0px 0px;
+    border: none;
+    background: transparent;
+    font-size: 16px;
+    font-weight: 500;
+    color: @cTheme.textDefault;
+}
+
+WidgetsGroupBoxLayout QLabel#groupIcon[a_opened=true] {
+    image: url("@cPath/chevron-up.svg");
+}
+
+WidgetsGroupBoxLayout QLabel#groupIcon[a_opened=false] {
+    image: url("@cPath/chevron-down.svg");
+}
+
+/* A group without its plate (property a_plain in the .ui): the fields lie in the card as a row under the header (Survey
+   Correction settings, Cloud has no group box there). */
+WidgetsGroupBoxLayout[a_plain=true] {
+    background: transparent;
+    padding: 0px;
+}
+
+/* Segmented switch as the Cloud ai-segmented-tabs (vuetify-global.scss): a neutral gray track (fill-neutral), the selected
+   segment - the selection rule (selection-bg / selection-text), hover - hover-bg, the others - secondary text. */
 WidgetsSwitchLayout {
-    background: @cbg.1;
+    background: @cTheme.fillNeutral;
     padding: @cControl.spacing;
     border-radius: @cRadius.1;
 }
@@ -33,19 +119,19 @@ WidgetsSwitchLayout QPushButton {
 
 /* TEMP (backup style/style.qss) */
 WidgetsSwitchLayout QPushButton:checked {
-    color: @ctext.active;
-    background: @cbg.2;
+    color: @cTheme.selectionText;
+    background: @cTheme.selectionBg;
 }
 
 /* TEMP (backup style/style.qss) */
 WidgetsSwitchLayout QPushButton:!checked {
-    color: @ctext.label;
-    background: @cbg.1;
+    color: @cTheme.textSecondary;
+    background: transparent;
 }
 
 /* TEMP (backup style/style.qss) */
-WidgetsSwitchLayout QPushButton:hover {
-    background: @cbg.hover;
+WidgetsSwitchLayout QPushButton:!checked:hover {
+    background: @cTheme.hoverBg;
 }
 
 /* TEMP (backup style/style.qss) */
@@ -69,15 +155,15 @@ WidgetsSpinBoxLayout QLineEdit#lineedit {
 
 /* TEMP (backup style/style.qss) */
 WidgetsTimePicker {
-    qproperty-clockColor: @cbg.3;
-    qproperty-arrowColor: @ctext.1;
+    qproperty-clockColor: @cTheme.surfaceOverlay;
+    qproperty-arrowColor: @cTheme.accent;
     qproperty-arrowWidth: 2;
 }
 
 /* TEMP (backup style/style.qss) */
 WidgetsTimePicker QLabel[active=true] {
-    color: @ctext.1;
-    background-color: @cbg.hover1;
+    color: @cTheme.accent;
+    background-color: @cTheme.selectionBg;
     font: 14px;
 }
 
@@ -124,7 +210,7 @@ WidgetsTimeWidget QPushButton:pressed:hover {
 
 /* TEMP (backup style/style.qss) */
 WidgetsTimeWidget QPushButton[highlighted=true] {
-    color: @ctext.1;
+    color: @cTheme.accent;
 }
 
 /* TEMP (backup style/style.qss) */
@@ -139,7 +225,7 @@ WidgetsTimeWidget QPushButton[highlighted=false] {
     background-color: transparent;
     font-size: 10px;
     border: none;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
 /* TEMP (backup style/style.qss) */
@@ -156,7 +242,7 @@ WidgetsTimePicker QLabel {
 /* TEMP (backup style/style.qss) */
 WidgetsColorPicker {
     min-height: 28px;
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
     max-height: 28px;
     qproperty-borderRadius: 4px 4px;
 }
@@ -180,13 +266,13 @@ QPushButton#btnDrawer {
     min-height: 60px;
     max-width: 12px;
     max-height: 60px;
-    border: 1px solid @cbg.3;
+    border: 1px solid @cTheme.cardBorder;
     padding: 0px;
     border-top-right-radius: 0px;
     border-bottom-right-radius: 0px;
     margin-left: 23px;
     margin-right: 0px;
-    background: @ctext.1;
+    background: @cTheme.fillNeutral; /* WP2-10: the neutral handle of the current look (Cloud fill-neutral), not the old accent tab */
 }
 
 /* TEMP (backup style/widgets.qss) */
@@ -196,33 +282,33 @@ QPushButton#btnDrawerM {
     min-height: 60px;
     max-width: 12px;
     max-height: 60px;
-    border: 1px solid @cbg.3;
+    border: 1px solid @cTheme.cardBorder;
     padding: 0px;
     border-top-left-radius: 0px;
     border-bottom-left-radius: 0px;
     margin-right: 18px;
     margin-left: 0px;
-    background: @ctext.1;
+    background: @cTheme.fillNeutral; /* WP2-10: the neutral handle of the current look (Cloud fill-neutral), not the old accent tab */
 }
 
 /* TEMP (backup style/widgets.qss) */
 QPushButton#btnDrawer[isOpen=false] {
-    image: url("@cPath/chevron-left-alt.svg");
+    image: url("@cPath/chevron-left.svg");
 }
 
 /* TEMP (backup style/widgets.qss) */
 QPushButton#btnDrawer[isOpen=true] {
-    image: url("@cPath/chevron-right-alt.svg");
+    image: url("@cPath/chevron-right.svg");
 }
 
 /* TEMP (backup style/widgets.qss) */
 QPushButton#btnDrawerM[isOpen=true] {
-    image: url("@cPath/chevron-left-alt.svg");
+    image: url("@cPath/chevron-left.svg");
 }
 
 /* TEMP (backup style/widgets.qss) */
 QPushButton#btnDrawerM[isOpen=false] {
-    image: url("@cPath/chevron-right-alt.svg");
+    image: url("@cPath/chevron-right.svg");
 }
 
 /* TEMP (backup style/widgets.qss) */
@@ -235,10 +321,10 @@ QPushButton#btnDrawerVertical {
     padding: 0px;
     border-bottom-left-radius: 0px;
     border-bottom-right-radius: 0px;
-    border: 1px solid @cbg.3;
+    border: 1px solid @cTheme.cardBorder;
     margin-top: 23px;
     margin-bottom: 0px;
-    background: @ctext.1;
+    background: @cTheme.fillNeutral; /* WP2-10: the neutral handle of the current look (Cloud fill-neutral), not the old accent tab */
 }
 
 /* TEMP (backup style/widgets.qss) */
@@ -251,33 +337,33 @@ QPushButton#btnDrawerVerticalM {
     padding: 0px;
     border-bottom-left-radius: 0px;
     border-bottom-right-radius: 0px;
-    border: 1px solid @cbg.3;
+    border: 1px solid @cTheme.cardBorder;
     margin-top: 18px;
     margin-bottom: 0px;
-    background: @ctext.1;
+    background: @cTheme.fillNeutral; /* WP2-10: the neutral handle of the current look (Cloud fill-neutral), not the old accent tab */
 }
 
 /* TEMP (backup style/widgets.qss) */
 QPushButton#btnDrawerVertical[isOpen=false] {
-    image: url("@cPath/chevron-up-alt.svg");
+    image: url("@cPath/chevron-up.svg");
 }
 
 /* TEMP (backup style/widgets.qss) */
 QPushButton#btnDrawerVertical[isOpen=true] {
-    image: url("@cPath/chevron-down-alt.svg");
+    image: url("@cPath/chevron-down.svg");
 }
 
 /* TEMP (backup style/widgets.qss) */
 QPushButton#btnDrawerVerticalM[isOpen=true] {
-    image: url("@cPath/chevron-up-alt.svg");
+    image: url("@cPath/chevron-up.svg");
 }
 
 /* TEMP (backup style/widgets.qss) */
 QPushButton#btnDrawerVerticalM[isOpen=false] {
-    image: url("@cPath/chevron-down-alt.svg");
+    image: url("@cPath/chevron-down.svg");
 }
 
 /* TEMP (backup style/widgets.qss) */
 WidgetsMonthPicker {
-    background: @cbg.2;
+    background: @cTheme.surfaceOverlay;
 }

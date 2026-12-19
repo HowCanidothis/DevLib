@@ -10,7 +10,6 @@
 MainProgressBar::MainProgressBar(const QSet<Name>& processIds, QWidget* parent, Qt::WindowFlags windowFlags)
     : Super(parent, windowFlags)
     , ui(new Ui::MainProgressBar)
-    , m_counter(0)
     , m_processIds(processIds)
 {
     ui->setupUi(this);
@@ -30,17 +29,19 @@ MainProgressBar::MainProgressBar(const QSet<Name>& processIds, QWidget* parent, 
         }
     }).MakeSafe(m_connections);
 
-    ProcessFactory::Instance().OnIndeterminate.Connect(CONNECTION_DEBUG_LOCATION, [this](size_t, const DescProcessValueState& value){
+    // R3-15: the processes are counted by their value, not by notifications. A process notifies at start, on every title change
+    // (ProcessValue::setTitle) and at the end, so a counter of notifications never came back to 0 after a process that changed
+    // its title: the spinner stayed forever. A finish of a process started before this bar existed changes nothing.
+    ProcessFactory::Instance().OnIndeterminate.Connect(CONNECTION_DEBUG_LOCATION, [this](size_t process, const DescProcessValueState& value){
         if(!m_processIds.contains(value.Id)) {
             return;
         }
-        bool visible = value.IsShouldStayVisible();
-        if(!visible) {
-            --m_counter;
+        if(value.IsShouldStayVisible()) {
+            m_activeProcesses.insert(process);
         } else {
-            ++m_counter;
+            m_activeProcesses.remove(process);
         }
-        setVisible(m_counter > 0);
+        setVisible(!m_activeProcesses.isEmpty());
         ui->ProgressBar->SetMaximum(0);
         ui->ProgressBar->Text = value.Title;
         if(value.IsFromMain) {

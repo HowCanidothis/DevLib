@@ -1,9 +1,9 @@
 #ifndef WIDGETSCOMBOBOXLAYOUT_H
 #define WIDGETSCOMBOBOXLAYOUT_H
 
-#include <QFrame>
 #include <QComboBox>
 
+#include "widgetsfieldtile.h"
 #include "widgetslayoutcomponent.h"
 
 namespace Ui {
@@ -13,14 +13,14 @@ class WidgetsComboBoxLayout;
 class QLabel;
 class QComboBox;
 class QHBoxLayout;
-class WidgetsComboBoxLayout : public QFrame
+class WidgetsComboBoxLayout : public WidgetsFieldTileBase
 {
     Q_OBJECT
     Q_PROPERTY(QString title READ title WRITE setTitle)
     Q_PROPERTY(bool editable READ editable WRITE setEditable)
     Q_PROPERTY(bool hasButton READ hasButton WRITE setHasButton)
     Q_PROPERTY(Qt::Orientation orientation READ orientation WRITE setOrientation)
-    using Super = QFrame;
+    using Super = WidgetsFieldTileBase;
 
 public:
     explicit WidgetsComboBoxLayout(QWidget *parent = nullptr);
@@ -41,6 +41,7 @@ public:
 
     QString title() const;
     bool editable() const;
+
 
 public slots:
     void setTitle(const QString& title);

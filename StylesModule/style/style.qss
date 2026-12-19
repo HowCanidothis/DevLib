@@ -3,7 +3,9 @@
    Logic: every padding is either the inner padding of a control (cControl.padding / paddingV),
    a small gap at a control (cControl.spacing), or a container padding / gap (cContainer.padding / spacing).
    A button without a_control is the default button; a_control (enum ButtonRole) is used only for layout variants
-   (Icon = square, Save, Reset, AddIcon, Tab, IconWithText). Project rules go to aispaces/style.qss. */
+   (Icon = square, Save, Reset, AddIcon, Tab, IconWithText). Project rules go to aispaces/style.qss.
+   Colors: the theme tokens cTheme.* (Cloud CLOUD-15501 themes, aid-web-vision-app src/assets/themeTypes.ts: surface, overlay,
+   field, selection, hover, text, accent) - computed from the theme palette for the light / dark mode. */
 
 /* ---------------- Base ---------------- */
 
@@ -12,13 +14,13 @@ QWidget {
     font-size: @cFont.text;
     padding: 0px;
     border: none;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     background: transparent;
 }
 
 /* Any disabled widget: dimmed text. */
 QWidget:disabled {
-    color: @ctext.disabled;
+    color: @cTheme.textDisabled;
 }
 
 /* Read-only widgets and widgets locked by a connector (property ForceDisabled: the widget stays enabled,
@@ -26,9 +28,9 @@ QWidget:disabled {
 QWidget[readOnly=true],
 QWidget[ForceDisabled=true] {
     background-color: transparent;
-    color: @ctext.label;
-    selection-background-color: @cbg.hover;
-    selection-color: @ctext.label;
+    color: @cTheme.textSecondary;
+    selection-background-color: @cTheme.hoverBg;
+    selection-color: @cTheme.textSecondary;
 }
 
 QLabel[a_label=true] {
@@ -40,39 +42,55 @@ QLabel[a_label=true] {
 /* Titles: Title (view / group), MinorTitle (sub-group), DialogTitle (dialog header). */
 QLabel[Title=true] {
     font-size: @cFont.title;
-    color: @ctext.active;
+    font-weight: 500; /* Cloud: titles are medium. Qt 5 maps a CSS weight to weight / 8: 500 -> 62 = the TitilliumWeb-SemiBold face */
+    color: @cTheme.textDefault;
 }
 
 QLabel[MinorTitle=true] {
     font-size: @cFont.text;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
 QLabel[DialogTitle] {
     font-size: @cFont.dialogTitle;
     max-height: 40px;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
 QLabel[a_focus=true] {
-    color: @ctext.1;
+    color: @cTheme.accent;
+}
+
+/* Navigation lists (a_navList: the Settings sections): the Cloud active list item in both modes - primary 12% with primary
+   text (the generic selection was solid accent in light and a dim tint in dark) */
+QListView[a_navList=true]::item:selected {
+    border: 1px solid transparent;
+    background: @cTheme.accentA12;
+    color: @cTheme.accent;
+}
+
+/* A picture printed on white (the report logo of Settings, WidgetsPicturePicker a_printPreview): previewed on white in both
+   modes, a dark logo vanished on the dark dialog */
+QLabel[a_printPreview=true] {
+    background: #FFFFFF;
+    border-radius: @cRadius.1;
 }
 
 /* ---------------- Input controls ---------------- */
 /* Outer height = cControl.height (contents) + 1px border on each side (32px), left and right padding cControl.padding. */
 
 QLineEdit, QDateTimeEdit, QSpinBox, QDoubleSpinBox, QComboBox {
-    background: @cbg.control;
+    background: @cTheme.fieldBackground;
     padding-left: @cControl.padding;
     padding-right: @cControl.padding;
     min-height: @cControl.height;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     border-radius: @cRadius.1;
     border: 1px solid @cbr.normal;
     /* The fill stays inside the border: otherwise its rounded edge shows through the antialiased corners of the border. */
     background-clip: padding;
-    selection-background-color: @ctext.1;
-    selection-color: @ctext.active;
+    selection-background-color: @cTheme.accent;
+    selection-color: @cTheme.onAccent;
 }
 
 QSpinBox, QDoubleSpinBox {
@@ -88,14 +106,14 @@ QLineEdit {
 /* Multiline fields (Figma "BHA": DD Comments): the look of a line field, text inset by the control paddings.
    The viewport is transparent, the fill and the rounded border are drawn by the frame. */
 QTextEdit, QPlainTextEdit {
-    background: @cbg.control;
+    background: @cTheme.fieldBackground;
     border-radius: @cRadius.1;
     border: 1px solid @cbr.normal;
     background-clip: padding;
     padding: @cControl.paddingV @cControl.padding;
-    color: @ctext.active;
-    selection-background-color: @ctext.1;
-    selection-color: @ctext.active;
+    color: @cTheme.textDefault;
+    selection-background-color: @cTheme.accent;
+    selection-color: @cTheme.onAccent;
 }
 
 QTextEdit QWidget#qt_scrollarea_viewport, QPlainTextEdit QWidget#qt_scrollarea_viewport {
@@ -103,11 +121,11 @@ QTextEdit QWidget#qt_scrollarea_viewport, QPlainTextEdit QWidget#qt_scrollarea_v
 }
 
 QTextEdit[readOnly=false]:hover, QPlainTextEdit[readOnly=false]:hover {
-    border: 1px solid @cbr.hover;
+    border: 1px solid @cTheme.textDefault;
 }
 
 QTextEdit[readOnly=false]:focus, QPlainTextEdit[readOnly=false]:focus {
-    border: 1px solid @cbr.inputActive;
+    border: 1px solid @cTheme.accent;
 }
 
 QSpinBox::up-button, QSpinBox::down-button {
@@ -118,14 +136,14 @@ QLineEdit[readOnly=false]:hover,
 QSpinBox[readOnly=false]:hover,
 QDoubleSpinBox[readOnly=false]:hover,
 QComboBox:hover:!open {
-    border: 1px solid @cbr.hover;
+    border: 1px solid @cTheme.textDefault;
 }
 
 QLineEdit[readOnly=false]:focus,
 QSpinBox[readOnly=false]:focus,
 QDoubleSpinBox[readOnly=false]:focus,
 QComboBox[a_focus=true] {
-    border: 1px solid @cbr.inputActive;
+    border: 1px solid @cTheme.accent;
 }
 
 QComboBox::drop-down {
@@ -139,6 +157,11 @@ QComboBox::down-arrow {
     image: url("@cPath/arrow-down.svg");
     width: @cControl.iconSize;
     height: @cControl.iconSize;
+}
+
+/* Locked form (padlock closed) = read-only: the combo box does not open, so it shows no arrow */
+QComboBox[ForceDisabled=true]::down-arrow {
+    image: none;
 }
 
 /* Editors inside item view cells fill the cell. */
@@ -155,7 +178,7 @@ QAbstractItemView QComboBox {
    font size cFont.small. Variants by content: text, start icon (QIcon), end icon (menu indicator), square (role Icon). */
 
 QAbstractButton {
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     background: transparent;
     border-radius: @cRadius.1;
     outline: 0;
@@ -172,13 +195,21 @@ QPushButton:hover, QToolButton:hover,
 QPushButton:pressed, QToolButton:pressed,
 QPushButton:checked, QToolButton:checked,
 QPushButton:open, QToolButton:open {
-    background: @cbg.hover;
+    background: @cTheme.hoverBg;
 }
 
+/* Flat buttons stay flat when disabled (a grey tile made "Add Logo" / "Add Station" look more clickable than enabled
+   buttons); the filled roles 2 / 3 / 6 get the grey disabled fill below, as Cloud disabled filled buttons. */
 QPushButton:disabled, QToolButton:disabled,
 QAbstractButton[ForceDisabled=true] {
-    color: @ctext.disabled;
-    background: @cbg.disabled;
+    color: @cTheme.textDisabled;
+    background: transparent;
+}
+
+/* A locked check box / radio button (padlock closed, ForceDisabled) is read-only: the normal text (the rule above and
+   QWidget[ForceDisabled=true] dimmed it); a really disabled one stays dimmed (QWidget:disabled). */
+QCheckBox[ForceDisabled=true], QRadioButton[ForceDisabled=true] {
+    color: @cTheme.textDefault;
 }
 
 /* End icon: the arrow of a button with a menu; it points up while the menu is open. */
@@ -203,18 +234,18 @@ WidgetsCaptionButton {
 
 /* Accented caption button (role AddIconAccented): the text label is white on the accent fill. */
 WidgetsCaptionButton[a_control="6"] QLabel {
-    color: @c.white;
+    color: @cTheme.onAccent;
 }
 
 WidgetsCaptionButton QLabel[a_label=true] {
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
 }
 
 /* ---------------- Check boxes ---------------- */
 /* QCheckBox and check boxes in item views: indicator cControl.imageSize (20px), gap to the text cControl.spacing. */
 
 QCheckBox {
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     background: transparent;
     padding: @cControl.spacing;
     spacing: @cControl.spacing;
@@ -225,7 +256,7 @@ QCheckBox:hover {
 }
 
 QCheckBox:focus {
-    color: @ctext.1;
+    color: @cTheme.accent;
 }
 
 QCheckBox::indicator,
@@ -256,7 +287,7 @@ QCheckBox::indicator:unchecked:disabled {
 }
 
 QCheckBox::indicator:checked:disabled {
-    image: url("@cPath/checkbox-checked-disabled.svg");
+    image: url("@cPath/checkbox-marked-disabled.svg"); /* Cloud mdi-checkbox-marked, dimmed (checkbox-checked.svg) */
 }
 
 /* ---------------- Radio buttons ---------------- */
@@ -315,7 +346,12 @@ QPushButton[a_control="1"]:checked, QToolButton[a_control="1"]:checked {
 }
 
 QPushButton[a_control="1"]:checked:hover, QToolButton[a_control="1"]:checked:hover {
-    background: @cbg.hover;
+    background: @cTheme.hoverBg;
+}
+
+/* Disabled icon buttons are flat: a tile on a button that cannot be pressed made it look more clickable than the enabled ones. */
+QPushButton[a_control="1"]:disabled, QToolButton[a_control="1"]:disabled {
+    background: transparent;
 }
 
 /* No end icon: square buttons (burgers and other icon-only menu buttons), role MenuNoArrow (a menu button
@@ -329,8 +365,8 @@ QPushButton[a_control="9"]::menu-indicator, QToolButton[a_control="9"]::menu-ind
 
 /* Roles (a_control = enum ButtonRole). Size comes from the default button, a role sets only colors. */
 QAbstractButton[a_control="2"] { /* Save: primary */
-    color: @c.white;
-    background: @cbtn.primary;
+    color: @cTheme.onAccent;
+    background: @cTheme.accent;
 }
 
 QAbstractButton[a_control="3"] { /* Reset: destructive */
@@ -338,11 +374,26 @@ QAbstractButton[a_control="3"] { /* Reset: destructive */
     background: @c.error;
 }
 
-QAbstractButton[a_control="2"]:hover, QAbstractButton[a_control="2"]:pressed,
-QAbstractButton[a_control="3"]:hover, QAbstractButton[a_control="3"]:pressed,
-QAbstractButton[a_control="6"]:hover, QAbstractButton[a_control="6"]:pressed {
-    color: @ctext.active;
-    background: @cbg.hover;
+/* Filled buttons keep their fill on hover / press (Vuetify: the text color overlaid at 8% / 16%), not the grey of the default
+   button: the primary button turned grey under the mouse (SD2 low) */
+QAbstractButton[a_control="2"]:hover, QAbstractButton[a_control="6"]:hover {
+    color: @cTheme.onAccent;
+    background: @cTheme.accentHover;
+}
+
+QAbstractButton[a_control="2"]:pressed, QAbstractButton[a_control="6"]:pressed {
+    color: @cTheme.onAccent;
+    background: @cTheme.accentPressed;
+}
+
+QAbstractButton[a_control="3"]:hover {
+    color: @c.white;
+    background: @cTheme.errorHover;
+}
+
+QAbstractButton[a_control="3"]:pressed {
+    color: @c.white;
+    background: @cTheme.errorPressed;
 }
 
 /*QAbstractButton[a_control="4"] {  *//* Cancel style */
@@ -354,32 +405,41 @@ QToolButton[a_control="9"] {
 }
 
 QAbstractButton[a_control="10"] { /* Selector: filled by default; hover, pressed, open and disabled - as the default button */
-    background: @cbtn.secondary;
+    background: @cTheme.fillNeutral; /* Cloud fill-neutral: the neutral gray pill */
+    /* No text-align here: with an icon and a menu, QStyleSheetStyle then sized and drew the button without its text
+       (round 2: the reference selectors showed only the colored dash) */
 }
 
 /* The role rule above outweighs the default button states (same specificity, later in the file): repeated here. */
 QAbstractButton[a_control="10"]:hover, QAbstractButton[a_control="10"]:pressed, QAbstractButton[a_control="10"]:open {
-    background: @cbg.hover;
+    background: @cTheme.hoverBg;
 }
 
 QAbstractButton[a_control="10"]:disabled {
-    background: @cbg.disabled;
+    background: @cTheme.border;
+    color: @cTheme.textSecondary; /* a read-only reference (Quick Plan, Projections): readable (4.5:1), not the disabled gray */
+}
+
+/* A read-only selector does not open: no arrow */
+QPushButton[a_control="10"]:disabled::menu-indicator {
+    image: none;
+    width: 0px;
 }
 
 QAbstractButton[a_control="5"] { /* AddIcon */
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     text-align: left;
 }
 
 QAbstractButton[a_control="6"] { /* AddIconAccented: accent fill, white text and icon; the default icon is plus */
-    color: @c.white;
-    background: @cbtn.primary;
+    color: @cTheme.onAccent;
+    background: @cTheme.accent;
     text-align: left;
     qproperty-icon: url("@cPath/plus-onaccent.svg");
 }
 
 QAbstractButton[a_control="8"] { /* AddIconCounter: the right padding reserves room for the counter badge */
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     text-align: left;
     padding-right: @cControl.counterPadding;
 }
@@ -399,45 +459,57 @@ QLabel[a_counter=true] {
 }
 
 QAbstractButton[a_control="13"] { /* IconWithText */
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     text-align: left;
 }
 
 QAbstractButton[a_control="5"]:checked,
 QAbstractButton[a_control="13"]:checked {
-    color: @ctext.1;
+    color: @cTheme.accent;
+    background: transparent;
+}
+
+/* The text color of these roles has the specificity of the disabled rule above and comes later: disabled / locked again here
+   (Add Station, Add Logo kept the full text color). */
+QAbstractButton[a_control="5"]:disabled,
+QAbstractButton[a_control="8"]:disabled,
+QAbstractButton[a_control="13"]:disabled,
+QAbstractButton[a_control="5"][ForceDisabled=true],
+QAbstractButton[a_control="8"][ForceDisabled=true],
+QAbstractButton[a_control="13"][ForceDisabled=true] {
+    color: @cTheme.textDisabled;
     background: transparent;
 }
 
 QAbstractButton[a_control="7"] { /* Tab: icon + text, the active tab is filled */
     text-align: left;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     font-size: @cFont.text;
     border-radius: @cRadius.1;
     padding: 0px @cControl.padding;
 }
 
 QAbstractButton[a_control="7"]:hover { /* Tab */
-    background: @cbg.hover;
+    background: @cTheme.hoverBg;
 }
 
-QAbstractButton[a_control="7"]:checked { /* Tab: no accent text on the accent fill */
-    color: @ctext.active;
-    background: @cbg.selected;
+QAbstractButton[a_control="7"]:checked { /* Tab: the Cloud selection rule (selection-bg / selection-text) */
+    color: @cTheme.selectionText;
+    background: @cTheme.selectionBg;
 }
 
 QAbstractButton[a_control="2"]:disabled,
 QAbstractButton[a_control="3"]:disabled,
 QAbstractButton[a_control="6"]:disabled {
-    color: @ctext.disabled;
-    background: @cbg.disabled;
+    color: @cTheme.textDisabled;
+    background: @cTheme.border;
 }
 
 /* ---------------- Menus ---------------- */
 
 QMenuBar {
     font-size: @cFont.text;
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
 }
 
 QMenuBar::item {
@@ -445,11 +517,11 @@ QMenuBar::item {
 }
 
 QMenuBar::item:selected {
-    background: @cbg.hover;
+    background: @cTheme.hoverBg;
 }
 
 QMenuBar::item:pressed {
-    background: @cbg.3;
+    background: @cTheme.surfaceOverlay;
 }
 
 /* Icon and text (Qt with QSS): the icon is drawn 16px at the item left + QMenu::icon left, the text starts at the item
@@ -458,28 +530,31 @@ QMenuBar::item:pressed {
 QMenu {
     padding: @cContainer.padding 0px;
     icon-size: @cControl.imageSize;
-    border-radius: @cRadius.1;
-    background: @cbg.3;
-    color: @ctext.active;
+    border-radius: @cAppearance.radius; /* Cloud: menus follow the Corner rounding setting, as widget cards */
+    background: @cTheme.surfaceOverlay; /* Cloud surface-overlay: menus, dropdown lists, selectors */
+    border: 1px solid @cTheme.sheetBorder; /* Cloud menu-shadow: the hairline edge (a white menu over a white card) */
+    color: @cTheme.textDefault;
     font-size: @cFont.small;
 }
 
 QMenu::item {
     padding: 0px @cMenu.itemPaddingRight 0px @cControl.padding; /* the right gap equals the left one */
-    min-height: @cControl.height;
+    min-height: @cMenu.itemHeight; /* Cloud: 40px menu rows */
     background: transparent;
 }
 
 QMenu::item:selected {
-    background: @cbg.hover;
+    background: @cTheme.hoverBg;
 }
 
+/* Selected item: the Cloud selection rule - blue background (selection-bg) with selection-text; gray (hover-bg) is never "selected". */
 QMenu::item:checked {
-    color: @ctext.1;
+    color: @cTheme.selectionText;
+    background: @cTheme.selectionBg;
 }
 
 QMenu::item:!enabled {
-    color: @ctext.disabled;
+    color: @cTheme.textDisabled;
 }
 
 QMenu::icon {
@@ -489,21 +564,22 @@ QMenu::icon {
 /* Menu item drawn by a label (QWidgetAction, WPSCMenuLabelAction): the look of QMenu::item above. */
 QMenu QLabel#MenuLabelItem {
     padding: 0px @cMenu.itemPaddingRight 0px @cControl.padding;
-    min-height: @cControl.height;
+    min-height: @cMenu.itemHeight;
     background: transparent;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
 QMenu QLabel#MenuLabelItem:hover {
-    background: @cbg.hover;
+    background: @cTheme.hoverBg;
 }
 
 QMenu QLabel#MenuLabelItem[Checked=true] {
-    color: @ctext.1;
+    color: @cTheme.selectionText;
+    background: @cTheme.selectionBg;
 }
 
 QMenu QLabel#MenuLabelItem:!enabled {
-    color: @ctext.disabled;
+    color: @cTheme.textDisabled;
 }
 
 QMenu::separator {
@@ -525,14 +601,14 @@ QMenu::right-arrow {
 }
 
 QWidget[ActionWidget=true] {
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     font-size: @cFont.text;
     border-radius: 0px;
     padding: @cControl.paddingV @cControl.padding;
 }
 
 QAbstractButton[ActionWidget=true]:hover {
-    background: @cbg.hover;
+    background: @cTheme.hoverBg;
 }
 
 QPushButton[ActionWidget=true] {
@@ -540,7 +616,7 @@ QPushButton[ActionWidget=true] {
 }
 
 QPushButton[ActionWidget=true]:checked {
-    color: @ctext.1;
+    color: @cTheme.accent;
 }
 
 /* ---------------- Calendar (QCalendarWidget / WidgetsCalendarWidget) ---------------- */
@@ -548,21 +624,60 @@ QPushButton[ActionWidget=true]:checked {
    Month arrows: widgets.qss (by object name). Days out of the allowed range - disabled text without a frame. */
 QCalendarWidget QAbstractItemView {
     font-weight: bold;
-    background-color: @cbg.control;
+    background-color: @cTheme.fieldBackground;
     alternate-background-color: transparent;
-    selection-background-color: @cbg.hover1;
-    selection-color: @ctext.1;
+    selection-background-color: @cTheme.selectionBg;
+    selection-color: @cTheme.selectionText;
 }
 
 QCalendarWidget QAbstractItemView:disabled {
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
 }
 
 WidgetsCalendarWidget {
     qproperty-outOfRangeBorder: transparent;
-    qproperty-outOfRangeColor: @ctext.disabled;
+    qproperty-outOfRangeColor: @cTheme.textDisabled;
     qproperty-outOfRangeBackground: transparent;
-    qproperty-selectedDatesBackground: @ctext.1;
+    qproperty-selectedDatesBackground: @cTheme.accent;
+}
+
+/* The calendar popup of the date fields (WidgetsDateTimeWidget in the menu of WidgetsDatetimePopupPicker / DelegatesDate): the
+   Cloud / QML date picker (v-date-picker, DateField.qml) - the flat menu plate (QMenu: surface-overlay, the 1px sheetBorder
+   edge) without the gray field-colored day grid and header bar, regular weekday names in the secondary text, the days as plain
+   text, the selected day a round accent plate with white text and today a ring (WidgetsCalendarWidget::flatDays paints them).
+   Keyed off WidgetsDateTimeWidget: other calendars and other menus keep their look. */
+WidgetsDateTimeWidget QCalendarWidget QAbstractItemView {
+    font-weight: 400;
+    background-color: transparent;
+    alternate-background-color: transparent;
+    selection-background-color: transparent;
+    selection-color: @cTheme.textDefault;
+    color: @cTheme.textDefault;
+}
+
+WidgetsDateTimeWidget QCalendarWidget QWidget#qt_calendar_navigationbar {
+    background: transparent;
+}
+
+WidgetsDateTimeWidget QCalendarWidget QToolButton {
+    background: transparent;
+    border: none;
+    color: @cTheme.textDefault;
+    font-weight: 500;
+}
+
+WidgetsDateTimeWidget QCalendarWidget QToolButton:hover {
+    background: @cTheme.hoverBg;
+    border-radius: @cRadius.1;
+}
+
+WidgetsDateTimeWidget WidgetsCalendarWidget {
+    qproperty-flatDays: true;
+    qproperty-dayColor: @cTheme.textDefault;
+    qproperty-mutedDayColor: @cTheme.textDisabled;
+    qproperty-accentColor: @cTheme.accent;
+    qproperty-headerColor: @cTheme.textSecondary;
+    qproperty-selectedDatesBackground: @cTheme.hoverBg;
 }
 
 /* ---------------- Splitters ---------------- */
@@ -581,12 +696,12 @@ QSplitter::handle {
 
 QSplitter::handle:horizontal {
     width: @cSplitter.handleSize;
-    border-left: 1px solid @cbg.disabled;
+    border-left: 1px solid @cTheme.border;
 }
 
 QSplitter::handle:vertical {
     height: @cSplitter.handleSize;
-    border-top: 1px solid @cbg.disabled;
+    border-top: 1px solid @cTheme.border;
 }
 
 QSplitter[inner=true]::handle:horizontal {
@@ -598,7 +713,7 @@ QSplitter[inner=true]::handle:vertical {
 }
 
 QSplitter[a_hovered_sh=true]::handle {
-    border-color: @ctext.disabled;
+    border-color: @cTheme.textDisabled;
 }
 
 /* ---------------- Tabs ---------------- */
@@ -619,12 +734,12 @@ QTabBar::tab {
    2px accent line under it, the others - ctext.label without a line. */
 WidgetsTabBarLayout {
     qproperty-buttonsGap: @cControl.spacingN;
-    background: @cbg.plate;
+    background: @cTheme.surfaceInset; /* Cloud surface-inset: recessed areas inside cards (tabs) */
     border-radius: @cRadius.1;
 }
 
 WidgetsTabBarLayout QAbstractButton[a_control="7"] {
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
     background: transparent;
     border: none;
     border-bottom: 2px solid transparent;
@@ -632,14 +747,14 @@ WidgetsTabBarLayout QAbstractButton[a_control="7"] {
 }
 
 WidgetsTabBarLayout QAbstractButton[a_control="7"]:hover {
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     background: transparent;
 }
 
 WidgetsTabBarLayout QAbstractButton[a_control="7"]:checked {
-    color: @ctext.1;
+    color: @cTheme.accent;
     background: transparent;
-    border-bottom-color: @ctext.1;
+    border-bottom-color: @cTheme.accent;
 }
 
 /* ---------------- Window title bar ---------------- */
@@ -648,7 +763,7 @@ WidgetsTabBarLayout QAbstractButton[a_control="7"]:checked {
 MenuBarMovePane {
     min-height: @cWindow.titleBarHeight;
     max-height: @cWindow.titleBarHeight;
-    background: @cbg.1;
+    background: @cTheme.background;
 }
 
 /* ---------------- Scroll bars ---------------- */
@@ -669,13 +784,14 @@ QScrollBar:horizontal {
     height: @cScroll.thickness;
 }
 
+/* Cloud: the thumb is opaque (scrollbar-thumb), a semi-transparent one got lost on glass cards. */
 QScrollBar::handle {
-    background: @cbr.scroll;
+    background: @cTheme.scrollbarThumb;
     border-radius: @cScroll.radius;
 }
 
 QScrollBar::handle:hover {
-    background: @ctext.label;
+    background: @cTheme.scrollbarThumbHover;
 }
 
 QScrollBar::handle:vertical {
@@ -717,7 +833,7 @@ WidgetsHeaderLayout {
 
 WidgetsDateTimeWidget {
     padding: @cContainer.padding;
-    background: @cbg.control;
+    background: transparent; /* the menu plate (surface-overlay) shows through: no gray field-colored block in the popup */
 }
 
 /* ---------------- Separators ---------------- */
@@ -727,13 +843,14 @@ QFrame[VSeparator=true] {
     border: none;
     min-width: 1px;
     max-width: 1px;
-    background: @cbg.disabled; /* as QMenu::separator and the drawer HLine */
+    background: @cTheme.border; /* as QMenu::separator and the drawer HLine */
 }
 
 /* ---------------- Dialogs ---------------- */
+/* Cloud dialog-surface: one step lighter than the page in dark mode, so the dialog reads as raised; a hairline border. */
 QDialog {
-    background: @cbg.2;
-    border: 1px solid @cbg.3;
+    background: @cTheme.dialogSurface;
+    border: 1px solid @cTheme.cardBorder;
 }
 
 /* Cover over the main window while a modal dialog is open (CFramelessWindow, property a_cover). The cover is a separate
@@ -768,30 +885,30 @@ QTreeView::item, QTableView::item {
 }
 
 QTreeView::item:hover {
-    background: @cbg.hover;
+    background: @cTheme.hoverBg;
 }
 
 /* Selected item: accent outline, active text (restored from the backup). */
 QTreeView::item:selected, QListView::item:selected, QColumnView::item:selected {
-    border: 1px solid @ctext.1;
-    color: @ctext.active;
+    border: 1px solid @cTheme.accent;
+    color: @cTheme.textDefault;
 }
 
 QListView::item {
     border: 1px solid transparent;
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
 }
 
 QTableView::item:selected {
-    background-color: @ctext.1;
-    color: @ctext.label;
+    background-color: @cTheme.selectionBg;
+    color: @cTheme.selectionText;
 }
 
 QTableView::item:selected:!active {
     background: none;
     border: none;
-    border-bottom: 1px solid @cbg.disabled;
-    color: @ctext.label;
+    border-bottom: 1px solid @cTheme.border;
+    color: @cTheme.textSecondary;
 }
 
 /* Branches: no lines and no fill, arrows for folders. */
@@ -816,23 +933,24 @@ QTreeView::branch:has-children:open {
 QTableView {
     qproperty-showGrid: 0;
     qproperty-alternatingRowColors: 1;
-    gridline-color: @cbg.3;
+    gridline-color: @cTheme.border;
 }
 
 WidgetsTableViewBase {
     qproperty-defaultRowHeight: @cTable.rowHeight;
-    qproperty-selectionColor: @ctext.1;
-    qproperty-hoverColor: @cbg.widget;
+    qproperty-selectionColor: @cTheme.accent;
+    qproperty-hoverColor: @cTheme.hoverBg;
 }
 
 /* Column selector ("burger") over a table header: the header background, so it covers the header text under it. */
 WidgetsResizableHeaderAttachmentShowColumnsButton {
-    background: @cbg.plate;
+    background: @cTheme.surface;
 }
 
+/* Opaque on hover too (the header text is under it): border is the dense fill of the theme. */
 WidgetsResizableHeaderAttachmentShowColumnsButton:hover,
 WidgetsResizableHeaderAttachmentShowColumnsButton:open {
-    background: @cbg.hover;
+    background: @cTheme.border;
 }
 
 /* Top-left corner of a table (between the headers): like a header section. */
@@ -841,7 +959,7 @@ QTableCornerButton::section {
     border-top-left-radius: @cRadius.1; /* the top-left corner of the table */
     background: transparent; /* like the header */
     border: none;
-    border-bottom: 1px solid @cbg.disabled;
+    border-bottom: 1px solid @cTheme.border;
 }
 
 /* Header background cbg.2 (the burger of the column selector uses the same). */
@@ -854,15 +972,17 @@ QHeaderView {
 /* "border: none" first: Qt draws a native section (and ignores border-bottom) while the top border style stays native. */
 QHeaderView::section {
     text-align: left;
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
     background: transparent;
     border: none;
-    border-bottom: 1px solid @cbg.disabled;
+    border-bottom: 1px solid @cTheme.border;
 }
 
+/* Cloud ag-header-cell: 8px left, 4px right. The headers of WidgetsTableViewBase (WidgetsResizableHeaderAttachment) paint the
+   title themselves with the paddings of their properties (web.qss); these paddings are for the other headers. */
 QHeaderView::section::horizontal {
-    padding-left: 28px; /* room for the sort arrow: cControl.iconSize + 2 * cControl.spacing */
-    padding-right: @cControl.spacing;
+    padding-left: @cControl.padding;
+    padding-right: @cControl.padding; /* DR3-12: a right-aligned title ends 8px before the next title */
 }
 
 QHeaderView::section::vertical {
@@ -870,12 +990,12 @@ QHeaderView::section::vertical {
     padding-bottom: @cControl.paddingV;
 }
 
+/* The sort icon is 16 px as Cloud (agColumnHeader.vue); WidgetsResizableHeaderAttachment paints it before the title text in a
+   16 x 16 rect (no padding here: it would shrink the image), its 4 px gap is the header property sortArrowSpacing. */
 QHeaderView::down-arrow, QHeaderView::up-arrow {
-    subcontrol-position: center left;
-    width: @cControl.iconSize;
-    height: @cControl.iconSize;
-    padding-left: @cControl.spacing;
-    padding-right: @cControl.spacing;
+    subcontrol-position: center right;
+    width: 16px;
+    height: 16px;
 }
 
 QHeaderView::down-arrow {
@@ -900,10 +1020,10 @@ WidgetsHoverButton {
     background: transparent;
     qproperty-iconSize: @cHoverControl.icon @cHoverControl.icon;
     qproperty-plateSize: @cHoverControl.plateN;
-    qproperty-plateColor: @cbg.2;
-    qproperty-plateHoverColor: @cbg.hover;
-    qproperty-glyphColor: @ctext.label;
-    qproperty-glyphHoverColor: @ctext.active;
+    qproperty-plateColor: @cTheme.surface;
+    qproperty-plateHoverColor: @cTheme.border;
+    qproperty-glyphColor: @cTheme.textSecondary;
+    qproperty-glyphHoverColor: @cTheme.textDefault;
     qproperty-shadowColor: @cHoverControl.shadow;
 }
 
@@ -912,6 +1032,6 @@ WidgetsHoverButton {
    no place. */
 QFrame[a_dirty=true] {
     border: 3px solid @c.warning;
-    border-radius: @cRadius.1;
+    border-radius: @cAppearance.radius; /* the radius of the card (Corner rounding) */
     background: transparent;
 }

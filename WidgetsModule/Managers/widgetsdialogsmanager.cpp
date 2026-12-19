@@ -338,9 +338,23 @@ qint32 WidgetsDialogsManager::ShowDialog(WidgetsDialog* dialog, const DescShowDi
 
 void WidgetsDialogsManager::ResizeDialogToDefaults(QWidget* dialog) const
 {
-    auto* desktop = QApplication::desktop();
-    auto size = desktop->screenGeometry(dialog);
-    dialog->resize(2 * size.width() / 3, 2 * size.height() / 3);
+    // The reference is the window the dialog belongs to (its parent window, else the default parent - the main window): 2/3 of
+    // the screen made a dialog bigger than the application window on a large monitor, and it was clipped. The main window
+    // itself (main.cpp) and a dialog without a shown window to belong to keep the screen reference.
+    QWidget* reference = dialog->parentWidget() != nullptr ? dialog->parentWidget()->window() : GetParentWindow();
+    if(reference == nullptr || reference == dialog || !reference->isVisible() || reference->isMinimized()) {
+        auto* desktop = QApplication::desktop();
+        auto size = desktop->screenGeometry(dialog);
+        dialog->resize(2 * size.width() / 3, 2 * size.height() / 3);
+        return;
+    }
+    // 2/3 of the window, never larger than it (a minimum size of the dialog still wins, resize keeps it), centered on it.
+    const QRect area = reference->geometry();
+    const QSize size = QSize(2 * area.width() / 3, 2 * area.height() / 3).expandedTo(dialog->minimumSize()).boundedTo(area.size());
+    dialog->resize(size);
+    if(dialog->isWindow()) {
+        dialog->move(area.center() - QPoint(dialog->width() / 2, dialog->height() / 2));
+    }
 }
 
 void WidgetsDialogsManager::SetDefaultParentWindow(QWidget* window)
@@ -448,6 +462,15 @@ void WidgetsDialogsManager::MakeFrameless(QWidget* widget, bool attachMovePane, 
         pane = new MenuBarMovePane(widget);
         pane->setProperty("a_type", movePaneId);
         contentWithPaneWidgetLayout->addWidget(pane);
+        // Cloud dialog layout: the dialog title in the title bar row with the close button (it was under an empty 40px strip).
+        // The minimum size is measured again without the header row that moved (CR2-04: a blank line stayed at the bottom).
+        if(auto* dialog = qobject_cast<WidgetsDialog*>(widget)) {
+            dialog->MoveHeaderTo(pane->GetTitleWidget());
+            if(sizeHintProperty.isNull()) {
+                widget->layout()->invalidate();
+                size = widget->layout()->sizeHint();
+            }
+        }
         size.rheight() += pane->sizeHint().height();
     }
     QWidget* contentWithPaneWidget = new QFrame();

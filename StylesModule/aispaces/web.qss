@@ -1,11 +1,12 @@
-/* Web look overrides (prototype): the desktop look of dev-stand.aidriller.com (aid-web-vision-app, Vuetify BLACK theme,
-   ag-grid theme ai-black). Imported last by aispaces_dark.qss only, so these rules win over the shared files at equal
-   specificity; their tokens (cWeb.*) are defined in aispaces_dark.qss only. */
+/* Web look overrides: the desktop look of dev-stand.aidriller.com (aid-web-vision-app, Vuetify, ag-grid theme ai-black).
+   Imported last, so these rules win over the shared files at equal specificity. Colors are the theme tokens only (cTheme.*,
+   Cloud CLOUD-15501 / CLOUD-15580 themes: src/assets/themeTypes.ts, themeModeVariables.ts), no mode-specific values: the file
+   fits the light mode and company themes as well (aispaces_light.qss may import it too). */
 
 /* Field captions: small secondary text above the value. */
 QLabel[a_label=true] {
-    font-size: @cWeb.labelFont;
-    color: @ctext.label;
+    font-size: 12px;
+    color: @cTheme.textSecondary;
 }
 
 /* Underlined fields (Vuetify variant underlined): no fill and no box, a line under the value; white on hover,
@@ -13,7 +14,7 @@ QLabel[a_label=true] {
 QLineEdit, QDateTimeEdit, QSpinBox, QDoubleSpinBox, QComboBox {
     background: transparent;
     border: 1px solid transparent;
-    border-bottom: 1px solid @cWeb.fieldLine;
+    border-bottom: 1px solid @cTheme.textFieldEnabled;
     border-radius: 0px;
     padding-left: 0px;
 }
@@ -24,7 +25,7 @@ QDoubleSpinBox[readOnly=false]:hover,
 QDateTimeEdit:hover,
 QComboBox:hover:!open {
     border: 1px solid transparent;
-    border-bottom: 1px solid @cbr.hover;
+    border-bottom: 1px solid @cTheme.textDefault;
 }
 
 QLineEdit[readOnly=false]:focus,
@@ -34,13 +35,13 @@ QDateTimeEdit:focus,
 QComboBox[a_focus=true],
 QComboBox:open {
     border: 1px solid transparent;
-    border-bottom: 2px solid @cbr.inputActive;
+    border-bottom: 2px solid @cTheme.accent;
 }
 
 QLineEdit[readOnly=true], QSpinBox[readOnly=true], QDoubleSpinBox[readOnly=true],
 QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled, QDateTimeEdit:disabled {
     border: 1px solid transparent;
-    border-bottom: 1px dashed @cWeb.fieldLineReadOnly;
+    border-bottom: 1px dashed @cTheme.transparentBg16;
 }
 
 /* Arrow without a separator (v-select: the chevron right in the underlined field). All four sides: with only
@@ -53,122 +54,164 @@ QComboBox::drop-down {
 QAbstractItemView QLineEdit, QAbstractItemView QComboBox,
 QAbstractItemView QSpinBox, QAbstractItemView QDoubleSpinBox, QAbstractItemView QDateTimeEdit {
     border: 1px solid transparent;
-    border-bottom: 2px solid @cbr.inputActive;
+    border-bottom: 2px solid @cTheme.accent;
     padding-left: @cControl.spacing;
 }
 
 /* Drop-down list of a combo box: the menu look. */
 QComboBox QAbstractItemView {
-    background: @cbg.3;
-    border: none;
+    background: @cTheme.surfaceOverlay;
+    border: 1px solid @cTheme.sheetBorder; /* the menu edge (QMenu below): a white list on a white light page had no visible panel */
     padding: @cContainer.padding;
-    selection-background-color: @cWeb.listHover;
-    selection-color: @ctext.1;
+    selection-background-color: @cTheme.hoverBg; /* Cloud: the hovered item - neutral gray, the text keeps its color */
+    selection-color: @cTheme.textDefault;
 }
 
-/* Menus (v-menu + v-list): #303030, rounded items inset by the container padding, hover - white 8%. */
+/* Menus (v-menu + v-list): surface-overlay, rounded items (radius-item of the Corner rounding) inset by the container padding,
+   hover - hover-bg (neutral gray), the selected item - selection-bg (style/style.qss). */
 QMenu {
     padding: @cContainer.padding;
-    border: none;
+    border: 1px solid @cTheme.sheetBorder; /* Cloud menu-shadow: the hairline edge */
 }
 
 QMenu::item {
-    border-radius: @cRadius.1;
+    border-radius: @cAppearance.radiusItem;
+}
+
+/* The main (burger) menu holds submenus (Reports, Catalogs): its items keep room for the submenu arrow, which Qt draws
+   inside the item padding without adding it to the menu width. */
+QMenu#MainMenu {
+    min-width: 160px;
+}
+
+QMenu#MainMenu::item {
+    padding-right: @cMenu.itemPaddingRightSubmenu;
 }
 
 QMenu::item:selected,
 QMenu QLabel#MenuLabelItem:hover {
-    background: @cWeb.listHover;
+    background: @cTheme.hoverBg;
 }
 
 QMenu QLabel#MenuLabelItem {
-    border-radius: @cRadius.1;
+    border-radius: @cAppearance.radiusItem;
 }
 
-/* Lists in a menu ("+ Add Widgets" of DD Space): the row hover as the menu items. The common hover cbg.hover (#303030) equals
-   the menu background cbg.3, and the hovered row had no highlight (WPS-3707). */
+/* Lists in a menu ("+ Add Widgets" of DD Space): the row hover as the menu items (an opaque hover over the widget color would
+   equal the menu background, WPS-3707). */
 QMenu WidgetsStyledTreeView {
-    qproperty-highlightHoverColor: @cWeb.listHover;
+    qproperty-highlightHoverColor: @cTheme.hoverBg;
 }
 
 QMenu::separator {
-    background: @cWeb.border;
+    background: @cMenu.separator;
 }
 
+/* v-tooltip (vuetify-global.scss): gray 97 for every theme and mode, opaque - a tooltip is a top-level window. */
 QToolTip {
-    background: @cWeb.tooltip;
+    background: rgb(97, 97, 97);
     color: @c.white;
     border: none;
     padding: @cControl.spacing @cControl.padding;
     font-size: @cFont.small;
 }
 
-/* Tables (ag-grid theme ai-black): row lines white 12%, odd rows white 4%, hover #303030, cell selection primary 20%,
-   header - small secondary text without fill. */
+/* "Ctrl + wheel to zoom" capsule over a chart on a scrolling page (DockModule DockArea.cpp DockWheelHint, spec C 2.2): the tool
+   tip colors through its palette roles (ToolTipBase / ToolTipText: background-color / color of this rule); the widget paints
+   the capsule itself. A plain QWidget (no Q_OBJECT) also gets the style sheet background painted under it: the same capsule,
+   26px high as the Cloud ResetZoomBtn, radius 13px (a larger font would have made the widget taller than the radius). */
+QWidget#DockWheelZoomHint {
+    background-color: @cWeb.tooltip;
+    color: @c.white;
+    border: none;
+    border-radius: 13px;
+    min-height: 26px;
+    max-height: 26px;
+}
+
+/* Tables (ag-grid theme ai-black): row lines - border, odd rows - ink 4%, hover - hover-bg, cell selection - accent 20%
+   (rangeSelectionHighlightColor), header - small secondary text without fill. */
 QTableView {
-    gridline-color: @cWeb.border;
-    alternate-background-color: @cWeb.rowOdd;
+    gridline-color: @cTheme.border;
+    alternate-background-color: @cTheme.transparentBg4;
 }
 
 WidgetsTableViewBase {
-    qproperty-hoverColor: @cWeb.rowHover;
+    qproperty-hoverColor: @cTheme.hoverBg;
 }
 
 QTableView::item:selected {
-    background-color: @cWeb.cellSelected;
-    color: @ctext.active;
+    background-color: @cTheme.accentA20;
+    color: @cTheme.textDefault;
 }
 
 QHeaderView::section {
-    color: @ctext.label;
-    border-bottom: 1px solid @cWeb.border;
+    color: @cTheme.textSecondary;
+    border-bottom: 1px solid @cTheme.border;
 }
 
-/* Column titles only: small semibold text (the row numbers keep the cell font). */
+/* Column titles only: Cloud ag-grid header - small medium text in one line (the row numbers keep the cell font).
+   Qt 5 maps a CSS weight to weight / 8: 500 -> 62 = the TitilliumWeb-SemiBold face (600 would be Bold). */
 QHeaderView::section:horizontal {
     font-size: @cWeb.headerFont;
-    font-weight: 600;
+    font-weight: 500;
+}
+
+/* The same title font on the header widget of the tables (B_columns.md 2.2): WidgetsColumnLayout measures the titles with
+   header->font(), so the measured and the painted font are one (it measured the widget font + 18 invented px). The paddings
+   are used by the measurement and by WidgetsResizableHeaderAttachment::paintSection alike: a title is aligned as its values -
+   left 12 (the cell text inset: ::item border 1 + padding 8 + the style text margin 3), right 4, a number title 16 on the right
+   as its values (R3-36, WP4-02); the sort icon 16 + 4 in a reserved room that never moves the title (UT4-09). */
+WidgetsResizableHeaderAttachment {
+    font-size: @cWeb.headerFont;
+    font-weight: 500;
+    qproperty-sectionPaddingLeft: 12;
+    qproperty-sectionPaddingRight: @cControl.spacingN;
+    qproperty-numberPaddingRight: 16;
+    qproperty-sortArrowSize: 16;
+    qproperty-sortArrowSpacing: @cControl.spacingN;
 }
 
 QTableCornerButton::section {
-    border-bottom: 1px solid @cWeb.border;
+    border-bottom: 1px solid @cTheme.border;
 }
 
-/* Trees (v-treeview): hover white 4%, the active node primary 12% with accent text, rounded, no outline. */
+/* Trees (v-treeview): hover - hover-bg, the active node - the Cloud selection rule (selection-bg / selection-text), rounded,
+   no outline. */
 QTreeView::item {
     border-radius: @cRadius.1;
 }
 
 QTreeView::item:hover {
-    background: @cWeb.rowOdd;
+    background: @cTheme.hoverBg;
 }
 
 QTreeView::item:selected, QListView::item:selected, QColumnView::item:selected {
     border: 1px solid transparent;
-    background: @cWeb.primary12;
-    color: @ctext.1;
+    background: @cTheme.selectionBg;
+    color: @cTheme.selectionText;
 }
 
 /* Left tree panel: a card like the web tree panel. */
 TreeBar {
-    background: @cbg.2;
+    background: @cTheme.surface;
 }
 
 /* Chips of the Projections view (Summary + projection chips): a light plate; the current chip - primary 24% with accent text. */
 QPushButton#BtnSummary,
 QWidget#ChipsStrip QPushButton {
-    background: @cbg.plate;
+    background: @cTheme.fillNeutral; /* Cloud fill-neutral: pills */
 }
 
 QPushButton#BtnSummary:hover,
 QWidget#ChipsStrip QPushButton:hover {
-    background: @cbg.hover;
+    background: @cTheme.border;
 }
 
 QPushButton#BtnSummary:checked,
 QWidget#ChipsStrip QPushButton:checked {
-    background: @cWeb.primary24;
-    color: @ctext.1;
+    background: @cWeb.primary24; /* Cloud: the tonal chip, primary 24% with accent text, the same in light and dark */
+    color: @cTheme.accent;
 }
 
 /* Underlined tab plate (v-tabs): transparent like the web tabs over the card. */
@@ -178,33 +221,34 @@ WidgetsTabBarLayout {
 
 /* Dividers between groups of controls. */
 QFrame[VSeparator=true] {
-    background: @cWeb.border;
+    background: @cTheme.border;
 }
 
 /* Well Planning page header (WPSCWellPlanningHeader, Data Browser, stage 4 of QML_SHELL_DESIGN.md): the path row with
    Import on the right, the object title with the page chips (ChipsStrip above); dividers under both rows. */
 WPSCWellPlanningHeader QFrame#WellPlanningPathRow {
-    border-bottom: 1px solid @cWeb.border;
+    border-bottom: 1px solid @cTheme.border;
 }
 
 WPSCWellPlanningHeader QLabel#OpenChainSeparator {
-    padding: 0px @cControl.spacing;
-    font-size: @cFont.text;
-    color: @ctext.disabled;
+    padding: 0px 12px;
+    font-size: 16px;
+    color: @cTheme.textDisabled;
 }
 
 /* The object title: text-h6 of the web (17.5px medium, white). */
 WPSCWellPlanningHeader QLabel#PageTitle {
     font-size: 17px;
     font-weight: 500;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
-/* Button group of the web (v-btn-toggle ai-group-accent, the page tabs Site / Grid / Targets / Boundaries): a primary 12% plate
-   (2px padding, radius 8), items 24px high (0 16px, radius 6, 12px medium), the active item bg-secondary, 1px dividers
-   (white 12%, 16px) between the items, hidden next to the active one (WPSCWellPlanningHeader::rebuildChips). */
+/* Button group of the web (the page tabs Site / Grid / Targets / Boundaries): Cloud ai-page-switcher (vuetify-global.scss,
+   CLOUD-15580) - no backing (2px padding, radius 8), items 24px high (0 16px, radius 6, 12px medium), the active item primary 24%
+   with the default text, the others secondary text, hover - hover-bg; 1px dividers (16px) between the items, hidden next to
+   the active one (WPSCWellPlanningHeader::rebuildChips). */
 QFrame#SegmentedGroup {
-    background: @cWeb.primary12;
+    background: transparent;
     border-radius: 8px;
 }
 
@@ -215,22 +259,22 @@ QFrame#SegmentedGroup QPushButton {
     border: none;
     border-radius: 6px;
     background: transparent;
-    color: @ctext.active;
+    color: @cTheme.textSecondary;
     font-size: 12px;
     font-weight: 500;
 }
 
 QFrame#SegmentedGroup QPushButton:hover {
-    background: @cWeb.listHover;
+    background: @cTheme.hoverBg;
 }
 
 QFrame#SegmentedGroup QPushButton:checked {
-    background: @cWeb.secondary;
-    color: @ctext.active;
+    background: @cTheme.accentA24;
+    color: @cTheme.textDefault;
 }
 
 QFrame#SegmentedGroup QFrame#SegmentedDivider {
-    background: @cWeb.border;
+    background: @cTheme.border;
 }
 
 /* View template selector of the DD Space Dashboard bar (WPSCTemplateControls) as the web top-template-selector: the
@@ -243,7 +287,7 @@ WPSCDashboardBar QPushButton#BtnChangeViewTemplateId {
     border: none;
     border-radius: 8px;
     background: transparent;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     font-size: 22px;
     font-weight: 500;
     text-align: left;
@@ -252,7 +296,7 @@ WPSCDashboardBar QPushButton#BtnChangeViewTemplateId {
 WPSCDashboardBar QPushButton#BtnChangeViewTemplateId:hover,
 WPSCDashboardBar QPushButton#BtnActiveTemplatePin:hover,
 WPSCDashboardBar QPushButton#BtnActiveTemplateMenu:hover {
-    background: @cWeb.listHover;
+    background: @cTheme.hoverBg;
 }
 
 WPSCDashboardBar QPushButton#BtnChangeViewTemplateId::menu-indicator {
@@ -279,7 +323,7 @@ WPSCDashboardBar QPushButton#BtnActiveTemplateMenu {
    36px icon buttons right of the page (ai-wrapper-bg, rounded on the right, pa-2 and 4px gaps in code); the selected button -
    primary 24% (its icon is primary by the icon palette). */
 WPSCPageSideRail QFrame#PageRail {
-    background: @cbg.2;
+    background: transparent; /* lies on the page card: a solid fill cut the glass sheen of the card with a step */
     border: none;
     border-top-right-radius: 4px;
     border-bottom-right-radius: 4px;
@@ -297,17 +341,19 @@ WPSCPageSideRail QFrame#PageRail QPushButton {
 }
 
 WPSCPageSideRail QFrame#PageRail QPushButton:hover {
-    background: @cWeb.listHover;
+    background: @cTheme.hoverBg;
 }
 
 WPSCPageSideRail QFrame#PageRail QPushButton:checked {
-    background: @cWeb.primary24;
+    background: @cTheme.accentA24;
 }
 
-/* Panels of the selected views (the web second panel: ai-wrapper-bg pa-2, rounded-ts / rounded-bs): the card background;
-   the left corners by the position of the panel (a_position: single / top / bottom, set in code). */
+/* Panels of the selected views (the web second panel: ai-wrapper-bg pa-2, rounded-ts / rounded-bs): the card look with the glass
+   sheen on top, as the widget cards (style/dock.qss) and the object page cards (QFrame#PageSectionFrame); the left corners by the
+   position of the panel (a_position: single / top / bottom, set in code). */
 WPSCPageSideRail QFrame#PageRailPanel {
-    background: @cbg.2;
+    background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 @cTheme.surfaceRaised, stop: 0.12 @cTheme.surface,
+                                stop: 1 @cTheme.surface);
     border: none;
 }
 
@@ -324,12 +370,12 @@ WPSCPageSideRail QFrame#PageRailPanel[a_position="bottom"] {
     border-bottom-left-radius: 4px;
 }
 
-/* Dividers (the web resize-divider, mx-2 / my-2): a 17px handle with a centered 1px line (rgba = @cWeb.border). */
+/* Dividers (the web resize-divider, mx-2 / my-2): a 17px handle with a centered 1px line (border). */
 WPSCPageSideRail QSplitter#PageRailSplitter::handle:horizontal {
     width: 17px;
     border: none;
     background: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 0, stop: 0 transparent, stop: 0.47 transparent,
-                                stop: 0.4706 rgba(255, 255, 255, 0.12), stop: 0.5294 rgba(255, 255, 255, 0.12),
+                                stop: 0.4706 @cTheme.border, stop: 0.5294 @cTheme.border,
                                 stop: 0.53 transparent, stop: 1 transparent);
 }
 
@@ -337,37 +383,48 @@ WPSCPageSideRail QSplitter#PageRailViews::handle:vertical {
     height: 17px;
     border: none;
     background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 transparent, stop: 0.47 transparent,
-                                stop: 0.4706 rgba(255, 255, 255, 0.12), stop: 0.5294 rgba(255, 255, 255, 0.12),
+                                stop: 0.4706 @cTheme.border, stop: 0.5294 @cTheme.border,
                                 stop: 0.53 transparent, stop: 1 transparent);
 }
 
 /* View header of a DD Space copy (WPSCViewHeader, stage 3): captions of the reference line - small secondary text; a read-only
    value ("Reference: PWP1", VS Azimuth) - the ToolBarInput pill of the web (white 8%, 24px high, 12px disabled text). */
 WPSCViewHeader QLabel#ViewHeaderFieldLabel {
-    font-size: @cWeb.labelFont;
-    color: @ctext.label;
+    font-size: 12px;
+    color: @cTheme.textSecondary;
 }
 
 WPSCViewHeader QLabel#ViewHeaderFieldValue {
-    background: @cWeb.listHover;
+    background: @cTheme.fillNeutral; /* Cloud fill-neutral: pills and fields */
     border-radius: 12px;
     min-height: 24px;
     max-height: 24px;
     padding: 0px @cControl.padding;
-    font-size: @cWeb.labelFont;
-    color: @ctext.disabled;
+    font-size: 12px;
+    color: @cTheme.textSecondary; /* DR3-09: readable on the light chip (the disabled color was 2.5:1) */
 }
 
 WPSCWellPlanningHeader QFrame#WellPlanningTitleRow {
-    border-bottom: 1px solid @cWeb.border;
+    border-bottom: 1px solid @cTheme.border;
 }
 
 /* Object page sections (WPSCPageSectionHeader; QML_MIGRATION.md, "Object page"): the caption row of the web BaseWrapper -
    the title text-h6 with px-2, controls on the right, the chevron that collapses the section. */
 WPSCPageSectionHeader QLabel#PageSectionTitle {
-    font-size: @cFont.title;
-    color: @ctext.active;
+    font-size: 16px; /* Cloud BaseWrapper caption: text-h6 forced to 16px / 600 (themes-custom-vuetify-style.scss) */
+    font-weight: 500; /* Qt 5: 500 / 8 = 62 -> the TitilliumWeb-SemiBold face (600 would resolve to Bold) */
+    color: @cTheme.textDefault;
     padding-left: @cControl.padding;
+}
+
+/* The padlock (BtnLocked: WidgetsHeaderLayout, WPSCPageSectionHeader::AddLockButton) shows its state by the icon only: no box after
+   a click (the hover / pressed / checked fills of the icon buttons) in either state. */
+QPushButton#BtnLocked,
+QPushButton#BtnLocked:hover,
+QPushButton#BtnLocked:pressed,
+QPushButton#BtnLocked:checked,
+QPushButton#BtnLocked:checked:hover {
+    background: transparent;
 }
 
 /* The lock button before the title (AddLockButton): the gap as in WidgetsHeaderLayout - only the layout spacing. */
@@ -387,14 +444,15 @@ QPushButton#BtnSectionCollapse:checked {
    a vertical line, the view tabs (text buttons, the shown one accent, no slider) and the page buttons on the right (an accent
    icon and the text, as the toolbar buttons "Target Windows" / "Target Line"). */
 WPSCDDPageHeader {
-    background: @cbg.1; /* the page background (v-application #181818), not the black window under it */
+    background: transparent; /* the page background (CFramelessWindow, aispaces/style.qss): Ambient mode shows through */
     /* against the web page (pa-2, the title row 36px, pb-2): the title text in the column of the cards */
     padding: 6px @cContainer.padding 0px 0px; /* measured: the title cap 19px, the cards 52px under the page top */
 }
 
 WPSCDDPageHeader QLabel#DDPageTitle {
     font-size: 22px; /* text-h5 22.4px */
-    color: @ctext.active;
+    font-weight: 500; /* Cloud text-h5 is medium: the SemiBold face in Qt 5 */
+    color: @cTheme.textDefault;
     min-height: 36px;
     max-height: 36px;
     padding-right: 16px;
@@ -402,7 +460,7 @@ WPSCDDPageHeader QLabel#DDPageTitle {
 
 WPSCDDPageHeader QFrame#DDPageTitleLine {
     border: none;
-    border-left: 1px solid @cWeb.border;
+    border-left: 1px solid @cTheme.border;
     min-width: 1px;
     max-width: 1px;
     min-height: 32px;
@@ -419,15 +477,15 @@ WPSCDDPageHeader QPushButton#DDPageTab {
     min-width: 74px;
     padding: 0px 8px;
     font-size: 12px;
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
 }
 
 WPSCDDPageHeader QPushButton#DDPageTab:hover {
-    background: @cWeb.listHover;
+    background: @cTheme.hoverBg;
 }
 
 WPSCDDPageHeader QPushButton#DDPageTab:checked {
-    color: @cbtn.primary; /* v-tabs color="primary" */
+    color: @cTheme.accent; /* v-tabs color="primary" */
 }
 
 WPSCDDPageHeader QPushButton[a_pageAction="true"] {
@@ -436,91 +494,121 @@ WPSCDDPageHeader QPushButton[a_pageAction="true"] {
     background: transparent;
     padding: 6px 12px;
     font-size: @cFont.text;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
 WPSCDDPageHeader QPushButton[a_pageAction="true"]:hover {
-    background: @cWeb.listHover;
+    background: @cTheme.hoverBg;
 }
 
-/* Check boxes of side drawers (settings panels) and the pinned flags in the 3D / Plan / VS card header: Vuetify v-switch - a 36x14 pill track and a 20px thumb that overhangs it;
-   on - primary (track 60%), off - track white 30% and a grey thumb; disabled - 38%. Item views and forms keep check boxes. */
+/* Check boxes of side drawers (settings panels) and the pinned flags in the 3D / Plan / VS card header: the Cloud toggle
+   (vuetify-global.scss .v-switch, CLOUD-15501) - a 36x20 pill track with a white 16px knob inside (2px inset, switch-thumb);
+   on - the accent track, off - switch-track-off; disabled - dimmed. The track is the indicator background, the knob the image
+   (switch-on.svg / switch-off.svg: the knob only). Item views and forms keep check boxes. */
 QWidget[a_drawer=true] QCheckBox::indicator,
 WPSCVisualizationFooter QCheckBox::indicator {
-    width: 40px;
+    width: 36px;
     height: 20px;
+    border: none;
+    border-radius: 10px;
 }
 
 QWidget[a_drawer=true] QCheckBox::indicator:unchecked,
 WPSCVisualizationFooter QCheckBox::indicator:unchecked {
+    background: @cWeb.switchTrackOff; /* the theme switch-track-off; darker in the light mode (aispaces_light.qss) */
     image: url("@cPath/switch-off.svg");
 }
 
 QWidget[a_drawer=true] QCheckBox::indicator:checked,
 WPSCVisualizationFooter QCheckBox::indicator:checked {
+    background: @cTheme.accent;
     image: url("@cPath/switch-on.svg");
 }
 
 QWidget[a_drawer=true] QCheckBox::indicator:unchecked:disabled,
 WPSCVisualizationFooter QCheckBox::indicator:unchecked:disabled {
+    background: @cTheme.border;
     image: url("@cPath/switch-off-disabled.svg");
 }
 
 QWidget[a_drawer=true] QCheckBox::indicator:checked:disabled,
 WPSCVisualizationFooter QCheckBox::indicator:checked:disabled {
+    background: @cTheme.accentA60;
     image: url("@cPath/switch-on-disabled.svg");
 }
 
 /* Outlined compact field (Vuetify variant="outlined" density="compact", rounded-8): the read-only values of the Quick Plan
    tie-in point, the Run Type filter. */
 QLineEdit[a_variant="outlined"], QComboBox[a_variant="outlined"], QDateTimeEdit[a_variant="outlined"] {
-    border: 1px solid @cWeb.fieldLine;
-    border-radius: 8px;
+    border: 1px solid @cTheme.textFieldEnabled;
+    border-radius: @cAppearance.radiusControl; /* Cloud radius-control: form fields follow the Corner rounding */
     min-height: 30px;
     padding: 0px 6px;
 }
 
 QLineEdit[a_variant="outlined"]:disabled {
-    border: 1px solid @cWeb.border;
-    color: @ctext.disabled;
+    border: 1px solid @cTheme.border;
+    color: @cTheme.textDisabled;
 }
 
 /* Description text (the Quick Plan scenario text, v-html "description__text pa-2"). */
 QLabel[a_description=true] {
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
     padding: 8px;
 }
 
-/* Side drawers (v-navigation-drawer of the widget settings): #181818, the title 16px bold in a 36px row, section lines
-   white 12% (v-divider). */
+/* Side drawers (v-navigation-drawer of the widget settings): drawer-docked-background (the page color in dark mode, the card
+   in light mode), the title 16px bold in a 36px row, section lines - border (v-divider). */
 QWidget[a_drawer=true] {
-    background: rgb(24, 24, 24);
+    /* SD3-07: a raised panel in both modes as the Cloud drawer (dark: one step above the card - the page color read as a hole in the
+       card; light: the card white with its edge - no panel was visible) */
+    background: @cTheme.surfaceRaised;
+    border: 1px solid @cTheme.cardBorder;
 }
 
 QWidget[a_drawer=true] QLabel[Title=true] {
     font-size: 16px;
-    font-weight: 700;
+    font-weight: 600; /* Cloud 16px bold. Qt 5 maps a CSS weight to weight / 8: 700 -> 87 = the TitilliumWeb-Black face (registered
+                         under "Titillium Web" too), 600 -> 75 = QFont::Bold = TitilliumWeb-Bold */
     min-height: 36px;
     max-height: 36px;
 }
 
 QWidget[a_drawer=true] QFrame[frameShape="HLine"] {
-    background: @cWeb.border;
+    background: @cTheme.border;
 }
 
-/* Section caption of a drawer (WidgetsDrawer::AddSection; the web "Conditional Formatting", "Show COU"): 14px regular, 29px. */
+/* Section caption of a drawer (WidgetsDrawerForm::AddSection; Cloud LabelProp span.v-label.pb-2: 14px, medium emphasis): the
+   row is 22px + 8 below (WidgetsDrawerFormLayout, WidgetsTileMetrics::SectionHeight), no own height or padding here. Sub-section
+   (AddSection(text, Section::Sub); Cloud fontSize .8rem: "Vertical", "Horizontal" of Conditional Formatting): 11px, 18px + 8. Both
+   in the secondary text color (SD4-01). */
 QWidget[a_drawer=true] QLabel[a_section=true] {
     font-size: 14px;
     font-weight: 400;
-    min-height: 29px;
-    max-height: 29px;
+    min-height: 22px;
+    max-height: 22px;
+    padding: 0px;
+    margin: 0px;
+    color: @cTheme.textSecondary;
 }
 
-/* A switch with a field in a drawer (v-switch "CtC Limit" + v-text-field): the switch label is regular text, not a caption. */
+QWidget[a_drawer=true] QLabel[a_subSection=true] {
+    font-size: 11px;
+    font-weight: 400;
+    min-height: 18px;
+    max-height: 18px;
+    padding: 0px;
+    margin: 0px;
+    color: @cTheme.textSecondary;
+}
+
+/* The switch row of a checkable field layout in a drawer (WidgetsFieldTileBase SwitchRow: the switch and its caption on the left,
+   the compact value box on the right, placed by the tile and the drawer layout): the caption is regular text (the v-switch
+   label), not the 12px field caption (a_label). */
 QWidget[a_drawer=true] WidgetsDoubleSpinBoxLayout[checkable="true"] QLabel,
 QWidget[a_drawer=true] WidgetsSpinBoxLayout[checkable="true"] QLabel {
     font-size: 14px;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
 /* Widget card header (WPSCViewHeader in the card padding 0 8 8 8 of the copy), the web BaseWrapper toolbar: the 48px title
@@ -532,6 +620,8 @@ WPSCViewHeader QFrame#ViewHeaderTitleRow {
 
 WPSCViewHeader QLabel#ViewHeaderTitle {
     padding: 0px 8px 0px 4px; /* measured: the text then starts 16px from the card, as the web title (QLabel adds ~4px) */
+    font-size: @cFont.title; /* Cloud card title 22.4px / 500 */
+    font-weight: 500; /* Qt 5: 500 / 8 = 62 -> the TitilliumWeb-SemiBold face */
 }
 
 /* The info mark close to the title as on the web card (~20px from the text). */
@@ -552,6 +642,22 @@ WPSCViewHeader QPushButton[a_control="1"] {
     padding: 8px;
 }
 
+/* Compact header (a_compact 1..3, WPSCViewHeader: the row collapsed by measurement, spec C 2.3): the icon buttons 32x32 instead
+   of 36x36 (the 20px icon, 6px padding). The header measures its row after the queued repolish of the step; the way back to a
+   wider step is guarded (m_upAvailable), so the smaller buttons cannot make it step down and up. */
+WPSCViewHeader[a_compact="1"] QPushButton[a_control="1"],
+WPSCViewHeader[a_compact="2"] QPushButton[a_control="1"],
+WPSCViewHeader[a_compact="3"] QPushButton[a_control="1"] {
+    padding: 6px;
+}
+
+/* The primary action showing its icon only (WPSCAddItemWidget::SetCompact, step 1: "+ Add AC Offset" -> the icon and the counter,
+   the text in the tool tip; spec C 2.3 P2): the icon 6px from the left edge as in the compact icon buttons, the badge in the right
+   padding of the role (AddIconCounter: cControl.counterPadding). */
+WPSCAddItemWidget[a_iconOnly="true"] QPushButton#BtnAdd {
+    padding-left: 6px;
+}
+
 WPSCViewHeader QAbstractButton[a_control="5"],
 WPSCViewHeader QAbstractButton[a_control="8"] {
     min-height: 34px;
@@ -566,28 +672,29 @@ WPSCViewHeader QFrame[VSeparator=true] {
     min-height: 36px;
     max-height: 36px;
     margin: 0px 8px;
-    background: @cWeb.border;
+    background: @cTheme.border;
 }
 
-/* Drawer rows (v-switch / v-text-field of the web drawer, measured): a switch from the drawer padding with the text 10px
-   after it, the rows every 48px; a field with its caption every 56px. */
+/* Drawer switches (v-switch of the web drawer): the text 6px after the track (Cloud .v-selection-control, spec A 2.3,
+   WidgetsTileMetrics::SwitchTextGap). The rows are placed by the drawer layout (WidgetsDrawerFormLayout: Switch every 48px,
+   SwitchField 46, Field 64), no margins of the controls. */
 QWidget[a_drawer=true] QCheckBox {
     padding: 0px;
-    spacing: 10px;
-    margin-bottom: 8px; /* the web switch rows: 40px + 8px (the row pitch 48) */
+    spacing: 6px;
 }
 
-QWidget[a_drawer=true] QAbstractSpinBox,
-QWidget[a_drawer=true] QLineEdit,
-QWidget[a_drawer=true] QComboBox {
-    min-height: 24px; /* the value line of the web field (40px with the caption above it) */
-    margin-bottom: 16px; /* the web field pitch 56 (40 + 16) */
+/* The switch label keeps the text color when the switch has the focus (style.qss QCheckBox:focus is the accent): a clicked switch
+   (AC Summary "CtC Limit") turned blue while the .ui switches of the Surveys drawer (no focus) stayed black (UT4-15); Cloud
+   v-switch labels are never accented. */
+QWidget[a_drawer=true] QCheckBox:focus {
+    color: @cTheme.textDefault;
 }
 
-/* Bars above the work area (Dashboard template bar, open path): the page background, as the web app bar / page. */
+/* Bars above the work area (Dashboard template bar, open path): transparent over the page background (CFramelessWindow,
+   aispaces/style.qss), as the transparent web app bar - Ambient mode shows through. */
 WPSCDashboardBar,
 WPSCOpenChainBar {
-    background: @cbg.1;
+    background: transparent;
 }
 
 /* Widget group tabs (the web base-tabs: 28px, 12.25px text): the smaller text of the web tabs (the DD pages share the bar
@@ -599,7 +706,7 @@ DockTabBar::tab:top {
 /* Wellplan method panel (WPSWellplanView), web MethodSettingsWrapper: the panel on the base background (pa-2 and spacing 8 in
    the .ui), the parameters (MethodParams) and the target block (Targets, ~46%) as nested cards with radius 8 (pa-2 in the .ui). */
 WPSWellplanView {
-    background: @cbg.1;
+    background: @cTheme.background;
     border-radius: 4px;
 }
 
@@ -611,8 +718,8 @@ WPSWellplanView QWidget#scrollAreaWidgetContents {
 
 WPSWellplanView QFrame#MethodParams,
 WPSWellplanView WPSWellplanTargetView#Targets {
-    background: @cbg.2;
-    border-radius: 8px;
+    background: @cTheme.surface;
+    border-radius: @cAppearance.cardRadius; /* Cloud card-radius: section cards, smaller than the widget radius */
 }
 
 /* Chips (v-chip size small): the Curve "N of 3" (success when 3), Thread Targets counters (Selected - accent). */
@@ -623,8 +730,8 @@ QLabel[a_chip=true] {
     padding: 0px 6px;
     border-radius: 10px;
     font-size: 12px;
-    color: @ctext.active;
-    background: @cbg.disabled;
+    color: @cTheme.textDefault;
+    background: @cTheme.fillNeutral; /* Cloud fill-neutral: chips */
 }
 
 QLabel[a_chip=true][a_success=true] {
@@ -633,8 +740,8 @@ QLabel[a_chip=true][a_success=true] {
 }
 
 QLabel[a_chip=true][a_accent=true] {
-    color: @c.white;
-    background: @cbtn.primary;
+    color: @cTheme.onAccent;
+    background: @cTheme.accent;
 }
 
 /* Thread Targets (TTView): the two lists as web bg-wrapper cards with a 48px toolbar (title text-h6, chip), gap 8. */
@@ -656,12 +763,12 @@ TTView QLabel#TargetsTitle,
 TTView QLabel#SelectedTitle {
     font-size: 20px;
     font-weight: 500;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
 /* Clear Selection: a text button in the accent color (v-btn variant text color primary). */
 TTView QPushButton#BtnClearSelection {
-    color: @ctext.1;
+    color: @cTheme.accent;
     background: transparent;
     border: none;
 }
@@ -675,32 +782,23 @@ QFrame#SegmentedGroup QPushButton {
 }
 
 QFrame#SegmentedGroup QPushButton:disabled {
-    color: @ctext.disabled;
+    color: @cTheme.textDisabled;
 }
 
 QFrame#SegmentedGroup QPushButton:checked:disabled {
-    background: @cWeb.border;
+    background: @cTheme.border;
 }
 
-/* Radio row of a drawer (WidgetsDrawer::AddRadioRow), the web radioGroupWrapper of the target / boundary cards: the nested card
-   plate (white 3%) with pa-2 (the layout margins), 16px to the next row as after a field. */
+/* Radio row of a drawer (WidgetsDrawerForm::AddRadioGroup), the web radioGroupWrapper of the target / boundary cards: the nested
+   card plate (white 3%) with pa-2 (the layout margins); the 16px to the next row are the step of the drawer layout. */
 QWidget[a_drawer=true] QFrame[a_radioRow=true] {
     background: @cbg.widget;
     border: none;
     border-radius: 0px;
-    margin-bottom: 16px;
 }
 
 QWidget[a_drawer=true] QFrame[a_radioRow=true] QRadioButton {
     padding: 0px;
-}
-
-/* Field grid of a drawer (WidgetsDrawer::AddFieldGrid): the grid gives the row gaps (12px) and the 16px under it, the fields
-   inside have no bottom margin of the drawer rows. */
-QWidget[a_drawer=true] QWidget#DrawerFieldGrid QAbstractSpinBox,
-QWidget[a_drawer=true] QWidget#DrawerFieldGrid QLineEdit,
-QWidget[a_drawer=true] QWidget#DrawerFieldGrid QComboBox {
-    margin-bottom: 0px;
 }
 
 /* Chip of a warning number (v-chip color warning, tonal): the Selected counter of WidgetsDualListSelector. */
@@ -734,11 +832,12 @@ QWidget[a_dualList=true] QListView {
 QWidget[a_dualList=true] QLabel#DualListTitle {
     font-size: 17px;
     font-weight: 500;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
 QWidget[a_dualList=true] QLineEdit#DualListSearch {
-    min-height: 32px;
+    min-height: 28px; /* the search pill (QLineEdit[a_search=true]) */
+    max-height: 28px;
 }
 
 QWidget[a_dualList=true] QTreeView::item {
@@ -747,11 +846,11 @@ QWidget[a_dualList=true] QTreeView::item {
 
 QWidget[a_dualList=true] QListView::item {
     padding: 0px 40px 0px 8px;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
 QWidget[a_dualList=true] QListView::item:hover {
-    background: @cWeb.listHover;
+    background: @cTheme.hoverBg;
 }
 
 QWidget[a_dualList=true] QPushButton#BtnSelectAll,
@@ -763,7 +862,7 @@ QWidget[a_dualList=true] QPushButton#BtnClearSelection {
     border-radius: 4px;
     background: transparent;
     font-weight: 500;
-    color: @ctext.1;
+    color: @cTheme.accent;
 }
 
 QWidget[a_dualList=true] QPushButton#BtnClearSelection {
@@ -772,23 +871,34 @@ QWidget[a_dualList=true] QPushButton#BtnClearSelection {
 
 QWidget[a_dualList=true] QPushButton#BtnSelectAll:hover,
 QWidget[a_dualList=true] QPushButton#BtnClearSelection:hover {
-    background: @cWeb.listHover;
+    background: @cTheme.hoverBg;
 }
 
 QWidget[a_dualList=true] QPushButton#BtnSelectAll:disabled {
-    color: @ctext.disabled;
+    color: @cTheme.textDisabled;
 }
 
 /* Object page card (WPSCPageSectionFrame, agent D): the web base-wrapper card; the unsaved changes frame lies over it
    (WidgetsDirtyFrame, style/style.qss). */
 QFrame#PageSectionFrame {
-    background: @cbg.2;
-    border-radius: @cRadius.1;
+    background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 @cTheme.surfaceRaised, stop: 0.12 @cTheme.surface,
+                                stop: 1 @cTheme.surface); /* the glass sheen of the widget card (style/dock.qss) */
+    border: 1px solid @cTheme.cardBorder;
+    border-radius: @cAppearance.radius;
 }
 
-/* Section caption outside the section header (agent D): the web caption px-2. */
+/* Section caption outside the section header (agent D): the web caption px-2, 16px semibold as in the header. */
 QLabel#PageSectionTitle {
     padding-left: @cControl.padding;
+    font-size: 16px;
+    font-weight: 500;
+    color: @cTheme.textDefault;
+}
+
+/* A card title in a section caption row (WPSCPageSectionHeader, property a_cardTitle: Job Information) over group captions of the
+   same card (16px PageSectionTitle): the card title size of the widget cards (WPSCViewHeader). */
+WPSCPageSectionHeader QLabel#PageSectionTitle[a_cardTitle=true] {
+    font-size: @cFont.title;
 }
 
 /* Grid (agent E): the template type radios in the drawer title row (WidgetsDrawer TemplatesDrawer); the "Grid View" title as the
@@ -797,21 +907,32 @@ WidgetsDrawer#TemplatesDrawer QWidget#TemplateTypes QRadioButton {
     padding: 0px;
 }
 
-QLabel#GridViewTitle {
-    padding-left: 0px;
+/* Data Browser tree rows (agent B, the web v-treeview: 30px, py-2 pl-2). The selection and the hover cover the whole row as on
+   Cloud, not only the part right of the indent: the branch (indent) area gets the item background (show-decoration-selected),
+   so the item has no rounded corners (they left notches at the indent). */
+WidgetsProjectsTreeView {
+    show-decoration-selected: 1;
 }
 
-/* Data Browser tree rows (agent B, the web v-treeview: 30px, py-2 pl-2). */
 WidgetsProjectsTreeView::item {
     min-height: 30px;
     padding-left: 8px;
+    border-radius: 0px;
+}
+
+WidgetsProjectsTreeView::branch:hover {
+    background: @cTheme.hoverBg;
+}
+
+WidgetsProjectsTreeView::branch:selected {
+    background: @cTheme.selectionBg;
 }
 
 /* Data Browser search (agent B, v-text-field outlined, density compact): the magnify icon is a leading QLineEdit action (TreeBar). */
 TreeBar QLineEdit#SearchEdit {
     min-height: 40px;
-    border: 1px solid @cWeb.border;
-    border-radius: 4px;
+    border: 1px solid @cTheme.border;
+    border-radius: @cAppearance.radiusControl;
     padding-left: 4px;
 }
 
@@ -847,17 +968,17 @@ QPushButton[a_tonal=true] {
     padding: 0px;
     border: none;
     border-radius: 4px;
-    background: @cbg.2;
+    background: @cTheme.surface;
 }
 QPushButton[a_tonal=true]:hover {
-    background: @cbg.disabled;
+    background: @cTheme.surfaceHover;
 }
 QPushButton[a_tonal=true]:checked {
-    background: rgba(62, 166, 255, 0.24); /* the web selected button: primary 24% */
+    background: @cTheme.accentA24; /* the web selected button: primary 24% */
 }
 /* The program dialogs (WPSCToolProgramButtons::ShowDialog): the info mark and the path chip of the header. */
 QLabel#ProgramDialogInfo {
-    color: @ctext.1;
+    color: @cTheme.accent;
     font-size: 16px;
 }
 QLabel#ProgramDialogPath {
@@ -865,22 +986,27 @@ QLabel#ProgramDialogPath {
 }
 /* The radio rows and field blocks of the target / boundary cards and the Assign Targets panels outside a drawer: nested card. */
 QFrame[a_radioRow=true] {
-    background: @cbg.2;
+    background: @cTheme.surface;
     border-radius: 4px;
 }
 /* The error text under a field of the cards (Name is required, TVD -50000..50000). */
 QLabel[a_error=true] {
-    color: #ff5252;
+    color: @c.error;
     font-size: 12px;
 }
 /* Clear Selection of Assign Targets: the warning text button. */
 QPushButton[a_warning=true] {
-    color: #fb8c00;
+    color: @c.warning;
     background: transparent;
     border: none;
 }
 QLabel[a_info=true] {
     font-size: 16px;
+}
+/* Wall Plot / Template Editor canvas around the sheet (WallPlotView::backColor, QGraphicsView background brush): the inset
+   surface of the theme instead of the default black QColor. */
+WallPlotView {
+    qproperty-backColor: @cTheme.surfaceInset;
 }
 /* Template Notes (WPS-3700, the web Notes widget): the note in the card - no frame, the card background. */
 QTextBrowser#TemplateNotesContent {
@@ -889,16 +1015,16 @@ QTextBrowser#TemplateNotesContent {
 }
 /* The rich text editor of the notes dialog (AiRichEditor .editor-sheet-wrapper): outlined, rounded-8; white on hover, accent on focus. */
 QTextEdit[a_variant="outlined"] {
-    background: @cbg.2;
-    border: 1px solid @cWeb.fieldLine;
-    border-radius: 8px;
+    background: @cTheme.surfaceInset; /* Cloud surface-inset: editors */
+    border: 1px solid @cTheme.textFieldEnabled;
+    border-radius: @cAppearance.radiusControl;
     padding: 8px;
 }
 QTextEdit[a_variant="outlined"]:hover {
-    border: 1px solid @cbr.hover;
+    border: 1px solid @cTheme.textDefault;
 }
 QTextEdit[a_variant="outlined"]:focus {
-    border: 1px solid @cbr.inputActive;
+    border: 1px solid @cTheme.accent;
 }
 /* Toolbar buttons of the notes editor: flat icons; disabled ones (Undo / Redo with nothing to undo, cell fill outside a table) without the button background. */
 QWidget#RichTextToolbar QPushButton:disabled {
@@ -906,6 +1032,339 @@ QWidget#RichTextToolbar QPushButton:disabled {
     border: none;
 }
 QFrame#RichToolbarDivider {
-    color: @cWeb.border;
+    color: @cTheme.border;
     max-width: 1px;
+}
+
+/* ---------------- Filled forms (C6, 18.12.2026; phase 3 cleanup 19.12.2026) ---------------- */
+/* Cloud .ai-filled-form (aid-web-vision-app vuetify-global.scss): in a container with a_filledForm=true (WidgetsDrawerForm and every
+   settings drawer; the object forms: Company Policy, Plan / Survey settings, Job information) a field layout is a filled tile.
+   The tile paints itself (WidgetsFieldTileBase: the box and its states, the arrow, the suffix, the calendar icon; the geometry
+   from WidgetsTileMetrics, spec A 2.2) and the drawer layout gives the row pitch (WidgetsDrawerFormLayout) - no QSS for the
+   box, its paddings, its states or margins. Left here:
+   - the caption QLabel of a tile (transitional, until the tile paints its caption: the 11px font and the colors; the tile sets
+     a_disabled on itself and repolishes only the caption);
+   - the calendar button that a date tile takes over as its prepend icon;
+   - the editor inside a tile: the plain value (a_tileEditor, after the bare-editor rules below);
+   - transitional: a field without a layout (bare editors, pickers) is a one-line tile of its own (Cloud v-field--no-label). */
+
+/* The caption of a field tile (Cloud floating label). WidgetsFieldTileBase sets the state on the caption itself (a_tileCaption,
+   a_tileCaptionDisabled) and repolishes only the caption on a change, so the caption never keeps the state its ancestors had when
+   it was polished (R2-05 / UT4-01: the disabled grey stayed after the form was enabled). One caption color for the Widgets and the
+   QML tiles: textSecondaryOpaque (Theme.qml filledLabelColor, ThemeEngine.tile.captionColor), not accented on focus.
+   - labelled: 11px on the caption line (opaque: small text with an alpha color renders paler);
+   - floating: an empty field without the focus - the caption is the placeholder, 14px, vertically centered (Cloud
+     vuetify-global.scss:396-404; R3-10 / UT4-11);
+   - switch: the caption of a checkable field in a drawer (SwitchRow) - the switch label, 14px, the text color (UT4-15: as the
+     plain drawer switches, never accented);
+   - disabled: the dimmed tile (its switch off for a switch row).
+   The repeated attribute outranks the older field / focus / date caption rules (style.qss QLabel[a_focus=true], legacy.qss
+   WidgetsDateTimeLayout QLabel#label). The date caption has no gap of the underlined date field. */
+QLabel#label[a_tileCaption="labelled"][a_tileCaption="labelled"][a_tileCaption="labelled"] {
+    margin: 0px;
+    padding: 0px;
+    min-height: 17px; /* the line of the 11px caption */
+    max-height: 17px;
+    font-size: 11px;
+    font-weight: 400;
+    color: @cTheme.textSecondaryOpaque;
+}
+
+QLabel#label[a_tileCaption="floating"][a_tileCaption="floating"][a_tileCaption="floating"] {
+    margin: 0px;
+    padding: 0px;
+    min-height: 0px;
+    max-height: 16777215px;
+    font-size: 14px;
+    font-weight: 400;
+    color: @cTheme.textSecondaryOpaque;
+}
+
+QLabel#label[a_tileCaption="switch"][a_tileCaption="switch"][a_tileCaption="switch"] {
+    margin: 0px;
+    padding: 0px;
+    min-height: 0px;
+    max-height: 16777215px;
+    font-size: 14px;
+    font-weight: 400;
+    color: @cTheme.textDefault;
+}
+
+QLabel#label[a_tileCaptionDisabled=true][a_tileCaptionDisabled=true][a_tileCaptionDisabled=true][a_tileCaptionDisabled=true] {
+    color: @cTheme.textDisabled;
+}
+
+/* The read-only box of a spin box layout (hasBox: WidgetsDoubleSpinBoxLayout / WidgetsSpinBoxLayout "lineedit", beside the spin box
+   in the value line) is plain text inside the tile as well. */
+QWidget[a_filledForm=true] WidgetsDoubleSpinBoxLayout[checkable="false"] QLineEdit#lineedit,
+QWidget[a_filledForm=true] WidgetsSpinBoxLayout[checkable="false"] QLineEdit#lineedit {
+    background: transparent;
+    border: none;
+    border-radius: 0px;
+    padding: 0px;
+    margin: 0px;
+    min-height: 0px;
+    color: @cTheme.textDefault;
+}
+
+/* The calendar button of a date tile lies on the tile (WidgetsFieldTileBase::setPrependWidget: a child of the tile, centered at
+   x 24): the 20px icon without a box. An underlined date keeps it in its picker (style/legacy.qss). */
+QWidget[a_filledForm=true] WidgetsDateTimeLayout > QPushButton#CalendarButton {
+    min-width: @cControl.iconSize;
+    max-width: @cControl.iconSize;
+    min-height: @cControl.iconSize;
+    max-height: @cControl.iconSize;
+    padding: 0px;
+    margin: 0px;
+    border: none;
+}
+
+/* A picker without a layout in a filled form is a tile itself (no caption: the one-line tile of Cloud, 4px vertical padding). */
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker {
+    background: @cTheme.transparentBg4;
+    border: 1px solid @cTheme.cardBorder;
+    border-radius: @cAppearance.radiusItem; /* the one-line tile: at most 14px, a larger radius is drawn square */
+    padding: 0px 4px 0px 8px;
+}
+
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker:hover {
+    background: @cTheme.transparentBg6;
+}
+
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker[a_focus=true] {
+    border: 1px solid @cTheme.accent;
+}
+
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker[ForceDisabled=true],
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker[ForceDisabled=true]:hover,
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker[ForceDisabled=true][a_focus=true] {
+    background: @cTheme.transparentBg4;
+    border: 1px solid @cTheme.cardBorder;
+}
+
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker:disabled,
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker:disabled:hover {
+    background: @cTheme.transparentBg3;
+    border: 1px solid @cTheme.transparentBg4;
+}
+
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker[a_error=true],
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker[Highlighted="1"] {
+    border: 1px solid @cTheme.error;
+}
+
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker WidgetsDateTimeEdit {
+    min-height: 20px;
+    margin: 0px;
+    color: @cTheme.textDefault; /* a locked (read-only) value keeps the normal contrast */
+}
+
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker WidgetsDateTimeEdit:disabled {
+    color: @cTheme.textSecondaryOpaque; /* dimmed but readable, as the other tiles */
+}
+
+QWidget[a_filledForm=true] WidgetsDatetimePopupPicker QPushButton#CalendarButton {
+    padding: 0px;
+}
+
+/* Table cells inside a filled form keep the cell editor look. */
+QWidget[a_filledForm=true] QAbstractItemView WidgetsDatetimePopupPicker,
+QWidget[a_filledForm=true] QAbstractItemView WidgetsDatetimePopupPicker:hover {
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: 2px solid @cTheme.accent;
+    border-radius: 0px;
+    padding: 0px;
+}
+
+/* Transitional: a field without a layout in a filled container (a value placed by a form of its own, the property editors of
+   the equipment drawers) is the one-line tile of Cloud (v-field--no-label). The pickers without a layout: above; the underlined
+   pickers: style/legacy.qss. The editor of a tile matches these selectors too: the a_tileEditor rule below outranks them. */
+
+QWidget[a_filledForm=true] QLineEdit,
+QWidget[a_filledForm=true] QSpinBox,
+QWidget[a_filledForm=true] QDoubleSpinBox,
+QWidget[a_filledForm=true] QComboBox {
+    background: @cTheme.transparentBg4;
+    border: 1px solid @cTheme.cardBorder;
+    border-radius: @cAppearance.radiusItem; /* Cloud v-field--no-label: min(widget radius, 18px); Qt draws square corners when two
+                                              radii exceed the 30px height, radius-item is at most 14px */
+    padding: 4px 8px;
+    min-height: 20px;
+    color: @cTheme.textDefault;
+}
+
+QWidget[a_filledForm=true] QLineEdit[readOnly=false]:hover,
+QWidget[a_filledForm=true] QSpinBox[readOnly=false]:hover,
+QWidget[a_filledForm=true] QDoubleSpinBox[readOnly=false]:hover,
+QWidget[a_filledForm=true] QComboBox:hover:!open {
+    background: @cTheme.transparentBg6;
+    border: 1px solid @cTheme.cardBorder;
+}
+
+QWidget[a_filledForm=true] QLineEdit[Highlighted="1"],
+QWidget[a_filledForm=true] QSpinBox[Highlighted="1"],
+QWidget[a_filledForm=true] QDoubleSpinBox[Highlighted="1"],
+QWidget[a_filledForm=true] QComboBox[Highlighted="1"] {
+    border: 1px solid @cTheme.error;
+}
+
+QWidget[a_filledForm=true] QLineEdit[readOnly=false]:focus,
+QWidget[a_filledForm=true] QSpinBox[readOnly=false]:focus,
+QWidget[a_filledForm=true] QDoubleSpinBox[readOnly=false]:focus,
+QWidget[a_filledForm=true] QComboBox[a_focus=true],
+QWidget[a_filledForm=true] QComboBox:open {
+    border: 1px solid @cTheme.accent;
+}
+
+QWidget[a_filledForm=true] QLineEdit[ForceDisabled=true]:hover,
+QWidget[a_filledForm=true] QLineEdit[ForceDisabled=true]:focus,
+QWidget[a_filledForm=true] QSpinBox[ForceDisabled=true]:hover,
+QWidget[a_filledForm=true] QSpinBox[ForceDisabled=true]:focus,
+QWidget[a_filledForm=true] QDoubleSpinBox[ForceDisabled=true]:hover,
+QWidget[a_filledForm=true] QDoubleSpinBox[ForceDisabled=true]:focus,
+QWidget[a_filledForm=true] QComboBox[ForceDisabled=true]:hover,
+QWidget[a_filledForm=true] QComboBox[ForceDisabled=true][a_focus=true],
+QWidget[a_filledForm=true] QComboBox[ForceDisabled=true]:open {
+    background: @cTheme.transparentBg4;
+    border: 1px solid @cTheme.cardBorder;
+}
+
+QWidget[a_filledForm=true] QLineEdit:disabled,
+QWidget[a_filledForm=true] QSpinBox:disabled,
+QWidget[a_filledForm=true] QDoubleSpinBox:disabled,
+QWidget[a_filledForm=true] QComboBox:disabled,
+QWidget[a_filledForm=true] QLineEdit:disabled:hover,
+QWidget[a_filledForm=true] QSpinBox:disabled:hover,
+QWidget[a_filledForm=true] QDoubleSpinBox:disabled:hover,
+QWidget[a_filledForm=true] QComboBox:disabled:hover {
+    background: @cTheme.transparentBg3;
+    border: 1px solid @cTheme.transparentBg4;
+    color: @cTheme.textDisabled; /* an inactive value (its switch off) must read as off; the computed values of tiles: textSecondaryOpaque */
+}
+
+/* The inner editor of a spin box / an editable combo box (and of a date edit) is not a field of its own. */
+
+QWidget[a_filledForm=true] QAbstractSpinBox QLineEdit,
+QWidget[a_filledForm=true] QComboBox QLineEdit {
+    background: transparent;
+    border: none;
+    border-radius: 0px;
+    padding: 0px;
+    min-height: 0px;
+}
+
+QWidget[a_filledForm=true] QAbstractSpinBox QLineEdit[readOnly=false]:hover,
+QWidget[a_filledForm=true] QAbstractSpinBox QLineEdit[readOnly=false]:focus,
+QWidget[a_filledForm=true] QAbstractSpinBox QLineEdit[ForceDisabled=true]:hover,
+QWidget[a_filledForm=true] QAbstractSpinBox QLineEdit[ForceDisabled=true]:focus,
+QWidget[a_filledForm=true] QAbstractSpinBox QLineEdit[Highlighted="1"],
+QWidget[a_filledForm=true] QAbstractSpinBox QLineEdit:disabled,
+QWidget[a_filledForm=true] QComboBox QLineEdit[readOnly=false]:hover,
+QWidget[a_filledForm=true] QComboBox QLineEdit[readOnly=false]:focus,
+QWidget[a_filledForm=true] QComboBox QLineEdit[ForceDisabled=true]:hover,
+QWidget[a_filledForm=true] QComboBox QLineEdit[ForceDisabled=true]:focus,
+QWidget[a_filledForm=true] QComboBox QLineEdit[Highlighted="1"],
+QWidget[a_filledForm=true] QComboBox QLineEdit:disabled {
+    background: transparent;
+    border: none;
+}
+
+/* The editor inside a filled tile is the plain value (spec A 2.2.4): the tile paints the box, the border, the arrow and the
+   icons. WidgetsFieldTileBase sets a_tileEditor=true on its editor while the tile is Filled (an underlined or a cell editor keeps
+   the field rules). Qt style sheets have no !important: the attribute is repeated so that the rule (specificity 0,4,0) outranks
+   every state of the shared field rules and of the bare-editor rules above (at most 0,3,2, e.g.
+   QWidget[a_filledForm=true] QLineEdit[ForceDisabled=true]:hover) without a style sheet of its own on each editor. A locked
+   value keeps the normal contrast; a computed (disabled) one is dimmed but readable. */
+*[a_tileEditor=true][a_tileEditor=true][a_tileEditor=true][a_tileEditor=true] {
+    background: transparent;
+    border: none;
+    border-radius: 0px;
+    padding: 0px;
+    margin: 0px;
+    min-height: 0px;
+    color: @cTheme.textDefault;
+}
+
+*[a_tileEditor=true][a_tileEditor=true][a_tileEditor=true][a_tileEditor=true]:disabled {
+    color: @cTheme.textSecondaryOpaque;
+}
+
+/* The combo box arrow is painted by the tile at its padding, centered on the tile (not the QSS drop-down in the value line). */
+QComboBox[a_tileEditor=true]::drop-down {
+    width: 0px;
+    border: none;
+}
+
+QComboBox[a_tileEditor=true]::down-arrow {
+    image: none;
+    width: 0px;
+    height: 0px;
+}
+
+/* Editors in table cells of a filled container keep the cell look (web.qss: QAbstractItemView QLineEdit, ...). */
+
+QWidget[a_filledForm=true] QAbstractItemView QLineEdit,
+QWidget[a_filledForm=true] QAbstractItemView QSpinBox,
+QWidget[a_filledForm=true] QAbstractItemView QDoubleSpinBox,
+QWidget[a_filledForm=true] QAbstractItemView QComboBox,
+QWidget[a_filledForm=true] QAbstractItemView QLineEdit[readOnly=false]:hover,
+QWidget[a_filledForm=true] QAbstractItemView QSpinBox[readOnly=false]:hover,
+QWidget[a_filledForm=true] QAbstractItemView QDoubleSpinBox[readOnly=false]:hover,
+QWidget[a_filledForm=true] QAbstractItemView QComboBox:hover:!open,
+QWidget[a_filledForm=true] QAbstractItemView QLineEdit[readOnly=false]:focus,
+QWidget[a_filledForm=true] QAbstractItemView QSpinBox[readOnly=false]:focus,
+QWidget[a_filledForm=true] QAbstractItemView QDoubleSpinBox[readOnly=false]:focus,
+QWidget[a_filledForm=true] QAbstractItemView QComboBox[a_focus=true],
+QWidget[a_filledForm=true] QAbstractItemView QComboBox:open,
+QWidget[a_filledForm=true] QAbstractItemView QLineEdit[ForceDisabled=true]:hover,
+QWidget[a_filledForm=true] QAbstractItemView QLineEdit[ForceDisabled=true]:focus,
+QWidget[a_filledForm=true] QAbstractItemView QSpinBox[ForceDisabled=true]:hover,
+QWidget[a_filledForm=true] QAbstractItemView QSpinBox[ForceDisabled=true]:focus,
+QWidget[a_filledForm=true] QAbstractItemView QDoubleSpinBox[ForceDisabled=true]:hover,
+QWidget[a_filledForm=true] QAbstractItemView QDoubleSpinBox[ForceDisabled=true]:focus,
+QWidget[a_filledForm=true] QAbstractItemView QComboBox[ForceDisabled=true]:hover,
+QWidget[a_filledForm=true] QAbstractItemView QComboBox[ForceDisabled=true][a_focus=true],
+QWidget[a_filledForm=true] QAbstractItemView QComboBox[ForceDisabled=true]:open,
+QWidget[a_filledForm=true] QAbstractItemView QLineEdit[Highlighted="1"],
+QWidget[a_filledForm=true] QAbstractItemView QSpinBox[Highlighted="1"],
+QWidget[a_filledForm=true] QAbstractItemView QDoubleSpinBox[Highlighted="1"],
+QWidget[a_filledForm=true] QAbstractItemView QComboBox[Highlighted="1"],
+QWidget[a_filledForm=true] QAbstractItemView QLineEdit:disabled,
+QWidget[a_filledForm=true] QAbstractItemView QSpinBox:disabled,
+QWidget[a_filledForm=true] QAbstractItemView QDoubleSpinBox:disabled,
+QWidget[a_filledForm=true] QAbstractItemView QComboBox:disabled,
+QWidget[a_filledForm=true] QAbstractItemView QLineEdit:disabled:hover,
+QWidget[a_filledForm=true] QAbstractItemView QSpinBox:disabled:hover,
+QWidget[a_filledForm=true] QAbstractItemView QDoubleSpinBox:disabled:hover,
+QWidget[a_filledForm=true] QAbstractItemView QComboBox:disabled:hover {
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: 2px solid @cTheme.accent;
+    border-radius: 0px;
+    padding-top: 0px;
+    padding-bottom: 0px;
+    padding-left: @cControl.spacing;
+    padding-right: @cControl.padding;
+}
+
+QWidget[a_filledForm=true] QAbstractItemView QLineEdit,
+QWidget[a_filledForm=true] QAbstractItemView QSpinBox,
+QWidget[a_filledForm=true] QAbstractItemView QDoubleSpinBox {
+    min-height: @cControl.height;
+}
+
+QWidget[a_filledForm=true] QAbstractItemView QComboBox {
+    min-height: 0px;
+}
+
+QWidget[a_filledForm=true] QAbstractItemView QLineEdit:disabled,
+QWidget[a_filledForm=true] QAbstractItemView QSpinBox:disabled,
+QWidget[a_filledForm=true] QAbstractItemView QDoubleSpinBox:disabled,
+QWidget[a_filledForm=true] QAbstractItemView QComboBox:disabled,
+QWidget[a_filledForm=true] QAbstractItemView QLineEdit:disabled:hover,
+QWidget[a_filledForm=true] QAbstractItemView QSpinBox:disabled:hover,
+QWidget[a_filledForm=true] QAbstractItemView QDoubleSpinBox:disabled:hover,
+QWidget[a_filledForm=true] QAbstractItemView QComboBox:disabled:hover {
+    color: @cTheme.textDisabled;
 }

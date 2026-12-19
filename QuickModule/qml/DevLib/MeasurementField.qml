@@ -14,6 +14,8 @@ import DevLib 1.0
 // spin box of that layout (autotests: FindComponent(name).FindSpinBox("spinbox"), FindSpinBox(name) finds it too).
 // mandatory: an empty input (not bound or the text cleared) is an error; errorText: an error from the model (e.g. "0..100").
 // An error colors the caption and the line (Theme.error) and shows the text under the field, as StringField.
+// filled: a filled tile with the caption inside instead of the underline (Cloud .ai-filled-form): the geometry and the
+// states of the Widgets tile, as StringField. Esc takes back the typed text (R3-39), Enter writes it.
 ColumnLayout {
     id: root
 
@@ -28,6 +30,11 @@ ColumnLayout {
     property bool mandatory: false // the web rules.required ("required" is a keyword of QML 5.15)
     property string errorText
     readonly property bool hasError: errorText !== "" || (mandatory && input.text.trim() === "")
+    property bool filled: Theme.inFilledForm(root)
+    // The unit inside the field after the value (UT4-10; the Widgets tile suffix: the value font, the text color at .7, 4px after
+    // the value, ending at the right padding). Follows the unit of the bound field; a label that still carries "%un" keeps the unit
+    // in its caption instead (no suffix then). Set it to override.
+    property string suffix: bound && label.indexOf("%un") < 0 && field.unit !== undefined && field.unit !== null ? String(field.unit) : ""
 
     Layout.fillWidth: true
     Layout.preferredWidth: Theme.fieldWidth
@@ -69,6 +76,7 @@ ColumnLayout {
     }
 
     Text {
+        visible: !root.filled // the tile shows the caption inside
         text: root.label.replace("%un", root.bound ? root.field.unit : "")
         color: root.hasError ? Theme.error : input.activeFocus ? Theme.accent : Theme.textLabel
         font.family: Theme.fontFamily
@@ -84,14 +92,21 @@ ColumnLayout {
         text: root.displayText
         readOnly: !root.editable
         selectByMouse: true
-        leftPadding: 0 // the value starts under the caption, as on the web
-        rightPadding: Theme.controlPadding
-        topPadding: 0
-        bottomPadding: 0
+        // The tile: the value rect of the Widgets tile, see StringField
+        leftPadding: root.filled ? Theme.filledTextLeft : 0
+        // the value ends before the suffix (the append rect of the Widgets tile), otherwise at the padding
+        rightPadding: (root.filled ? Theme.filledTextLeft : Theme.controlPadding)
+                      + (suffixText.visible ? suffixText.implicitWidth + Theme.filledAppendSpacing : 0)
+        topPadding: root.filled ? Theme.filledValueTop : 0
+        bottomPadding: root.filled ? Theme.filledValueBottom : 0
+        implicitHeight: root.filled ? Theme.filledHeight
+                                    : Math.max(implicitBackgroundHeight + topInset + bottomInset, contentHeight + topPadding + bottomPadding)
         verticalAlignment: TextInput.AlignVCenter
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontText
-        color: !enabled ? Theme.textDisabled : readOnly ? Theme.textLabel : Theme.text
+        // Disabled tile: one dimming of the whole tile, see StringField
+        opacity: root.filled && !enabled ? Theme.disabledOpacity : 1.0
+        color: root.filled ? Theme.text : !enabled ? Theme.textDisabled : readOnly ? Theme.textLabel : Theme.text
         selectionColor: Theme.accent
         selectedTextColor: Theme.text
         validator: RegularExpressionValidator { regularExpression: /\s*[-+]?\d*[.,]?\d*\s*/ }
@@ -104,19 +119,53 @@ ColumnLayout {
             }
         }
         onEditingFinished: root.commit()
+        // Read-only: an arrow instead of the text cursor (Vuetify readonly)
+        HoverHandler {
+            enabled: input.readOnly
+            cursorShape: Qt.ArrowCursor
+        }
         // Not focused: the start of a long value is shown (the end is clipped), as the web input; the cursor
         // position is the scroll of TextInput.
         onTextChanged: if(!activeFocus) cursorPosition = 0
         onActiveFocusChanged: if(!activeFocus) cursorPosition = 0
-        Keys.onUpPressed: root.stepBy(1)
-        Keys.onDownPressed: root.stepBy(-1)
+        // Read-only: the keys pass (no step), as the read-only Widgets spin box
+        Keys.onUpPressed: function(event) {
+            if(input.readOnly) {
+                event.accepted = false
+                return
+            }
+            root.stepBy(1)
+        }
+        Keys.onDownPressed: function(event) {
+            if(input.readOnly) {
+                event.accepted = false
+                return
+            }
+            root.stepBy(-1)
+        }
+        // Esc takes back the typed text; with nothing to take back (or read-only) it passes to the form / dialog
+        Keys.onEscapePressed: function(event) {
+            if(input.readOnly || !root.dirty) {
+                event.accepted = false
+                return
+            }
+            root.restore()
+        }
 
         // Underlined field as on the web (Vuetify variant underlined): no fill, a line under the value,
-        // white on hover, 2px accent on focus, a dimmed line when read-only
+        // white on hover, 2px accent on focus, a dimmed line when read-only.
+        // Filled tile (Cloud .ai-filled-form, vuetify-global.scss; the Widgets tile, spec A 2.2): on-surface 4% (6% on hover),
+        // 1px card border, rounded radius-control, no underline; the border primary on focus, error on an error; the caption
+        // inside at the top (11px, textSecondaryOpaque, not accented on focus), centered while the field is empty; a disabled
+        // tile is dimmed once (the control opacity), a read-only one keeps the normal contrast without the hover fill and the
+        // focus border (Cloud readonly).
         background: Item {
-            implicitHeight: Theme.controlHeight
+            // Cloud: disabled (computed / inactive) - a dimmed tile; read-only (a locked form) - normal contrast, no hover
+            readonly property bool dimmed: !input.enabled
+            implicitHeight: root.filled ? Theme.filledHeight : Theme.controlHeight
 
             Rectangle {
+                visible: !root.filled
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
@@ -125,6 +174,47 @@ ColumnLayout {
                      : input.readOnly || !input.enabled ? Theme.fieldLineReadOnly
                      : input.activeFocus ? Theme.borderFocus
                      : input.hovered ? Theme.borderHover : Theme.fieldLine
+            }
+
+            Rectangle {
+                visible: root.filled
+                anchors.fill: parent
+                radius: Math.min(Theme.radiusControl, height / 2)
+                color: input.hovered && !parent.dimmed && !input.readOnly ? Theme.filledHover : Theme.filledBackground
+                border.width: Theme.filledBorderWidth
+                border.color: root.hasError && input.enabled ? Theme.error
+                            : input.activeFocus && !input.readOnly ? Theme.borderFocus : Theme.filledBorder
+            }
+
+            // The unit suffix: on the value line, right-aligned at the padding (WidgetsFieldTileBase suffix rect)
+            Text {
+                id: suffixText
+                // Cloud: not while the empty tile shows its caption as the centered placeholder (no value, no focus)
+                visible: root.suffix !== "" && (!root.filled || input.text !== "" || input.activeFocus)
+                text: root.suffix
+                anchors.right: parent.right
+                anchors.rightMargin: root.filled ? Theme.filledTextLeft : Theme.controlPadding
+                y: input.topPadding
+                height: Math.max(0, parent.height - input.topPadding - input.bottomPadding)
+                verticalAlignment: Text.AlignVCenter
+                color: Theme.text
+                opacity: Theme.filledLabelOpacity
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontText
+            }
+
+            // The caption rect of the Widgets tile, see StringField
+            Text {
+                readonly property bool raised: input.text !== "" || input.activeFocus
+                visible: root.filled
+                x: input.leftPadding
+                y: raised ? Theme.filledLabelTop : Math.round((parent.height - height) / 2)
+                width: parent.width - input.leftPadding - input.rightPadding
+                text: root.label.replace("%un", root.bound ? root.field.unit : "")
+                color: root.hasError && input.enabled ? Theme.error : Theme.filledLabelColor
+                font.family: Theme.fontFamily
+                font.pixelSize: raised ? Theme.filledLabelFont : Theme.fontText
+                elide: Text.ElideRight
             }
         }
 
@@ -147,9 +237,10 @@ ColumnLayout {
         visible: root.hasError
         color: Theme.error
         font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontCaption
+        font.pixelSize: root.filled ? Theme.filledMessageFont : Theme.fontCaption
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
+        Layout.leftMargin: root.filled ? Theme.filledMessageIndent : 0
         Layout.topMargin: Theme.messageSpacing - root.spacing
     }
 }

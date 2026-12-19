@@ -7,10 +7,93 @@
 #include <QApplication>
 #include <QToolTip>
 #include <QPointer>
+#include <QPainter>
+#include <QTimer>
+#include <QMouseEvent>
+#include <QFontMetrics>
+#include <algorithm>
 
 #include "WidgetsModule/widgetsdeclarations.h"
 #include "WidgetsModule/Utils/widgethelpers.h"
 #include "WidgetsModule/Delegates/delegates.h"
+#include "WidgetsModule/Managers/widgetsthememanager.h"
+#include "WidgetsModule/Widgets/widgetstableemptystate.h"
+
+// Table column lines (Appearance) in the header: the line between the columns goes through the header its full height (Cloud
+// --ag-header-column-separator-height: 100%). Over the header viewport (any header class), transparent for the mouse.
+class WidgetsTableViewBaseHeaderLines : public QWidget
+{
+    using Super = QWidget;
+public:
+    WidgetsTableViewBaseHeaderLines(QHeaderView* header, const QWidget* table)
+        : Super(header->viewport())
+        , m_header(header)
+        , m_table(table)
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_NoSystemBackground);
+        setFocusPolicy(Qt::NoFocus);
+        setGeometry(header->viewport()->rect());
+        header->viewport()->installEventFilter(this); // removed with this widget
+        auto repaint = [this]{ update(); };
+        connect(header, &QHeaderView::sectionResized, this, repaint);
+        connect(header, &QHeaderView::sectionMoved, this, repaint);
+        connect(header, &QHeaderView::geometriesChanged, this, repaint);
+        connect(header, &QHeaderView::sectionCountChanged, this, repaint);
+        UpdateVisibility();
+    }
+
+    void UpdateVisibility()
+    {
+        setVisible(WidgetsTableViewBase::ShowColumnLines());
+        update();
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if(watched == m_header->viewport() && event->type() == QEvent::Resize) {
+            setGeometry(m_header->viewport()->rect());
+        }
+        return Super::eventFilter(watched, event);
+    }
+
+    void moveEvent(QMoveEvent* event) override
+    {
+        Super::moveEvent(event);
+        if(pos() != QPoint()) {
+            move(0, 0); // the header scroll moves the viewport children
+        }
+    }
+
+    void paintEvent(QPaintEvent*) override
+    {
+        qint32 lastShown = m_header->count() - 1;
+        while(lastShown >= 0 && m_header->isSectionHidden(m_header->logicalIndex(lastShown))) {
+            --lastShown;
+        }
+        QPainter painter(this);
+        painter.setPen(WidgetsTableViewBase::ColumnLineColor(m_table));
+        const bool rightToLeft = isRightToLeft();
+        for(qint32 visual = 0; visual < lastShown; ++visual) {
+            const qint32 logical = m_header->logicalIndex(visual);
+            if(m_header->isSectionHidden(logical)) {
+                continue;
+            }
+            qint32 x = m_header->sectionViewportPosition(logical);
+            if(!rightToLeft) {
+                x += m_header->sectionSize(logical) - 1;
+            }
+            if(x >= 0 && x < width()) {
+                painter.drawLine(x, 0, x, height());
+            }
+        }
+    }
+
+private:
+    QHeaderView* m_header;
+    const QWidget* m_table;
+};
 
 IMPLEMENT_GLOBAL_CHAR_1(OverridenEditorEvent)
 using EditorEvent = std::function<void (const FAction&)>;
@@ -98,12 +181,25 @@ public:
 WidgetsTableViewBase::WidgetsTableViewBase(QWidget* parent)
     : Super(parent)
     , m_defaultRowHeight(42, 0, 1000)
+    , m_columnLayout(new WidgetsColumnLayout(this))
 {
     horizontalHeader()->setFocusProxy(this);
     verticalHeader()->setFocusProxy(this);
+    auto& theme = WidgetsThemeManager::GetInstance();
+    // The row height of the grid density (Appearance) comes from QSS: @cTable.rowHeight is @cAppearance.rowHeightN
     m_defaultRowHeight.ConnectAndCall(CDL, [this](qint32 height){
         verticalHeader()->setDefaultSectionSize(height);
     });
+    // Column lines go through the header too: both repaint on a change (the style sheet is applied after it as well)
+    auto updateColumnLines = [this]{
+        viewport()->update();
+        if(!m_headerLines.isNull()) {
+            static_cast<WidgetsTableViewBaseHeaderLines*>(m_headerLines.data())->UpdateVisibility();
+        }
+        requestHeaderLinesSync(); // turned on: the lines widget is created over the header (not in paintEvent)
+    };
+    theme.TableColumnLines.OnChanged.Connect(CDL, updateColumnLines).MakeSafe(m_themeConnections);
+    m_columnLineColor.OnChanged.Connect(CDL, updateColumnLines);
     setMouseTracking(true);
 
     m_selectionColor.OnChanged.ConnectCombined(CDL, [this]{
@@ -111,6 +207,9 @@ WidgetsTableViewBase::WidgetsTableViewBase(QWidget* parent)
     }, m_hoverColor);
 
     setItemDelegate(new QStyledItemDelegateBase(this));
+    // Cloud AgTable: a table without records shows "No data available" in the middle of its body (the append row of an
+    // editable table alone counts as empty and stays editable under it: the state is transparent for the mouse).
+    WidgetsTableEmptyState::Attach(this);
 
     WidgetWrapper(viewport()).AddEventFilter([this](QObject*, QEvent* event){
         if (event->type() == QEvent::ToolTip) {
@@ -158,6 +257,198 @@ void WidgetsTableViewBase::setModel(QAbstractItemModel *model)
     m_modelConnections.connect(selectionModel(), &QItemSelectionModel::selectionChanged, [this](const QItemSelection&, const QItemSelection&) {
         update();
     });
+    // The columns follow the loaded values and titles (units) - WidgetsColumnLayout, B_columns.md 2.3: measured again from
+    // scratch only for a new model, a new column set or new titles; a reset (load, Discard) and loaded / changed rows only let
+    // the columns grow; a sort or a filter (layoutChanged) measures nothing, so the columns do not jump (CR3-04, R3-41, UT3-16).
+    m_layoutConnections.Clear();
+    if(model != nullptr) {
+        auto* layout = m_columnLayout.data();
+        auto remeasure = [layout]{ layout->Request(WidgetsColumnLayout::Measure::Remeasure); };
+        m_layoutConnections.connect(model, &QAbstractItemModel::modelReset, [layout]{ layout->Request(WidgetsColumnLayout::Measure::Grow); });
+        m_layoutConnections.connect(model, &QAbstractItemModel::layoutChanged, [layout]{ layout->Request(WidgetsColumnLayout::Measure::Layout); });
+        m_layoutConnections.connect(model, &QAbstractItemModel::rowsInserted, [this, layout](const QModelIndex& parent, int first, int last){
+            if(parent == rootIndex()) {
+                layout->RequestRows(first, last);
+            }
+        });
+        m_layoutConnections.connect(model, &QAbstractItemModel::rowsRemoved, [layout](const QModelIndex&, int, int){
+            layout->Request(WidgetsColumnLayout::Measure::Layout); // the last record removed: the empty-table spread
+        });
+        m_layoutConnections.connect(model, &QAbstractItemModel::dataChanged, [this, layout](const QModelIndex& topLeft, const QModelIndex& bottomRight, const QVector<int>& roles){
+            if(topLeft.parent() == rootIndex() && (roles.isEmpty() || roles.contains(Qt::DisplayRole))) {
+                layout->RequestRows(topLeft.row(), bottomRight.row());
+            }
+        });
+        m_layoutConnections.connect(model, &QAbstractItemModel::columnsInserted, remeasure);
+        m_layoutConnections.connect(model, &QAbstractItemModel::columnsRemoved, remeasure);
+        m_layoutConnections.connect(model, &QAbstractItemModel::headerDataChanged, [layout](Qt::Orientation orientation, int, int){
+            if(orientation == Qt::Horizontal) {
+                // Coalesced with the other requests (one pass per event loop turn); measured again only if a title changed
+                layout->Request(WidgetsColumnLayout::Measure::Titles);
+            }
+        });
+    }
+    m_columnLayout->OnModelChanged();
+    requestHeaderLinesSync();
+}
+
+void WidgetsTableViewBase::showEvent(QShowEvent* event)
+{
+    Super::showEvent(event);
+    m_columnLayout->OnShown();
+    requestHeaderLinesSync();
+}
+
+void WidgetsTableViewBase::resizeEvent(QResizeEvent* event)
+{
+    m_columnLayout->OnTableResized(); // an external resize (window, drawer, splitter), before the viewport follows
+    Super::resizeEvent(event);
+}
+
+void WidgetsTableViewBase::changeEvent(QEvent* event)
+{
+    Super::changeEvent(event);
+    if(event->type() == QEvent::StyleChange || event->type() == QEvent::FontChange) {
+        // A theme, a density or a font: cell paddings and fonts of the measurement changed
+        m_columnLayout->Request(WidgetsColumnLayout::Measure::Remeasure);
+    }
+}
+
+void WidgetsTableViewBase::requestHeaderLinesSync()
+{
+    if(m_headerLinesSyncQueued) {
+        return;
+    }
+    m_headerLinesSyncQueued = true;
+    QTimer::singleShot(0, this, [this]{
+        m_headerLinesSyncQueued = false;
+        syncHeaderLines();
+    });
+}
+
+void WidgetsTableViewBase::syncHeaderLines()
+{
+    if(!ShowColumnLines()) {
+        return; // a hidden lines widget stays (UpdateVisibility), none is created
+    }
+    // The header may be replaced (WidgetsResizableHeaderAttachment): its lines follow the current one
+    auto* header = horizontalHeader();
+    if(header == nullptr || (!m_headerLines.isNull() && m_headerLines->parentWidget() == header->viewport())) {
+        return;
+    }
+    delete m_headerLines.data();
+    m_headerLines = new WidgetsTableViewBaseHeaderLines(header, this);
+}
+
+void WidgetsTableViewBase::SetColumnParams(const DescTableViewParams& params)
+{
+    m_columnLayout->SetParams(params);
+}
+
+void WidgetsTableViewBase::SetColumnLayoutMode(WidgetsColumnLayoutMode mode)
+{
+    m_columnLayout->SetMode(mode);
+}
+
+void WidgetsTableViewBase::SetRowPaneReserve(qint32 reserve)
+{
+    m_columnLayout->SetRowPaneReserve(reserve);
+}
+
+qint32 WidgetsTableViewBase::GetRowPaneReserve() const
+{
+    return m_columnLayout->GetRowPaneReserve();
+}
+
+WidgetsColumnKinds::Resolved WidgetsTableViewBase::ResolvedColumnKind(qint32 logical) const
+{
+    return m_columnLayout->ColumnKind(logical);
+}
+
+qint32 WidgetsTableViewBase::ColumnElideMode(qint32 logical) const
+{
+    return m_columnLayout->ColumnElide(logical);
+}
+
+QByteArray WidgetsTableViewBase::ColumnKey(qint32 logical) const
+{
+    return m_columnLayout->ColumnKey(logical);
+}
+
+bool WidgetsTableViewBase::IsColumnResizable(qint32 logical) const
+{
+    return m_columnLayout->IsResizable(logical);
+}
+
+bool WidgetsTableViewBase::AreColumnsResettable() const
+{
+    return m_columnLayout->IsResettable();
+}
+
+QHash<QByteArray, qint32> WidgetsTableViewBase::GetUserColumnWidths() const
+{
+    return m_columnLayout->GetUserWidths();
+}
+
+void WidgetsTableViewBase::SetUserColumnWidths(const QHash<QByteArray, qint32>& widths)
+{
+    m_columnLayout->SetUserWidths(widths);
+}
+
+void WidgetsTableViewBase::AutosizeColumn(qint32 logical)
+{
+    m_columnLayout->AutosizeColumn(logical); // UserColumnsChanged comes after the pass that measured the content
+}
+
+void WidgetsTableViewBase::ResetColumnWidths()
+{
+    m_columnLayout->ResetUserWidths();
+}
+
+qint32 WidgetsTableViewBase::GetColumnHeaderLines() const
+{
+    return m_columnLayout->GetHeaderLines();
+}
+
+bool WidgetsTableViewBase::IsColumnLayoutOverflow() const
+{
+    return m_columnLayout->IsOverflow();
+}
+
+qint32 WidgetsTableViewBase::GetColumnLayoutPasses() const
+{
+    return m_columnLayout->GetPasses();
+}
+
+void WidgetsTableViewBase::commitUserColumnResize()
+{
+    if(m_columnLayout->CommitUserResize()) {
+        emit UserColumnsChanged();
+    }
+}
+
+bool WidgetsTableViewBase::viewportEvent(QEvent* event)
+{
+    if(event->type() == QEvent::Resize) {
+        m_columnLayout->OnViewportResized(); // the free width changed (window, drawer, scroll bar): the measured widths stay
+    }
+    return Super::viewportEvent(event);
+}
+
+bool WidgetsTableViewBase::ShowColumnLines()
+{
+    return WidgetsThemeManager::GetInstance().TableColumnLines.Native();
+}
+
+QColor WidgetsTableViewBase::ColumnLineColor(const QWidget* view)
+{
+    if(const auto* table = qobject_cast<const WidgetsTableViewBase*>(view)) {
+        if(table->m_columnLineColor.Native().isValid()) {
+            return table->m_columnLineColor.Native();
+        }
+    }
+    // Cloud AgTable.vue --ai-grid-column-line: quieter than the row lines
+    return WidgetsThemeManager::GetInstance().IsDark() ? QColor(255, 255, 255, 15) : QColor(0, 0, 0, 15);
 }
 
 void WidgetsTableViewBase::OverrideEditorEvent(const std::function<void (const FAction&)>& action)
@@ -173,6 +464,8 @@ void WidgetsTableViewBase::commitData(QWidget* editor)
 
 void WidgetsTableViewBase::closeEditor(QWidget* editor, QAbstractItemDelegate::EndEditHint hint)
 {
+    // The growth of the columns waited for the editor (B_columns.md 2.3): laid out after it closed (deferred, coalesced)
+    QTimer::singleShot(0, this, [this]{ m_columnLayout->OnEditorClosed(); });
     qint32 crow;
     QHeaderView* header;
     qint32 vcolumn;
@@ -340,6 +633,18 @@ void WidgetsTableViewBase::keyPressEvent(QKeyEvent* event)
     Super::keyPressEvent(event);
 }
 
+void WidgetsTableViewBase::focusInEvent(QFocusEvent* event)
+{
+    Super::focusInEvent(event);
+    viewport()->update(); // the selection frame of the append row follows the focus (paintEvent)
+}
+
+void WidgetsTableViewBase::focusOutEvent(QFocusEvent* event)
+{
+    Super::focusOutEvent(event);
+    viewport()->update();
+}
+
 void WidgetsTableViewBase::paintEvent(QPaintEvent* event)
 {
     Q_D(WidgetsTableViewBase);
@@ -355,6 +660,13 @@ void WidgetsTableViewBase::paintEvent(QPaintEvent* event)
     const QHeaderView *horizontalHeader = this->horizontalHeader();
     const bool alternate = this->alternatingRowColors();
     const bool rightToLeft = isRightToLeft();
+    const bool columnLines = ShowColumnLines();
+    const QColor columnLineColor = columnLines ? ColumnLineColor(this) : QColor();
+    // The header may be replaced (WidgetsResizableHeaderAttachment): its lines follow the current one. No widget is created
+    // in paint (CR-09): the lines widget is made / moved after it.
+    if(columnLines && (m_headerLines.isNull() || m_headerLines->parentWidget() != horizontalHeader->viewport())) {
+        requestHeaderLinesSync();
+    }
 
     QPainter painter(this->viewport());
     QPen old = painter.pen();
@@ -385,6 +697,11 @@ void WidgetsTableViewBase::paintEvent(QPaintEvent* event)
     QBitArray drawn((lastVisualRow - firstVisualRow + 1) * (lastVisualColumn - firstVisualColumn + 1));
 
     const QRegion region = event->region().translated(offset);
+
+    // The last shown column has no line on its right (as the ag-grid header separators)
+    int lastShownVisualColumn = horizontalHeader->count() - 1;
+    while (lastShownVisualColumn >= 0 && horizontalHeader->isSectionHidden(horizontalHeader->logicalIndex(lastShownVisualColumn)))
+        --lastShownVisualColumn;
 
     if (d->hasSpans()) {
         drawAndClipSpans(region, &painter, option, &drawn,
@@ -487,6 +804,22 @@ void WidgetsTableViewBase::paintEvent(QPaintEvent* event)
             painter.drawLine(dirtyArea.left(), rowY + rowh, dirtyArea.right(), rowY + rowh);
         }
 
+        // Table column lines (Appearance): a line at the right edge of every shown column, the full height of the rows
+        if (columnLines) {
+            painter.setPen(columnLineColor);
+            for (int visualIndex = left; visualIndex <= right; ++visualIndex) {
+                if (visualIndex >= lastShownVisualColumn)
+                    break;
+                int col = horizontalHeader->logicalIndex(visualIndex);
+                if (horizontalHeader->isSectionHidden(col))
+                    continue;
+                int colp = columnViewportPosition(col) + offset.x();
+                if (!rightToLeft)
+                    colp += columnWidth(col) - 1;
+                painter.drawLine(colp, dirtyArea.top(), colp, dirtyArea.bottom());
+            }
+        }
+
         //                // Paint each column
         //                for (int h = left; h <= right; ++h) {
         //                    int col = horizontalHeader->logicalIndex(h);
@@ -520,9 +853,15 @@ void WidgetsTableViewBase::paintEvent(QPaintEvent* event)
     }
 
     if(selectionModel() != nullptr) {
+        // The append row (LastEditRowRole) gets the selection frame only while the user works in the table: a current
+        // append row of an idle table was framed in the accent (Cloud has no placeholder row)
+        const bool focused = hasFocus() || isAncestorOf(QApplication::focusWidget());
         auto selectedIndexes = selectionModel()->selectedIndexes();
         for(const auto& index : selectedIndexes) {
             if(this->isPersistentEditorOpen(index)) {
+                continue;
+            }
+            if(!focused && index.data(LastEditRowRole).toBool()) {
                 continue;
             }
             auto c = horizontalHeader->visualIndex(index.column());
@@ -672,7 +1011,9 @@ void WidgetsTableViewBase::drawCell(QPainter* painter, const QStyleOptionViewIte
     //            opt.state |= QStyle::State_MouseOver;
     if (option.state & QStyle::State_Enabled) {
         QPalette::ColorGroup cg;
-        if ((model()->flags(index) & Qt::ItemIsEditable) == 0) {
+        // UT2-22 / UT2-10: a cell that is only not editable (a read-only list, a locked form) keeps the normal colours; only
+        // a disabled item is drawn disabled (computed columns are dimmed by their own TextColorRole)
+        if ((model()->flags(index) & Qt::ItemIsEnabled) == 0) {
             opt.state &= ~QStyle::State_Enabled;
             cg = QPalette::Disabled;
         } else {

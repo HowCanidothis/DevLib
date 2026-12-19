@@ -1,10 +1,9 @@
 #ifndef WIDGETSDOUBLESPINBOXLAYOUT_H
 #define WIDGETSDOUBLESPINBOXLAYOUT_H
 
-#include <QFrame>
-
 #include <PropertiesModule/internal.hpp>
 
+#include "widgetsfieldtile.h"
 #include "widgetslayoutcomponent.h"
 
 namespace Ui {
@@ -15,7 +14,7 @@ class QLabel;
 class QLineEdit;
 class QHBoxLayout;
 class WidgetsDoubleSpinBoxWithCustomDisplay;
-class WidgetsDoubleSpinBoxLayout : public QFrame
+class WidgetsDoubleSpinBoxLayout : public WidgetsFieldTileBase
 {
     Q_OBJECT
     Q_PROPERTY(QString title READ title WRITE setTitle)
@@ -26,7 +25,7 @@ class WidgetsDoubleSpinBoxLayout : public QFrame
     Q_PROPERTY(bool hasBox READ hasBox WRITE setHasBox)
     Q_PROPERTY(bool hasRadioButton READ hasRadioButton WRITE setHasRadioButton)
     Q_PROPERTY(Qt::Orientation orientation READ orientation WRITE setOrientation)
-    using Super = QFrame;
+    using Super = WidgetsFieldTileBase;
 
 public:
     explicit WidgetsDoubleSpinBoxLayout(QWidget *parent = nullptr);
@@ -60,6 +59,7 @@ public:
 
     bool disable() const;
     void setDisable(bool disable);
+
 
     LocalPropertyBool Disable;
 private:

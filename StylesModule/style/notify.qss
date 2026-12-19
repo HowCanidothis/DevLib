@@ -22,7 +22,7 @@ NotifyWidget[a_type="error"] {
 }
 
 NotifyWidget QLabel {
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
 /* ---------------- Bell (NotifyButton) and its counter ---------------- */
@@ -52,8 +52,8 @@ NotifyConsole QLabel#label {
 NotifyConsole WidgetsGridTreeView {
     qproperty-indentation: 0;
     font-size: @cFont.small;
-    color: @ctext.active;
-    qproperty-gridlineColor: @cbg.disabled;
+    color: @cTheme.textDefault;
+    qproperty-gridlineColor: @cTheme.border;
 }
 
 /* Visibility of a category: eye / eye off. */

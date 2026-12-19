@@ -268,6 +268,11 @@ public:
         connectComboBox(comboBox.ComboBox);
     }
 
+    // A locked combo box (the ForceDisabled style property, a read-only form) keeps its look but does not react: no list, no
+    // wheel, no keyboard choice, the arrow cursor. Installed once per combo box; the connector does it itself, call it for a combo
+    // box locked without a connector.
+    static void BlockInputWhenLocked(QComboBox* comboBox);
+
 private:
     void connectComboBox(QComboBox* combobox);
     static void setCurrentIndex(QComboBox* combobox, const std::function<bool (const QModelIndex&)>& handler);

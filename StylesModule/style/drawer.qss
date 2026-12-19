@@ -3,9 +3,10 @@
    The contents use the common rules of style.qss (check boxes, combo boxes, fields); here only what differs in a drawer.
    Tokens: cDrawer.padding (contents), cDrawer.headerHeight (title line), cDrawer.rowHeight (check box rows). */
 
-/* Panel: cbg.2 (fields on it are darker, cbg.control), rounded, without a border. */
+/* Panel: the pinned right drawer of Cloud (drawer-docked-background: the page color in dark mode, the card surface in light mode,
+   the theme's Menus & drawers color if set), rounded, without a border. */
 QWidget[a_drawer=true] {
-    background: @cbg.2;
+    background: @cTheme.drawerDockedBackground;
     border-radius: @cRadius.1;
     border: none;
     padding: @cDrawer.padding;
@@ -14,7 +15,8 @@ QWidget[a_drawer=true] {
 /* Overlay drawer (property a_overlay: lies over the view at its right edge, not in a splitter): no splitter handle
    separates it, so it draws the same 1px line on its left side itself; the left corners are square. */
 QWidget[a_drawer=true][a_overlay=true] {
-    border-left: 1px solid @cbg.disabled;
+    background: @cTheme.drawerBackground; /* Cloud drawer-background: right drawers over the content */
+    border-left: 1px solid @cTheme.border;
     border-top-left-radius: 0px;
     border-bottom-left-radius: 0px;
 }
@@ -30,7 +32,7 @@ QWidget[a_drawer=true] QLabel[Title=true] {
     min-height: @cDrawer.headerHeight;
     max-height: @cDrawer.headerHeight;
     font-size: @cFont.title;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     qproperty-alignment: "Qt::AlignLeft | Qt::AlignVCenter";
 }
 
@@ -44,7 +46,7 @@ QWidget[a_drawer=true] QFrame[frameShape="HLine"] {
     border: none;
     min-height: 1px;
     max-height: 1px;
-    background: @cbg.disabled;
+    background: @cTheme.border;
 }
 
 /* Tab container inside a drawer: no own plate, it lies on the drawer background (Figma "BHA"). */
@@ -57,20 +59,20 @@ QWidget[a_drawer=true] WidgetsTabBarLayout {
 /* Tabs inside a drawer (Figma "BHA": Comments | Uploads | Failures): underlined, not filled. */
 QWidget[a_drawer=true] QAbstractButton[a_control="7"] {
     text-align: center;
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
     background: transparent;
     border: none;
-    border-bottom: 2px solid @cbg.disabled;
+    border-bottom: 2px solid @cTheme.border;
     border-radius: 0px;
 }
 
 QWidget[a_drawer=true] QAbstractButton[a_control="7"]:hover {
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
 QWidget[a_drawer=true] QAbstractButton[a_control="7"]:checked {
-    color: @ctext.1;
-    border-bottom-color: @ctext.1;
+    color: @cTheme.accent;
+    border-bottom-color: @cTheme.accent;
 }
 
 /* ---------------- Property forms (PropertiesToolView / PropertiesToolFolderView: component, catalog drawers) ---------------- */
@@ -88,16 +90,15 @@ QWidget[a_ptvRight=true] {
 ElidedLabel[HorizontalLabel=true] {
     min-height: @cControl.height;
     font-size: @cFont.small;
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
 }
 
 /* Folder header (group "Specific" / "Bit Nozzles"): a line over the whole width, text left, expand icon.
-   Collapsed - transparent (cbg.hover on hover); opened (checked) - filled with the translucent accent (cbg.selected),
-   accent text, a little stronger on hover. */
+   Collapsed - transparent (hover-bg on hover); opened (checked) - the neutral fill (fill-neutral), semibold text. */
 QPushButton[PropertiesToolBarButton=true] {
     text-align: left;
     font-size: @cFont.text;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
     background: transparent;
     border: none;
     border-radius: 0px;
@@ -106,22 +107,24 @@ QPushButton[PropertiesToolBarButton=true] {
 }
 
 QPushButton[PropertiesToolBarButton=true]:hover {
-    background: @cbg.hover;
+    background: @cTheme.hoverBg;
 }
 
+/* Cloud ai-property-card (variables.scss): the open header is not a selection - a neutral fill and a semibold title. */
 QPushButton[PropertiesToolBarButton=true]:checked {
-    color: @ctext.active;
-    background: @cbg.selected;
+    color: @cTheme.textDefault;
+    background: @cTheme.fillNeutral;
+    font-weight: 600;
 }
 
 QPushButton[PropertiesToolBarButton=true]:checked:hover {
-    background: @cbg.selectedHover;
+    background: @cTheme.border;
 }
 
 /* Section title inside a form and the line that closes the section. */
 QLabel[GroupTitle=true] {
     font-size: @cFont.text;
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
     margin-top: @cControl.spacing;
     margin-bottom: @cControl.spacing;
 }

@@ -34,7 +34,7 @@ public:
 private:
     Ui::MainProgressBar *ui;
     DispatcherConnectionsSafe m_connections;
-    qint32 m_counter;
+    QSet<size_t> m_activeProcesses; // indeterminate processes (by their value) started and not finished yet
     QSet<Name> m_processIds;
 };
 

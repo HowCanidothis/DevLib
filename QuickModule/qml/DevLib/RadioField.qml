@@ -7,11 +7,14 @@ import DevLib 1.0
 // The state comes from the model: selected (a binding, e.g. props.mode.index === 1); a click emits activated() - the
 // handler writes the model (props.mode.index = 1), the button then shows the bound state again (also when the model
 // rejected the change). Buttons of one group are not auto-exclusive: each follows its own binding.
+// editable: false - read-only (a locked form): a click or a key changes nothing, the button keeps its normal colors;
+// enabled: false stays for inactive or computed options only (dimmed).
 // objectName: the name of the former QRadioButton (autotests: FindButton(name), Click(), checked).
 RadioButton {
     id: root
 
     property bool selected: false
+    property bool editable: true
 
     signal activated()
 
@@ -21,9 +24,12 @@ RadioButton {
     spacing: Theme.controlPadding
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontText
+    focusPolicy: editable ? Qt.StrongFocus : Qt.NoFocus
 
     onToggled: {
-        root.activated()
+        if(root.editable) {
+            root.activated()
+        }
         checked = Qt.binding(function() { return root.selected })
     }
 
@@ -63,5 +69,14 @@ RadioButton {
         color: !root.enabled ? Theme.textDisabled : Theme.text
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
+    }
+
+    // Read-only: swallows the clicks before the button toggles itself
+    MouseArea {
+        anchors.fill: parent
+        z: 1
+        enabled: !root.editable
+        acceptedButtons: Qt.AllButtons
+        cursorShape: Qt.ArrowCursor
     }
 }

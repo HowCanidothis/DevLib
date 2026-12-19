@@ -1,18 +1,93 @@
 #include "widgetsdrawer.h"
 
+#include <QAbstractItemView>
+#include <QAbstractSpinBox>
 #include <QBoxLayout>
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QComboBox>
+#include <QEvent>
 #include <QGridLayout>
+#include <QKeyEvent>
+#include <QScrollBar>
+#include <QShortcut>
 #include <QLabel>
+#include <QLineEdit>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
 #include <QSplitter>
 #include <QStyle>
+#include <QStyleOption>
+#include <QStylePainter>
+#include <QTextEdit>
 
 #include "WidgetsModule/Bars/widgetstoolbar.h"
 #include "WidgetsModule/Utils/widgethelpers.h"
+#include "WidgetsModule/Widgets/Layouts/widgetscomboboxlayout.h"
+#include "WidgetsModule/Widgets/Layouts/widgetsfieldtile.h"
+#include "WidgetsModule/Widgets/Layouts/widgetsfilledform.h"
+
+namespace {
+
+bool layoutContainsWidget(QLayout* layout, const QWidget* widget)
+{
+    if(layout == nullptr) {
+        return false;
+    }
+    for(qint32 i = 0; i < layout->count(); ++i) {
+        QLayoutItem* item = layout->itemAt(i);
+        if(item->widget() == widget || (item->layout() != nullptr && layoutContainsWidget(item->layout(), widget))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The drawer padding (drawer.qss @cDrawer.padding, Cloud DrawerWithSettings pa-3)
+const qint32 DrawerPadding = 12;
+
+// The top layout of the drawer: the title row and the body span the horizontal drawer padding (the QSS padding is the contents
+// rect of the drawer). Not negative layout margins: Qt takes a negative margin for "the style default" (QLayoutPrivate::getMargin),
+// the padding then came twice (R5-01: the rows 34px from the drawer edge, 212px wide).
+class WidgetsDrawerShellLayout : public QVBoxLayout
+{
+public:
+    using QVBoxLayout::QVBoxLayout;
+
+    void setGeometry(const QRect& rect) override
+    {
+        QVBoxLayout::setGeometry(rect.adjusted(-DrawerPadding, 0, DrawerPadding, 0));
+    }
+};
+
+// The body of the drawer spans the drawer padding (the scroll viewport too: the scroll bar at the drawer edge, the rows 12px from
+// it - Cloud pa-3 inside v-navigation-drawer__content) so that a divider row can run through the padding (v-divider in mx-n3,
+// spec A 2.3: -12..W+12). The rows form (WidgetsDrawerForm) keeps the padding itself (its layout margins); every other item of
+// the body (a block a view inserts through BodyLayout()) is inset by the padding here.
+class WidgetsDrawerBodyLayout : public QVBoxLayout
+{
+public:
+    using QVBoxLayout::QVBoxLayout;
+
+    QPointer<QWidget> Form;
+
+    void setGeometry(const QRect& rect) override
+    {
+        QVBoxLayout::setGeometry(rect);
+        for(qint32 i = 0; i < count(); ++i) {
+            QLayoutItem* item = itemAt(i);
+            if(item->isEmpty() || (item->widget() != nullptr && item->widget() == Form.data())) {
+                continue;
+            }
+            const QRect geometry = item->geometry();
+            item->setGeometry(QRect(geometry.left() + DrawerPadding, geometry.top(), qMax(0, geometry.width() - 2 * DrawerPadding), geometry.height()));
+        }
+    }
+};
+
+}
 
 WidgetsDrawer::WidgetsDrawer(QWidget* parent)
     : Super(parent)
@@ -21,16 +96,20 @@ WidgetsDrawer::WidgetsDrawer(QWidget* parent)
 {
     // Before the children: a child polished without a_drawer keeps the rules matched then (Qt caches them per widget).
     setProperty("a_drawer", true); // drawer.qss / web.qss: the drawer look
+    setProperty("a_filledForm", true); // web.qss: the fields are filled tiles (Cloud DrawerWithSettings in .ai-filled-form)
     setAttribute(Qt::WA_StyledBackground); // a QFrame subclass paints the QSS background only with it
 
-    auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0); // the drawer padding - the style sheet (12px)
+    // The drawer padding is the style sheet (12px); the title row and the body span it horizontally (WidgetsDrawerShellLayout): the
+    // title row keeps it inside, the body gives it to the rows (WidgetsDrawerBodyLayout, WidgetsDrawerForm) and lets the dividers
+    // run through it
+    auto* layout = new WidgetsDrawerShellLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(8); // the title row - the rows (the web title row "mb-2")
 
     auto* header = new QFrame();
     header->setObjectName(QStringLiteral("DrawerHeader"));
     m_header = new QHBoxLayout(header);
-    m_header->setContentsMargins(0, 0, 0, 0);
+    m_header->setContentsMargins(DrawerPadding, 0, DrawerPadding, 0);
     m_header->setSpacing(0);
     m_title->setProperty("Title", true);
     m_header->addWidget(m_title, 1);
@@ -45,11 +124,32 @@ WidgetsDrawer::WidgetsDrawer(QWidget* parent)
     m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto* body = new QWidget();
     body->setObjectName(QStringLiteral("DrawerBody"));
-    m_body = new QVBoxLayout(body);
+    // The body takes the viewport width (there is no horizontal scroll bar): with its minimum width (a long caption or combo box
+    // item) the rows ran past the 280px drawer and the combo box arrows were cut off. The rows share the width (a combo box elides
+    // its value, a switch caption wraps).
+    body->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    // Cloud: the drawer content (pa-3) scrolls inside v-navigation-drawer__content: the scroll bar lies at the drawer edge and the
+    // rows keep 12px to it ("Manual + 2894.0000" ran up to the bar when the padding was outside the scroll area)
+    auto* bodyLayout = new WidgetsDrawerBodyLayout(body);
+    m_body = bodyLayout;
     m_body->setContentsMargins(0, 0, 0, 0);
     m_body->setSpacing(0);
     m_scroll->setWidget(body);
     layout->addWidget(m_scroll, 1);
+    setFocusPolicy(Qt::ClickFocus); // a click on the drawer background keeps the focus in it: Esc closes it
+    // Esc closes a drawer that was just opened by its gear (the focus still on the gear or the page, UT4-03): a window shortcut,
+    // active only while the drawer is open, so no focus is taken from an editor. A focused control that uses Esc takes it first
+    // (ShortcutOverride: a table cell editor, a field tile restoring its value); two open drawers of one window both close.
+    m_escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    m_escape->setContext(Qt::WindowShortcut);
+    m_escape->setEnabled(false);
+    auto closeByEscape = [this]{
+        if(m_close->isVisibleTo(this)) {
+            m_close->click(); // the close handler (the gear binding) or hiding the drawer
+        }
+    };
+    connect(m_escape, &QShortcut::activated, this, closeByEscape);
+    connect(m_escape, &QShortcut::activatedAmbiguously, this, closeByEscape);
 
     connect(m_close, &QPushButton::clicked, this, [this]{
         if(m_closeHandler != nullptr) {
@@ -58,6 +158,35 @@ WidgetsDrawer::WidgetsDrawer(QWidget* parent)
             WidgetWrapper(this).WidgetVisibility() = false;
         }
     });
+}
+
+bool WidgetsDrawer::event(QEvent* event)
+{
+    switch(event->type()) {
+    case QEvent::Show:
+    case QEvent::Hide:
+    case QEvent::Resize:
+        if(m_escape != nullptr) {
+            // WidgetCollapsing closes a bound drawer by its maximum width (0): open = shown and wider than a line
+            const bool open = isVisible() && width() > 1;
+            if(m_escape->isEnabled() != open) {
+                m_escape->setEnabled(open);
+            }
+        }
+        break;
+    default: break;
+    }
+    return Super::event(event);
+}
+
+void WidgetsDrawer::keyPressEvent(QKeyEvent* event)
+{
+    if(event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier && m_close->isVisibleTo(this)) {
+        m_close->click(); // the close handler (the gear binding) or hiding the drawer
+        event->accept();
+        return;
+    }
+    Super::keyPressEvent(event);
 }
 
 void WidgetsDrawer::SetTitle(const QString& text)
@@ -75,120 +204,17 @@ void WidgetsDrawer::AddHeaderWidget(QWidget* widget, bool beforeClose)
     }
 }
 
-QVBoxLayout* WidgetsDrawer::rows()
+WidgetsDrawerForm* WidgetsDrawer::form()
 {
-    if(m_rows == nullptr) {
-        auto* container = new QWidget(); // a child of the drawer (a_drawer is set): polished with the drawer rules
-        container->setObjectName(QStringLiteral("DrawerRows"));
-        m_rows = new QVBoxLayout(container);
-        m_rows->setContentsMargins(0, 0, 0, 0);
-        m_rows->setSpacing(0); // the row gaps are the style margins of the controls, as in an adopted form
-        m_body->addWidget(container, 1);
+    if(m_form == nullptr) {
+        m_form = new WidgetsDrawerForm(); // a child of the drawer (a_drawer is set): polished with the drawer rules
+        m_form->setObjectName(QStringLiteral("DrawerRows"));
+        // The drawer padding inside the form: its divider rows run through it (WidgetsDrawerFormLayout, spec A 2.3)
+        m_form->FormLayout()->setContentsMargins(DrawerPadding, 0, DrawerPadding, 0);
+        static_cast<WidgetsDrawerBodyLayout*>(m_body)->Form = m_form;
+        m_body->addWidget(m_form, 1);
     }
-    return m_rows;
-}
-
-QCheckBox* WidgetsDrawer::AddSwitch(const QString& text)
-{
-    auto* checkBox = new QCheckBox(text);
-    rows()->addWidget(checkBox);
-    return checkBox;
-}
-
-QCheckBox* WidgetsDrawer::AddSwitchField(const QString& text, QWidget* field, bool disableWhenOff, qint32 switchStretch, qint32 fieldStretch)
-{
-    Q_ASSERT(field != nullptr);
-    auto* row = new QHBoxLayout();
-    row->setContentsMargins(0, 0, 0, 0);
-    row->setSpacing(12);
-    auto* checkBox = new QCheckBox(text);
-    row->addWidget(checkBox, switchStretch, Qt::AlignVCenter);
-    row->addWidget(field, fieldStretch, Qt::AlignVCenter);
-    rows()->addLayout(row);
-    if(disableWhenOff) {
-        field->setEnabled(checkBox->isChecked());
-        connect(checkBox, &QCheckBox::toggled, field, &QWidget::setEnabled);
-    }
-    return checkBox;
-}
-
-QLabel* WidgetsDrawer::AddField(const QString& caption, QWidget* field)
-{
-    Q_ASSERT(field != nullptr);
-    auto* label = new QLabel(caption);
-    label->setProperty("a_label", true); // web.qss: the small caption above the value
-    rows()->addWidget(label);
-    rows()->addWidget(field);
-    return label;
-}
-
-void WidgetsDrawer::AddPair(QWidget* left, QWidget* right)
-{
-    auto* row = new QHBoxLayout();
-    row->setContentsMargins(0, 0, 0, 0);
-    row->setSpacing(12);
-    row->addWidget(left, 1);
-    row->addWidget(right, 1);
-    rows()->addLayout(row);
-}
-
-QFrame* WidgetsDrawer::AddDivider()
-{
-    auto* line = new QFrame();
-    line->setFrameShape(QFrame::HLine); // web.qss: the drawer section line
-    rows()->addWidget(line);
-    return line;
-}
-
-QLabel* WidgetsDrawer::AddSection(const QString& text)
-{
-    auto* label = new QLabel(text);
-    label->setProperty("a_section", true); // web.qss: the 14px section caption
-    rows()->addWidget(label);
-    return label;
-}
-
-QButtonGroup* WidgetsDrawer::AddRadioRow(const QStringList& texts)
-{
-    auto* plate = new QFrame();
-    plate->setProperty("a_radioRow", true); // web.qss: the nested card plate, pa-2
-    plate->setAttribute(Qt::WA_StyledBackground);
-    auto* row = new QHBoxLayout(plate);
-    row->setContentsMargins(8, 8, 8, 8); // pa-2
-    row->setSpacing(32); // mr-8 of the web radios
-    auto* group = new QButtonGroup(plate);
-    group->setExclusive(true);
-    qint32 id = 0;
-    for(const auto& text : texts) {
-        auto* button = new QRadioButton(text);
-        button->setObjectName(QString(text).remove(QLatin1Char(' ')));
-        row->addWidget(button);
-        group->addButton(button, id++);
-    }
-    row->addStretch(1);
-    rows()->addWidget(plate);
-    return group;
-}
-
-QGridLayout* WidgetsDrawer::AddFieldGrid(qint32 columns)
-{
-    Q_ASSERT(columns > 0);
-    auto* container = new QWidget(); // a child of the drawer (a_drawer is set): polished with the drawer rules
-    container->setObjectName(QStringLiteral("DrawerFieldGrid")); // web.qss: no bottom margin of the fields inside
-    auto* grid = new QGridLayout(container);
-    grid->setContentsMargins(0, 0, 0, 16); // the next row 16px under the grid, as under a drawer field (the 56px pitch)
-    grid->setHorizontalSpacing(24);
-    grid->setVerticalSpacing(12);
-    for(qint32 column = 0; column < columns; ++column) {
-        grid->setColumnStretch(column, 1); // equal columns
-    }
-    rows()->addWidget(container);
-    return grid;
-}
-
-void WidgetsDrawer::AddRow(QWidget* widget, qint32 stretch)
-{
-    rows()->addWidget(widget, stretch);
+    return m_form;
 }
 
 QSize WidgetsDrawer::sizeHint() const
@@ -197,9 +223,21 @@ QSize WidgetsDrawer::sizeHint() const
     return QSize(qMax(hint.width(), WidgetsDrawerWidth()), hint.height());
 }
 
-void WidgetsDrawer::AddStretch()
+bool WidgetsDrawer::CanWrap(const QWidget* form)
 {
-    rows()->addStretch(1);
+    if(form == nullptr || form->parentWidget() == nullptr) {
+        return false;
+    }
+    QWidget* parent = form->parentWidget();
+    if(auto* splitter = qobject_cast<QSplitter*>(parent)) {
+        return splitter->indexOf(const_cast<QWidget*>(form)) >= 0;
+    }
+    return layoutContainsWidget(parent->layout(), form);
+}
+
+WidgetsDrawer* WidgetsDrawer::ShellOf(const QWidget* form)
+{
+    return form != nullptr ? qobject_cast<WidgetsDrawer*>(form->property("w_drawerShell").value<QObject*>()) : nullptr;
 }
 
 WidgetsDrawer* WidgetsDrawer::Wrap(QWidget* form, QLabel* formTitle)
@@ -210,53 +248,81 @@ WidgetsDrawer* WidgetsDrawer::Wrap(QWidget* form, QLabel* formTitle)
     if(auto* splitter = qobject_cast<QSplitter*>(parent)) {
         splitter->replaceWidget(splitter->indexOf(form), drawer);
     } else if(parent != nullptr && parent->layout() != nullptr) {
-        delete parent->layout()->replaceWidget(form, drawer, Qt::FindDirectChildrenOnly);
+        // Also a form in a nested layout of its parent
+        delete parent->layout()->replaceWidget(form, drawer);
     }
     drawer->Adopt(form, formTitle);
     return drawer;
 }
 
-void WidgetsDrawer::Adopt(QWidget* form, QLabel* formTitle)
+void WidgetsDrawer::adoptShell(QWidget* form, QLabel* formTitle)
 {
-    Q_ASSERT(form != nullptr);
     if(formTitle != nullptr && formTitle != m_title) {
         // The form title takes the place of the drawer title: the code that sets its text keeps working.
-        delete m_header->replaceWidget(m_title, formTitle);
+        delete m_header->replaceWidget(m_title, formTitle, Qt::FindDirectChildrenOnly);
         m_title->deleteLater();
         m_title = formTitle;
         m_title->setProperty("Title", true);
         m_title->show();
+        // The title was polished in the form, without the drawer rules
+        m_title->style()->unpolish(m_title);
+        m_title->style()->polish(m_title);
     }
-    m_body->addWidget(form, 1); // reparents the form
-    // The drawer gives the margins: none of the form, its rows touch each other (their gaps are their style margins).
-    for(QLayout* layout : form->findChildren<QLayout*>()) {
-        layout->setContentsMargins(0, 0, 0, 0);
-        if(auto* grid = qobject_cast<QGridLayout*>(layout)) {
-            grid->setVerticalSpacing(0);
-        } else if(auto* box = qobject_cast<QBoxLayout*>(layout); box != nullptr && (box->direction() == QBoxLayout::TopToBottom || box->direction() == QBoxLayout::BottomToTop)) {
-            box->setSpacing(0);
-        }
-    }
-    // Its own close buttons (the drawer has one in the title row) and the empty title rows go away.
+    form->setProperty("w_drawerShell", QVariant::fromValue<QObject*>(this)); // ShellOf: the close button, the binding
+    // Its own close buttons (the drawer has one in the title row) go away.
     for(auto* button : form->findChildren<QPushButton*>(QStringLiteral("BtnCloseMinor"))) {
         button->hide();
     }
     for(auto* scrollArea : form->findChildren<QScrollArea*>()) {
         scrollArea->setFrameShape(QFrame::NoFrame);
         scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    }
-    WidgetsToolBar::StackDrawerFields(this);
-    if(auto* layout = qobject_cast<QBoxLayout*>(this->layout())) {
-        layout->setSpacing(8); // StackDrawerFields joins the rows of the top layout; the title row keeps its 8px
-    }
-    // The form was built (and may be polished) without a_drawer: the plain controls take the drawer rules now. Only them:
-    // repolishing a whole subtree (GL / QML views) crashes.
-    for(auto* child : form->findChildren<QWidget*>()) {
-        if(qobject_cast<QAbstractButton*>(child) || qobject_cast<QLabel*>(child) || (qobject_cast<QFrame*>(child) && !qobject_cast<QAbstractScrollArea*>(child))) {
-            child->style()->unpolish(child);
-            child->style()->polish(child);
+        // As the drawer body: the content takes the viewport width instead of running past it
+        if(scrollArea->widgetResizable() && scrollArea->widget() != nullptr) {
+            QWidget* content = scrollArea->widget();
+            content->setSizePolicy(QSizePolicy::Ignored, content->sizePolicy().verticalPolicy());
         }
     }
-    m_title->style()->unpolish(m_title);
-    m_title->style()->polish(m_title);
+}
+
+void WidgetsDrawer::Adopt(QWidget* form, QLabel* formTitle)
+{
+    Q_ASSERT(form != nullptr);
+    // A form its view hid before the adoption: the drawer starts hidden (a layout never shows an explicitly hidden widget)
+    const bool formHidden = form->isHidden() && form->testAttribute(Qt::WA_WState_ExplicitShowHide);
+    adoptShell(form, formTitle);
+    // The drawer gives the padding; the rows of the form keep their own layout until they move to the rows API
+    if(form->layout() != nullptr) {
+        form->layout()->setContentsMargins(0, 0, 0, 0);
+    }
+    this->form()->AddCustom(form, 1); // reparents the form under a_drawer / a_filledForm (the drawer and its rows)
+    // The form was built (and polished) without a_drawer / a_filledForm: its plain controls take the drawer rules now; the field
+    // tiles resolve their variant themselves (ContainerChanged).
+    WidgetsFilledForm::Set(this, true);
+    WidgetsFilledForm::AdoptBareControls(this);
+    // The views address the bare form after the binding (WidgetVisibility(ui->Drawer) by the selection, as before the wrap):
+    // the drawer follows the explicit hide / show of the form instead of staying open with an empty body.
+    if(m_adopted != nullptr) {
+        m_adopted->removeEventFilter(this);
+    }
+    m_adopted = form;
+    form->installEventFilter(this);
+    if(formHidden) {
+        m_hiddenWithForm = true;
+        hide();
+    }
+}
+
+bool WidgetsDrawer::eventFilter(QObject* watched, QEvent* event)
+{
+    // HideToParent / ShowToParent: only the explicit setVisible of the form (not the drawer hiding its children)
+    if(watched == m_adopted.data()) {
+        if(event->type() == QEvent::HideToParent && !isHidden()) {
+            m_hiddenWithForm = true;
+            hide();
+        } else if(event->type() == QEvent::ShowToParent && m_hiddenWithForm) {
+            m_hiddenWithForm = false;
+            show();
+        }
+    }
+    return Super::eventFilter(watched, event);
 }

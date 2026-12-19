@@ -20,7 +20,7 @@ MenuBar QPushButton#BtnClose {
    tree row highlight height (rowHeight - highlightSpacing = 32, an icon button: icon 20 + 2 * iconPadding 6):
    rowInset 8 + 32 + view padding-right 8 = 48. */
 QFrame#TreeBarRail {
-    background: @cbg.1;
+    background: transparent; /* over the page background of the main window (aispaces/style.qss) */
     border: none;
     min-width: 48px;
     max-width: 48px;
@@ -38,25 +38,25 @@ WidgetsStyledTreeView#TemplatePopupView {
 WPSCEmptyState QLabel#EmptyStateTitle {
     font-size: 16px;
     font-weight: bold;
-    color: @ctext.active;
+    color: @cTheme.textDefault;
 }
 
 WPSCEmptyState QLabel#EmptyStateHint {
     font-size: 13px;
-    color: @ctext.label;
+    color: @cTheme.textSecondary;
 }
 
 /* ---------------- Window open path (WPSCOpenChainBar) ---------------- */
 WPSCOpenChainBar QLabel#OpenChainSeparator {
     padding: 0px @cControl.spacing;
     font-size: @cFont.text;
-    color: @ctext.disabled;
+    color: @cTheme.textDisabled;
 }
 
 /* ---------------- Intro (loading window) ---------------- */
 /* IntroProgressBar: the logo (qproperty-path, theme token cLogoPath), a thin progress line cbg.progressTrack / ctext.active. */
 IntroProgressBar {
-    background: @cbg.1;
+    background: @cTheme.background;
     qproperty-path: "@cLogoPath";
 }
 
@@ -91,7 +91,7 @@ QWidget#MainFooter {
     min-height: @cProgress.thinHeight;
     max-height: @cProgress.thinHeight;
     border: none;
-    background: @cbg.1;
+    background: transparent; /* over the page background of the main window (aispaces/style.qss) */
 }
 
 /* ---------------- Intro actions (TreeIntroActionsBar on the empty state) ---------------- */
@@ -111,4 +111,68 @@ TreeIntroActionsBar QPushButton#BtnConnectToServer {
 
 TreeIntroActionsBar QPushButton#BtnImportFromCloud {
     qproperty-icon: url("@cPath/cloud-onaccent.svg");
+}
+
+/* ---------------- Combo box layout (WidgetsComboBoxLayout) ---------------- */
+/* In a filled form the layout is a tile that paints itself (WidgetsFieldTileBase); the button below is an append item there. */
+
+/* The button of hasButton (Open the selected object): a trailing icon of the field (Cloud append-inner-icon) right after the
+   combo box - inside the tile in a filled form, at the end of the underlined field elsewhere. A plain 20px icon, no box (the
+   square 32px icon button would make the tile taller); a disabled one is only dimmed by its icon. The id beats the role rules
+   (QPushButton[a_control="1"], QPushButton:disabled, QAbstractButton[ForceDisabled=true]). */
+WidgetsComboBoxLayout QPushButton#button,
+WidgetsComboBoxLayout QPushButton#button:disabled,
+WidgetsComboBoxLayout QPushButton#button[ForceDisabled=true] {
+    min-width: @cControl.iconSize;
+    max-width: @cControl.iconSize;
+    min-height: @cControl.iconSize;
+    max-height: @cControl.iconSize;
+    icon-size: @cControl.iconSize;
+    padding: 0px;
+    border: none;
+    background: transparent;
+}
+
+WidgetsComboBoxLayout QPushButton#button:hover {
+    background: @cTheme.hoverBg;
+}
+
+/* ---------------- Table search in card headers ---------------- */
+/* Cloud BaseWrapper .search-input (the toolbar search of the table cards: Targets, Boundaries, Survey Tools; the card marks it
+   a_search=true): a 28px pill, on-surface 8% fill, no line in any state (Cloud hides the outline and the overlay), text 13px,
+   padding 12px left / 8px right, the magnifier is the trailing QLineEdit action (append-inner-icon mdi-magnify).
+   The states repeat the web.qss selectors (QLineEdit[readOnly=false]:hover / :focus, QLineEdit:disabled) with the property, so
+   these rules win although web.qss is imported later. */
+QLineEdit[a_search=true],
+QLineEdit[a_search=true][readOnly=false]:hover,
+QLineEdit[a_search=true][readOnly=false]:focus,
+QLineEdit[a_search=true]:disabled {
+    background: @cTheme.transparentBg8;
+    border: none;
+    border-radius: 14px; /* Cloud border-radius 999px: half of the height */
+    min-height: 28px;
+    max-height: 28px;
+    padding: 0px 8px 0px 12px;
+    font-size: 13px;
+}
+
+/* The vertical divider between the card caption and the search (Cloud v-divider vertical, mx-2): as high as the search, so the
+   header row keeps its height; with the layout spacing about 8px on each side. */
+QFrame#SearchDivider[VSeparator=true] {
+    border: none;
+    min-width: 1px;
+    max-width: 1px;
+    min-height: 28px;
+    max-height: 28px;
+    margin: 0px 2px;
+    background: @cTheme.border;
+}
+
+/* ---------------- Table empty state: the action of a view's message (WidgetsTableEmptyState::SetMessage) ---------------- */
+/* A link under the secondary text (DR2-08: Boundary Proximity "No boundaries are selected" + "Select boundaries"), as the
+   text size of the state; the picture and the text are the shared ones (style/widgets.qss). */
+QLabel#TableEmptyStateAction {
+    font-size: 11px;
+    color: @cTheme.accent;
+    background: transparent;
 }

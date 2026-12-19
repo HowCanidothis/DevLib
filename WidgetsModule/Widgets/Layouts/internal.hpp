@@ -12,5 +12,8 @@
 #include "widgetsheaderlayout.h"
 #include "widgetsswitchlayout.h"
 #include "widgetsbuttonlayout.h"
+#include "widgetsfieldtile.h"
+#include "widgetsfilledform.h"
+#include "widgetsformgridlayout.h"
 
 #endif

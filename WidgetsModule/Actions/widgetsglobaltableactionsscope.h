@@ -70,6 +70,11 @@ public:
     static WidgetsGlobalTableActionsScopeHandlersPtr EditHandlers(class QTableView* table);
     static WidgetsGlobalTableActionsScopeHandlersPtr AddDefaultHandlers(QTableView* table, bool assert = true);
 
+    // The action (by id) changes the table (EIM_TableIsEditable): hidden on a read-only table, also as a row button
+    static bool IsEditAction(const Latin1Name& id);
+    // The handlers of table say it is read-only now (no handlers - false)
+    static bool IsTableReadOnly(const QTableView* table);
+
     static FAction CreateDefaultDeleteHandler(QTableView* table);
     static FAction CreateDefaultPasteHandler(QTableView* table);
     static QList<QString> ClipboardRows();

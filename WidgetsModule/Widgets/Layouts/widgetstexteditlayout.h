@@ -7,16 +7,19 @@ namespace Ui {
 class WidgetsTextEditLayout;
 }
 
+#include "widgetsfieldtile.h"
+#include "widgetslayoutcomponent.h"
+
 class QLabel;
 class QTextEdit;
-class WidgetsTextEditLayout : public QFrame
+class WidgetsTextEditLayout : public WidgetsFieldTileBase
 {
     Q_OBJECT
     Q_PROPERTY(QString title READ title WRITE setTitle)
     Q_PROPERTY(QString placeHolder READ placeHolder WRITE setPlaceHolder)
     Q_PROPERTY(bool readOnly READ readOnly WRITE setReadOnly)
     Q_PROPERTY(Qt::Orientation orientation READ orientation WRITE setOrientation)
-    using Super = QFrame;
+    using Super = WidgetsFieldTileBase;
 public:
     explicit WidgetsTextEditLayout(QWidget *parent = nullptr);
     ~WidgetsTextEditLayout();
@@ -35,6 +38,7 @@ public:
 
     Qt::Orientation orientation() const;
     void setOrientation(Qt::Orientation orientation);
+
 
 private:
     Ui::WidgetsTextEditLayout *ui;

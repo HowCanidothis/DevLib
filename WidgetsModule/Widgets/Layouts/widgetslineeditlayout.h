@@ -1,15 +1,17 @@
 #ifndef WIDGETSLINEEDITLAYOUT_H
 #define WIDGETSLINEEDITLAYOUT_H
 
-#include <QFrame>
 #include <QLineEdit>
+
+#include "widgetsfieldtile.h"
+#include "widgetslayoutcomponent.h"
 
 namespace Ui {
 class WidgetsLineEditLayout;
 }
 
 class QLabel;
-class WidgetsLineEditLayout : public QFrame
+class WidgetsLineEditLayout : public WidgetsFieldTileBase
 {
     Q_OBJECT
     Q_PROPERTY(QString title READ title WRITE setTitle)
@@ -19,7 +21,7 @@ class WidgetsLineEditLayout : public QFrame
     Q_PROPERTY(bool enableClearButton READ enableClearButton WRITE setEnableClearButton)
     Q_PROPERTY(Qt::Orientation orientation READ orientation WRITE setOrientation)
     using EchoMode = QLineEdit::EchoMode;
-    using Super = QFrame;
+    using Super = WidgetsFieldTileBase;
 
 public:
     explicit WidgetsLineEditLayout(QWidget *parent = nullptr);

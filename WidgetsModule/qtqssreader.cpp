@@ -1,7 +1,14 @@
 #include "qtqssreader.h"
 
+#include <algorithm>
+
 #include <QFile>
 #include <QFileInfo>
+#include <QDir>
+#include <QColor>
+#include <QDateTime>
+#include <QSet>
+#include <QVector>
 
 #include <QApplication>
 #include <QRegularExpression>
@@ -9,6 +16,76 @@
 #include <SharedModule/External/external.hpp>
 
 #include "WidgetsModule/Utils/styleprofiler.h" // TEMPORARY
+#include "WidgetsModule/Managers/widgetsthememanager.h"
+
+namespace {
+// Resource files (svg) get the colors of the theme: QtSvg does not read rgba(), so a translucent color is laid over the
+// card surface (icons and the logo are drawn on it or on a background close to it).
+bool parseQssColor(const QString& value, qint32& r, qint32& g, qint32& b, double& a)
+{
+    thread_local static QRegularExpression reRgb(R"(^\s*rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)\s*$)");
+    auto match = reRgb.match(value);
+    if(match.hasMatch()) {
+        r = match.captured(1).toInt(); g = match.captured(2).toInt(); b = match.captured(3).toInt();
+        a = match.captured(4).isEmpty() ? 1.0 : match.captured(4).toDouble();
+        return true;
+    }
+    QColor color(value.trimmed());
+    if(!color.isValid()) {
+        return false;
+    }
+    r = color.red(); g = color.green(); b = color.blue(); a = color.alphaF();
+    return true;
+}
+
+QString opaqueForSvg(const QString& text, const QString& surface)
+{
+    thread_local static QRegularExpression reRgba(R"(rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*[\d.]+\s*\))");
+    qint32 sr = 0, sg = 0, sb = 0; double sa = 1.0;
+    if(!parseQssColor(surface, sr, sg, sb, sa)) {
+        return text;
+    }
+    QString result;
+    qint32 prev = 0;
+    auto it = reRgba.globalMatch(text);
+    while(it.hasNext()) {
+        auto match = it.next();
+        result += text.midRef(prev, match.capturedStart() - prev);
+        qint32 r = 0, g = 0, b = 0; double a = 1.0;
+        parseQssColor(match.captured(0), r, g, b, a);
+        auto mix = [a](qint32 c, qint32 s) { return qRound(c * a + s * (1.0 - a)); };
+        result += QColor(mix(r, sr), mix(g, sg), mix(b, sb)).name();
+        prev = match.capturedEnd();
+    }
+    result += text.midRef(prev);
+    return result;
+}
+
+// Once per process: style_<hash> folders of other color sets that were not written for a day. The temp folder is
+// shared by the running instances, and a running instance rewrites the files of its folder on every apply
+void removeStaleResourceFolders(const QDir& tempDir, const QString& currentFolder)
+{
+    static bool removed = false;
+    if(removed) {
+        return;
+    }
+    removed = true;
+    const auto expired = QDateTime::currentDateTime().addDays(-1);
+    for(const auto& folder : tempDir.entryInfoList({ QStringLiteral("style_*") }, QDir::Dirs | QDir::NoDotAndDotDot)) {
+        if(folder.fileName() == currentFolder) {
+            continue;
+        }
+        QDir dir(folder.absoluteFilePath());
+        QDateTime lastWritten = folder.lastModified();
+        for(const auto& file : dir.entryInfoList(QDir::Files)) {
+            lastWritten = std::max(lastWritten, file.lastModified());
+        }
+        if(lastWritten < expired) {
+            dir.removeRecursively();
+        }
+    }
+}
+}
 
 QtQSSReader::QtQSSReader()
 {
@@ -51,6 +128,7 @@ void QtQSSReader::Install(const QString& mainQSSFile)
         w->setUpdatesEnabled(true);
     }
     styleProfiler->Mark(QStringLiteral("updates on"));
+    WidgetsThemeManager::GetInstance().styleApplied();
     // TEMPORARY: the report includes the deferred layout and paint events of the event loop.
     ThreadsBase::DoMain(CDL, [styleProfiler]{ styleProfiler->Mark(QStringLiteral("deferred events (layout, paint)")); }, Qt::LowEventPriority);
 }
@@ -77,15 +155,90 @@ QString QtQSSReader::ReadAll()
         thread_local static QRegularExpression reColors(R"((@c[\d\w_\.]+))");
         QHash<Name, QString> colors;
         QRegularExpressionMatchIterator it;
-        importsFile.replace("@temp", SharedSettings::GetInstance().PathSettings.TempDir.absolutePath().toUtf8());
+        // @temp is the folder of the resource files of this set of colors: Qt caches images by path, files rewritten
+        // in place keep the colors of the previous theme
+        static const QString tempPlaceholder = QStringLiteral("<qss-temp-dir>");
+        importsFile.replace("@temp", tempPlaceholder.toUtf8());
         it = rePal.globalMatch(importsFile, 0);
         while(it.hasNext()) {
             auto next = it.next();
             colors.insert(Name(next.captured(1)), next.captured(2));
         }
+        // Theme tokens (@cTheme.*, @cAppearance.*) over the variables of the file, then the variables that refer
+        // to other variables (@cbg.2: @cTheme.widget;) get their values
+        WidgetsThemeManager::GetInstance().fillQSSVariables(colors);
+        for(qint32 pass = 0; pass < 8; ++pass) {
+            bool changed = false;
+            for(auto colorIt = colors.begin(); colorIt != colors.end(); ++colorIt) {
+                if(!colorIt.value().contains(QStringLiteral("@c"))) {
+                    continue;
+                }
+                QString value;
+                const QString& source = colorIt.value();
+                auto refIt = reColors.globalMatch(source);
+                qint32 prev = 0;
+                while(refIt.hasNext()) {
+                    auto match = refIt.next();
+                    value += source.midRef(prev, match.capturedStart() - prev);
+                    auto foundIt = colors.constFind(Name(match.captured(1)));
+                    value += foundIt != colors.constEnd() && foundIt.key() != colorIt.key() ? foundIt.value().trimmed() : match.captured(1);
+                    prev = match.capturedEnd();
+                }
+                value += source.midRef(prev);
+                if(value != source) {
+                    colorIt.value() = value;
+                    changed = true;
+                }
+            }
+            if(!changed) {
+                break;
+            }
+        }
+        // The resource templates are read before the folder name: it hashes only the variables they use (and the
+        // surface of opaqueForSvg). The px settings of Appearance (radius, gap, grid brightness) do not change the
+        // files, so a slider drag keeps one folder instead of creating a new one for every value
+        struct ResourceTemplate
+        {
+            QString FileName;
+            QByteArray Content;
+        };
+        QVector<ResourceTemplate> resourceTemplates;
+        QSet<QString> usedVariables;
+        usedVariables.insert(QStringLiteral("@cTheme.surface"));
+        it = reResources.globalMatch(importsFile, 0);
+        while(it.hasNext()) {
+            QDir dir(it.next().captured(1));
+            for(const QString& s : dir.entryList(QDir::Files)) {
+                QFile templateFile(dir.absoluteFilePath(s));
+                if(!templateFile.open(QFile::ReadOnly)) {
+                    continue;
+                }
+                ResourceTemplate resourceTemplate{ s, templateFile.readAll() };
+                auto usedIt = reColors.globalMatch(QString::fromUtf8(resourceTemplate.Content));
+                while(usedIt.hasNext()) {
+                    usedVariables.insert(usedIt.next().captured(1));
+                }
+                resourceTemplates.append(resourceTemplate);
+            }
+        }
+        QStringList colorsKey;
+        for(const auto& variable : usedVariables) {
+            colorsKey.append(variable + colors.value(Name(variable)));
+        }
+        colorsKey.sort();
+        const auto& tempDir = SharedSettings::GetInstance().PathSettings.TempDir;
+        const QString resourcesFolder = QStringLiteral("style_%1").arg(qHash(colorsKey.join(QChar(';'))), 8, 16, QChar('0'));
+        const QString resourcesDir = tempDir.absoluteFilePath(resourcesFolder);
+        QDir().mkpath(resourcesDir);
+        removeStaleResourceFolders(tempDir, resourcesFolder);
+        // WPSCAppearanceStyle (appearance.qss) takes its switch images from the same folder
+        WidgetsThemeManager::GetInstance().m_resourcesDir = resourcesDir;
+        for(auto& value : colors) {
+            value.replace(tempPlaceholder, resourcesDir);
+        }
         // The match offsets are in characters of the decoded text: the text is cut as QString, not as UTF-8 bytes
         // (cut as bytes, every non-ASCII character shifted the rest of the file and broke the style sheet after it).
-        auto applyConstants = [&colors](QByteArray& result, const QByteArray& fileContentUtf8) {
+        auto applyConstants = [&colors](QByteArray& result, const QByteArray& fileContentUtf8, bool opaque = false) {
             const QString fileContent = QString::fromUtf8(fileContentUtf8);
             QString text;
             text.reserve(fileContent.size());
@@ -104,20 +257,21 @@ QString QtQSSReader::ReadAll()
                 prev = match.capturedEnd();
             }
             text += fileContent.midRef(prev);
+            if(opaque) {
+                text = opaqueForSvg(text, colors.value(Name(QStringLiteral("@cTheme.surface"))));
+            }
             result += text.toUtf8();
             return result;
         };
-        it = reResources.globalMatch(importsFile, 0);
-        while(it.hasNext()) {
-            QDir dir(it.next().captured(1));
-            for(const QString& s : dir.entryList()) {
-                auto newFileName = SharedSettings::GetInstance().PathSettings.TempDir.absoluteFilePath(s);
-                QFile templateFile(dir.absoluteFilePath(s));
+        for(const auto& resourceTemplate : resourceTemplates) {
+            const QString& s = resourceTemplate.FileName;
+            QByteArray newFileContent;
+            applyConstants(newFileContent, resourceTemplate.Content, s.endsWith(QStringLiteral(".svg"), Qt::CaseInsensitive));
+            // The style folder for the style sheet, the temp folder itself for the code that loads them by name
+            // (IconsManager "CloseIcon", the about dialog logo, the pin texture)
+            for(const QString& newFileName : { QDir(resourcesDir).absoluteFilePath(s), tempDir.absoluteFilePath(s) }) {
                 QFile newFile(newFileName);
-                if(templateFile.open(QFile::ReadOnly) && newFile.open(QFile::WriteOnly)) {
-                    auto fileContent = templateFile.readAll();
-                    QByteArray newFileContent;
-                    applyConstants(newFileContent, fileContent);
+                if(newFile.open(QFile::WriteOnly)) {
                     newFile.write(newFileContent);
                 }
             }

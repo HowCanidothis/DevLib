@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
+import QtQuick.Shapes 1.15
 import DevLib 1.0
 
 // Label over a combo box, as WidgetsComboBoxLayout with a combo box connector.
@@ -12,12 +13,18 @@ import DevLib 1.0
 // layout (autotests: FindComponent(name).FindComboBox("combobox"), FindComboBox(name) finds it too).
 // mandatory: no item picked (not bound or the index -1) is an error; errorText: an error from the model. An error colors
 // the caption and the line (Theme.error) and shows the text under the field, as StringField.
+// filled: a filled tile with the caption inside instead of the underline (Cloud .ai-filled-form), see MeasurementField; the
+// arrow is the append icon of the Widgets tile (Theme.filledIconSize, right edge Theme.filledAppendInset from the tile
+// edge, vertically centered). Read-only (a locked form): no arrow and no indent for it, the list does not open (spec A Q4).
 ColumnLayout {
     id: root
 
     property string label
     property var field
     property var disabledIndices: []
+    // false - read-only (a locked form, Cloud readonly): the value is shown, the list does not open; unlike enabled: false
+    // (an inactive field: dimmed) a read-only tile keeps the normal contrast without the hover fill and the focus border
+    property bool editable: true
 
     readonly property bool bound: !!field
 
@@ -25,6 +32,7 @@ ColumnLayout {
     property string errorText
     property string placeholderText // shown dimmed while no item is picked (the index -1)
     readonly property bool hasError: errorText !== "" || (mandatory && combo.currentIndex < 0)
+    property bool filled: Theme.inFilledForm(root)
 
     Layout.fillWidth: true
     Layout.preferredWidth: Theme.fieldWidth
@@ -37,13 +45,14 @@ ColumnLayout {
     // A pick in the list: as a pick in the combo box (a disabled item keeps the index)
     function choose(index) {
         dropDown.close()
-        if(!bound || index < 0) {
+        if(!bound || index < 0 || !editable) {
             return
         }
         field.index = isDisabled(index) ? field.index : index
     }
 
     Text {
+        visible: !root.filled // the tile shows the caption inside
         text: root.label
         color: root.hasError ? Theme.error : combo.activeFocus || dropDown.visible ? Theme.accent : Theme.textLabel
         font.family: Theme.fontFamily
@@ -58,17 +67,53 @@ ColumnLayout {
         Layout.fillWidth: true
         model: root.bound ? root.field.names : []
         currentIndex: root.bound ? root.field.index : -1
-        leftPadding: 0 // the value starts under the caption, as on the web
-        rightPadding: Theme.dropDownWidth + Theme.controlSpacing
-        topPadding: 0
-        bottomPadding: 0
+        // The tile: the value rect of the Widgets tile, ending before the append arrow (append icon + spacing); read-only:
+        // no arrow, the value runs to the padding. The underlined field: the drop-down room as the Widgets combo box.
+        leftPadding: root.filled ? Theme.filledTextLeft : 0
+        rightPadding: !root.filled ? Theme.dropDownWidth + Theme.controlSpacing
+                    : root.editable ? Theme.filledAppendInset + Theme.filledIconSize + Theme.filledAppendSpacing
+                    : Theme.filledTextLeft
+        topPadding: root.filled ? Theme.filledValueTop : 0
+        bottomPadding: root.filled ? Theme.filledValueBottom : 0
+        implicitHeight: root.filled ? Theme.filledHeight
+                                    : Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                                               implicitContentHeight + topPadding + bottomPadding,
+                                               implicitIndicatorHeight + topPadding + bottomPadding)
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontText
+        focusPolicy: root.editable ? Qt.StrongFocus : Qt.NoFocus
+        // Disabled tile: one dimming of the whole tile (fill, caption, value, arrow), as the Widgets tile
+        opacity: root.filled && !enabled ? Theme.disabledOpacity : 1.0
+        // Read-only: the keys do not change the item
+        // Read-only: only the keys that open the list or change the item are taken; Tab, Return, Escape and the shortcuts pass
+        // (as LocalPropertiesComboBoxConnector::BlockInputWhenLocked, CR3-06)
+        Keys.onPressed: function(event) {
+            if(root.editable) {
+                return
+            }
+            switch(event.key) {
+            case Qt.Key_Space:
+            case Qt.Key_F4:
+            case Qt.Key_Up:
+            case Qt.Key_Down:
+            case Qt.Key_PageUp:
+            case Qt.Key_PageDown:
+            case Qt.Key_Home:
+            case Qt.Key_End:
+                event.accepted = true
+                break
+            default:
+                // keyboard search: a printable character picks an item
+                event.accepted = event.text.length > 0 && event.text.charCodeAt(0) >= 32 && event.text.charCodeAt(0) !== 127
+                        && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))
+                break
+            }
+        }
 
         // A new model (names retranslated) resets currentIndex inside ComboBox: take the bound index again
         onModelChanged: currentIndex = Qt.binding(function() { return root.bound ? root.field.index : -1 })
         onActivated: function(index) {
-            if(!root.bound) {
+            if(!root.bound || !root.editable) {
                 return
             }
             // A disabled item: write the current index back, the bridge notifies and the binding shows it again
@@ -79,51 +124,91 @@ ColumnLayout {
             readonly property bool showPlaceholder: combo.currentIndex < 0 && root.placeholderText !== ""
             text: showPlaceholder ? root.placeholderText : combo.displayText
             font: combo.font
-            color: !combo.enabled || showPlaceholder ? Theme.textDisabled : Theme.text
+            // a tile: the normal value also when disabled or read-only (the tile opacity dims a disabled one once)
+            color: showPlaceholder ? Theme.textDisabled
+                 : root.filled ? Theme.text
+                 : !combo.enabled ? Theme.textDisabled
+                 : !root.editable ? Theme.textLabel : Theme.text // read-only underlined: dimmed, as StringField
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
         }
 
         indicator: Item {
-            x: combo.width - width
-            width: Theme.dropDownWidth
+            // The tile: the append rect of the Widgets tile (right edge at Theme.filledAppendInset, .v-field__append-inner
+            // padding-inline-end); the underlined field: the drop-down of the combo box
+            x: root.filled ? combo.width - width - Theme.filledAppendInset : combo.width - width
+            width: root.filled ? Theme.filledIconSize : Theme.dropDownWidth
             height: combo.height
+            // Read-only (a locked form): no arrow, as a locked Widgets combo box / tile (spec A Q4); the tile drops the indent
+            // for it too (rightPadding)
+            visible: root.editable
 
-            // arrow-down.svg of StylesModule (16x16 view box)
-            Canvas {
-                property color color: combo.enabled ? Theme.icon : Theme.textDisabled
-                anchors.centerIn: parent
-                width: Theme.iconSize
-                height: Theme.iconSize
-                onColorChanged: requestPaint()
-                onPaint: {
-                    var ctx = getContext("2d")
-                    var scale = width / 16
-                    ctx.reset()
-                    ctx.fillStyle = color
-                    ctx.beginPath()
-                    ctx.moveTo(4.667 * scale, 6.667 * scale)
-                    ctx.lineTo(8 * scale, 10 * scale)
-                    ctx.lineTo(11.333 * scale, 6.667 * scale)
-                    ctx.closePath()
-                    ctx.fill()
+            // arrow-down.svg of StylesModule (16x16 view box: the triangle 4.667..11.333 x 6.667..10). Drawn as the lower half of a
+            // square turned by 45 degrees in a clipping item, not a Shape: the ShapePath fill kept the light-theme color after a
+            // switch to dark (R3-01: 120 instead of 200) as the calendar Shape did. Not a Canvas either (lost its painting when the
+            // page was reused, WP2-07). Theme.icon: the color of the Widgets arrow-down.svg (a live binding of ThemeEngine.dark).
+            Item {
+                id: arrow
+                readonly property real unit: Theme.iconSize / 16
+                readonly property real side: 6.667 * unit / Math.SQRT2 // the square whose diagonal is the triangle base
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: (8.333 - 8) * unit // the triangle center (y 8.333) in the 16px box
+                width: 6.667 * unit
+                height: 3.333 * unit
+                clip: true
+
+                Rectangle {
+                    width: arrow.side
+                    height: arrow.side
+                    x: (arrow.width - width) / 2
+                    y: -height / 2
+                    rotation: 45
+                    antialiasing: true
+                    color: combo.enabled || root.filled ? Theme.icon : Theme.textDisabled // a disabled tile: the tile opacity
                 }
             }
         }
 
-        // Underlined field as on the web: see MeasurementField
+        // Underlined field as on the web, or the filled tile: see MeasurementField
         background: Item {
-            implicitHeight: Theme.controlHeight
+            readonly property bool focused: (combo.activeFocus || dropDown.visible) && root.editable
+            implicitHeight: root.filled ? Theme.filledHeight : Theme.controlHeight
 
             Rectangle {
+                visible: !root.filled
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: combo.activeFocus || dropDown.visible ? 2 : 1
+                height: parent.focused ? 2 : 1
                 color: root.hasError && combo.enabled ? Theme.error
-                     : !combo.enabled ? Theme.fieldLineReadOnly
-                     : combo.activeFocus || dropDown.visible ? Theme.borderFocus
+                     : !combo.enabled || !root.editable ? Theme.fieldLineReadOnly
+                     : parent.focused ? Theme.borderFocus
                      : combo.hovered ? Theme.borderHover : Theme.fieldLine
+            }
+
+            Rectangle {
+                visible: root.filled
+                anchors.fill: parent
+                radius: Math.min(Theme.radiusControl, height / 2)
+                color: combo.hovered && combo.enabled && root.editable ? Theme.filledHover : Theme.filledBackground
+                border.width: Theme.filledBorderWidth
+                border.color: root.hasError && combo.enabled ? Theme.error
+                            : parent.focused ? Theme.borderFocus : Theme.filledBorder
+            }
+
+            // The caption rect of the Widgets tile (up to the append arrow), see StringField; not accented on focus
+            Text {
+                readonly property bool raised: combo.currentIndex >= 0 || root.placeholderText !== "" || parent.focused
+                visible: root.filled
+                x: combo.leftPadding
+                y: raised ? Theme.filledLabelTop : Math.round((parent.height - height) / 2)
+                width: parent.width - combo.leftPadding - combo.rightPadding
+                text: root.label
+                color: root.hasError && combo.enabled ? Theme.error : Theme.filledLabelColor
+                font.family: Theme.fontFamily
+                font.pixelSize: raised ? Theme.filledLabelFont : Theme.fontText
+                elide: Text.ElideRight
             }
         }
 
@@ -133,7 +218,7 @@ ColumnLayout {
             height: 0
             padding: 0
             background: null
-            onAboutToShow: dropDown.toggle()
+            onAboutToShow: if(root.editable) dropDown.toggle()
             onOpened: close()
         }
     }
@@ -142,6 +227,7 @@ ColumnLayout {
     PopupWindow {
         id: dropDown
         anchorItem: combo
+        offset: 4 // the web v-select menu offset; the list is at least as wide as the tile
         minimumContentWidth: combo.width - 2 * padding
 
         onAboutToShow: {
@@ -195,9 +281,10 @@ ColumnLayout {
         visible: root.hasError
         color: Theme.error
         font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontCaption
+        font.pixelSize: root.filled ? Theme.filledMessageFont : Theme.fontCaption
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
+        Layout.leftMargin: root.filled ? Theme.filledMessageIndent : 0
         Layout.topMargin: Theme.messageSpacing - root.spacing
     }
 }

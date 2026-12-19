@@ -1,13 +1,16 @@
 /* Progress bars: the main round progress (MainProgressBar / QRoundProgressBar) and the plain QProgressBar. */
 
+/* The loading overlay over a table (a child of the table, its size): the card color, so the busy table reads as part of its card
+   and not as a darker hole (the page color); no frame. windowOpacity has no effect on a child widget. */
 MainProgressBar {
-    background: @cbg.1;
+    background: @cTheme.surface;
+    border: none;
     qproperty-windowOpacity: 0.8;
 }
 
 MainProgressBar QRoundProgressBar {
-    alternate-background-color: @ctext.1;
-    color: @ctext.active;
+    alternate-background-color: @cTheme.accent;
+    color: @cTheme.textDefault;
     font-size: @cFont.small;
     qproperty-ringWidth: 12;
     qproperty-ringSize: 70;
@@ -24,5 +27,5 @@ QProgressBar {
 }
 
 QProgressBar::chunk {
-    background-color: @ctext.active;
+    background-color: @cTheme.textDefault;
 }

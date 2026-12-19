@@ -9,6 +9,9 @@
 #include <QCompleter>
 #include <QListView>
 #include <QCheckBox>
+#include <QStyle>
+#include <QStyleOption>
+#include <QTimer>
 #include <QSplitter>
 #include <QApplication>
 #include <QLineEdit>
@@ -49,6 +52,7 @@
 #include "WidgetsModule/Managers/widgetsfocusmanager.h"
 #include "WidgetsModule/Managers/widgetsstandardtableheadermanager.h"
 #include "WidgetsModule/TableViews/widgetstreeviewbase.h"
+#include "WidgetsModule/TableViews/widgetstableviewbase.h"
 
 #include "WidgetsModule/ProgressBars/mainprogressbar.h"
 #include "WidgetsModule/ProgressBars/progressbar.h"
@@ -629,12 +633,11 @@ QHeaderView* WidgetTableViewWrapper::InitializeHorizontal(const DescTableViewPar
     auto* verticalHeader = tableView->verticalHeader();
     verticalHeader->setSectionResizeMode(QHeaderView::ResizeMode::Fixed);
     WidgetsActiveTableViewAttachment::Attach(tableView);
-    // Default widths go before Register: it captures them into a new state of the tag or overrides them by a saved one
-    Q_ASSERT(params.ColumnsWidths.isEmpty() || dragDropHeader->count() != 0);
-    for(auto it(params.ColumnsWidths.begin()), e(params.ColumnsWidths.end()); it != e; ++it) {
-        if(it.key() < dragDropHeader->count()) {
-            dragDropHeader->resizeSection(it.key(), it.value());
-        }
+    // The column declarations go to the column layout of the table, the single owner of the widths (B_columns.md 2.7): no width
+    // is set here (SetKind / SetControl / SetWidthRange of the columns). Register restores the saved state of
+    // the tag (order, visibility, sort, the user widths) after it.
+    if(auto* table = qobject_cast<WidgetsTableViewBase*>(tableView)) {
+        table->SetColumnParams(params);
     }
     WidgetsStandardTableHeaderManager::GetInstance().Register(params, dragDropHeader);
     return dragDropHeader;
@@ -2151,10 +2154,32 @@ LocalPropertyBool& WidgetWrapper::WidgetCollapsing(Qt::Orientation orientation, 
             fullSize = QSize(action->maximumWidth(), initialWidth);
             minSize = QSize(action->maximumWidth(), 0);
         }
-        auto animation = WidgetWrapper(action).Injected<QPropertyAnimation>("a_collapsedAnimation", [&]{
-            return new QPropertyAnimation(action, "maximumSize");
+        // A pane of a QSplitter collapsed to zero size stays visible, and so does its splitter handle: the 1px separator line
+        // (inner splitter) along the card edge, which Cloud does not have. Fully collapsed, the pane is hidden (QSplitter hides
+        // the handle of a hidden pane itself) and shown again before it expands. Only the pane this code hid is shown again.
+        static const char* CollapsedHiddenProperty = "a_collapsedHidden";
+        const bool inSplitter = qobject_cast<QSplitter*>(action->parentWidget()) != nullptr;
+        const bool horizontal = orientation == Qt::Horizontal;
+        auto animation = WidgetWrapper(action).Injected<QPropertyAnimation>("a_collapsedAnimation", [action, inSplitter, horizontal]{
+            auto* result = new QPropertyAnimation(action, "maximumSize");
+            if(inSplitter) {
+                QObject::connect(result, &QPropertyAnimation::finished, action, [action, result, horizontal]{
+                    const QSize end = result->endValue().toSize();
+                    const bool collapsed = horizontal ? end.width() == 0 : end.height() == 0;
+                    if(collapsed && action->isVisibleTo(action->parentWidget())) {
+                        action->setProperty(CollapsedHiddenProperty, true);
+                        action->setVisible(false);
+                    }
+                });
+            }
+            return result;
         });
         animation->stop();
+        if(visible && action->property(CollapsedHiddenProperty).toBool()) {
+            action->setProperty(CollapsedHiddenProperty, false);
+            action->setMaximumSize(minSize); // shown at zero size: it slides out from the edge
+            action->setVisible(true);
+        }
         animation->setDuration(250);
         animation->setEasingCurve(QEasingCurve::OutExpo);
         animation->setStartValue(!visible ? fullSize : minSize);
@@ -2295,6 +2320,7 @@ static void UpdateWarningButton(T* chb, bool highlighted, QuadTreeF::BoundingRec
                 DescWidgetsLocationAttachmentParams(location).SetRelativeParent(chb)
             );
             offset->GetComponentPlacer()->Offset = offsetPoint;
+            warningButton->setProperty("w_warningPlacement", QVariant::fromValue<QObject*>(offset)); // the offset is updated later
             warningButton->setObjectName("WarningButton");
             chb->setProperty("w_warningButton", QVariant::fromValue(warningButton));
             warningButton->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -2312,6 +2338,78 @@ static void UpdateWarningButton(T* chb, bool highlighted, QuadTreeF::BoundingRec
     }
 }
 
+// The warning mark of a check box: its icon 4px right of the caption, vertically centered (Location_MiddleLeft). A fixed
+// offset from the top-left corner put it over the first letter of the caption and the box edge (EOW report dialog). The
+// caption place comes from the style (QSS indicator width and spacing); the icon is centered in the warning button (its QSS
+// padding), so the button starts that padding before the icon. The box keeps a minimum width with room for the icon, so the
+// mark never covers the next column; when the box is still narrower, the mark stays inside the box (a smaller gap).
+static qint32 checkBoxCaptionRight(QCheckBox* chb)
+{
+    QStyleOptionButton option;
+    option.initFrom(chb);
+    option.text = chb->text();
+    option.icon = chb->icon();
+    option.iconSize = chb->iconSize();
+    const QRect contents = chb->style()->subElementRect(QStyle::SE_CheckBoxContents, &option, chb);
+    qint32 x = contents.left();
+    if(!chb->icon().isNull()) {
+        x += chb->iconSize().width() + 4;
+    }
+    const QString text = QString(chb->text()).remove(QLatin1Char('&'));
+    if(!text.isEmpty()) {
+        x += chb->fontMetrics().horizontalAdvance(text);
+    }
+    return x;
+}
+
+static QPoint checkBoxWarningOffset(QCheckBox* chb, QPushButton* button)
+{
+    static const qint32 gap = 4;
+    const qint32 captionRight = checkBoxCaptionRight(chb);
+    const qint32 iconWidth = button != nullptr ? button->iconSize().width() : 16;
+    const qint32 padding = button != nullptr ? qMax(0, (button->width() - iconWidth) / 2) : 0;
+    qint32 iconLeft = captionRight + gap;
+    if(chb->width() > captionRight) {
+        iconLeft = qMax(captionRight, qMin(iconLeft, chb->width() - iconWidth));
+    }
+    return QPoint(iconLeft - padding, 0);
+}
+
+// Applied deferred, when the box and the button have their final font, style and size: the offset, and the minimum width
+// of the box with room for the icon (the original minimum width comes back when the mark goes).
+static void updateCheckBoxWarningOffset(QCheckBox* chb)
+{
+    auto* button = chb->property("w_warningButton").value<QPushButton*>();
+    if(button == nullptr) {
+        return;
+    }
+    if(!chb->property("w_warningMinWidth").isValid()) {
+        chb->setProperty("w_warningMinWidth", chb->minimumWidth());
+    }
+    const qint32 minWidth = qMax(chb->property("w_warningMinWidth").toInt(), checkBoxCaptionRight(chb) + 4 + button->iconSize().width());
+    if(chb->minimumWidth() != minWidth) {
+        chb->setMinimumWidth(minWidth);
+    }
+    if(auto* placement = static_cast<WidgetsLocationAttachment*>(button->property("w_warningPlacement").value<QObject*>())) {
+        const QPoint offset = checkBoxWarningOffset(chb, button);
+        if(placement->GetComponentPlacer()->Offset.Native() != offset) {
+            placement->GetComponentPlacer()->Offset = offset;
+        }
+    }
+}
+
+static void scheduleCheckBoxWarningOffset(QCheckBox* chb)
+{
+    if(chb->property("w_warningOffsetPending").toBool()) {
+        return;
+    }
+    chb->setProperty("w_warningOffsetPending", true);
+    QTimer::singleShot(0, chb, [chb]{
+        chb->setProperty("w_warningOffsetPending", false);
+        updateCheckBoxWarningOffset(chb);
+    });
+}
+
 LocalPropertySequentialEnum<HighLightEnum>& WidgetWrapper::WidgetHighlighted() const
 {
     auto* chb = qobject_cast<QCheckBox*>(GetWidget());
@@ -2320,7 +2418,49 @@ LocalPropertySequentialEnum<HighLightEnum>& WidgetWrapper::WidgetHighlighted() c
             WidgetWrapper wrapper(chb);
             wrapper.ApplyStyleProperty(WidgetProperties::Highlighted, highlighted.Value());
 
-            UpdateWarningButton(chb, highlighted.Value(), QuadTreeF::Location_TopLeft, QPoint(13,10));
+            const bool hadButton = chb->property("w_warningButton").value<QPushButton*>() != nullptr;
+            UpdateWarningButton(chb, highlighted.Value(), QuadTreeF::Location_MiddleLeft, checkBoxWarningOffset(chb, nullptr));
+            auto* button = chb->property("w_warningButton").value<QPushButton*>();
+            if(button == nullptr) {
+                // No mark: the original minimum width of the box.
+                if(chb->property("w_warningMinWidth").isValid()) {
+                    chb->setMinimumWidth(chb->property("w_warningMinWidth").toInt());
+                    chb->setProperty("w_warningMinWidth", QVariant());
+                }
+                return;
+            }
+            // The caption width (text, font, style polish, the layout size) and the button size are final only later: the
+            // place is checked again on their changes and on a paint of the box (a text change sends no other event to the
+            // box when its column width stays). Deferred: no geometry change inside a paint.
+            if(!chb->property("w_warningOffsetFilter").toBool()) {
+                chb->setProperty("w_warningOffsetFilter", true);
+                wrapper.AddEventFilter([chb](QObject*, QEvent* e) {
+                    switch(e->type()) {
+                    case QEvent::Resize:
+                    case QEvent::Show:
+                    case QEvent::FontChange:
+                    case QEvent::StyleChange:
+                    case QEvent::Polish:
+                    case QEvent::Paint:
+                        if(chb->property("w_warningButton").value<QPushButton*>() != nullptr) {
+                            scheduleCheckBoxWarningOffset(chb);
+                        }
+                        break;
+                    default:
+                        break;
+                    }
+                    return false;
+                });
+            }
+            if(!hadButton) {
+                WidgetWrapper(button).AddEventFilter([chb](QObject*, QEvent* e) {
+                    if(e->type() == QEvent::Resize || e->type() == QEvent::Show) {
+                        scheduleCheckBoxWarningOffset(chb);
+                    }
+                    return false;
+                });
+            }
+            scheduleCheckBoxWarningOffset(chb);
         }, HighLightEnum::None);
     }
     auto* table = qobject_cast<QTableView*>(GetWidget());

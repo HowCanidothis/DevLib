@@ -25,6 +25,8 @@ public:
 
     void Initialize(const std::function<bool (qint32)>& onDone = nullptr, const std::function<void (const QVector<QAbstractButton*>&)>& handler = nullptr, const std::function<void (bool)>& dontShowHandler = nullptr);
     void SetHeaderText(const FTranslationHandler& text);
+    // Frameless dialog (WidgetsDialogsManager::MakeFrameless): the header row goes into the title bar, next to titleBarLabel.
+    void MoveHeaderTo(class QLabel* titleBarLabel);
     void SetContent(QWidget* view);
     QAbstractButton* AddButton(const WidgetsDialogsManagerButtonStruct& b);
 

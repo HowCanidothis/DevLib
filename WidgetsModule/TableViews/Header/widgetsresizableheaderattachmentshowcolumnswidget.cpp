@@ -2,6 +2,8 @@
 #include "ui_widgetsresizableheaderattachmentshowcolumnswidget.h"
 
 #include <QHeaderView>
+#include <QMenu>
+#include <QPushButton>
 
 #ifdef UNITS_MODULE_LIB
 #include <UnitsModule/internal.hpp>
@@ -12,6 +14,8 @@
 #include "WidgetsModule/Models/viewmodelsdefaultcomponents.h"
 #include "WidgetsModule/Utils/widgethelpers.h"
 #include "WidgetsModule/widgetsdeclarations.h"
+#include "WidgetsModule/Managers/widgetsstandardtableheadermanager.h"
+#include "WidgetsModule/TableViews/widgetstableviewbase.h"
 
 struct WidgetsResizableHeaderAttachmentShowColumnsData
 {
@@ -38,6 +42,7 @@ public:
         if(role == Qt::CheckStateRole) {
             const auto& at = GetData()->At(mi.row());
             m_hv->setSectionHidden(at.LogicalIndex, v.toInt() != Qt::Checked);
+            WidgetsStandardTableHeaderManager::GetInstance().NotifyUserAction(m_hv); // a user action: saved (HeaderState v2)
             SectionChanged();
             m_hv->update();
             return true;
@@ -100,6 +105,43 @@ WidgetsResizableHeaderAttachmentShowColumnsWidget::WidgetsResizableHeaderAttachm
             ui->checkBox->setChecked(true);
         }
     });
+    // Cloud AgTable column menu: autoSizeThis / Reset Columns (AgTable.vue:970, 1002-1018). Autosize drops the user width of
+    // the column the menu was opened on; Reset drops every user width and takes the order / visibility of the view back.
+    // Menu-like actions: left-aligned text buttons (ButtonRole::IconWithText) right under the column list (UT4-08: centred
+    // text below a large empty gap)
+    m_autosizeButton = new QPushButton(tr("Autosize column"), this);
+    m_resetButton = new QPushButton(tr("Reset columns"), this);
+    m_autosizeButton->setToolTip(tr("Fit the column to its title and values and keep that width"));
+    m_resetButton->setToolTip(tr("Forget the column widths, order and visibility you changed"));
+    for(auto* button : { m_autosizeButton, m_resetButton }) {
+        WidgetAbstractButtonWrapper(button).SetControl(ButtonRole::IconWithText);
+        ui->verticalLayout->addWidget(button);
+    }
+    // The list is as high as its rows (up to 10), no empty area under a short list
+    ui->listView->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
+    WidgetAbstractButtonWrapper(m_autosizeButton).SetOnClicked([this]{
+        auto* table = m_header.isNull() ? nullptr : qobject_cast<WidgetsTableViewBase*>(m_header->parentWidget());
+        if(table != nullptr && m_logicalIndex >= 0) {
+            table->AutosizeColumn(m_logicalIndex);
+        }
+        closeMenu();
+    });
+    WidgetAbstractButtonWrapper(m_resetButton).SetOnClicked([this]{
+        if(!m_header.isNull()) {
+            WidgetsStandardTableHeaderManager::GetInstance().ResetColumns(m_header);
+        }
+        closeMenu();
+    });
+}
+
+void WidgetsResizableHeaderAttachmentShowColumnsWidget::closeMenu()
+{
+    for(QWidget* parent = parentWidget(); parent != nullptr; parent = parent->parentWidget()) {
+        if(auto* menu = qobject_cast<QMenu*>(parent)) {
+            menu->close();
+            return;
+        }
+    }
 }
 
 WidgetsResizableHeaderAttachmentShowColumnsWidget::~WidgetsResizableHeaderAttachmentShowColumnsWidget()
@@ -107,18 +149,24 @@ WidgetsResizableHeaderAttachmentShowColumnsWidget::~WidgetsResizableHeaderAttach
     delete ui;
 }
 
-void WidgetsResizableHeaderAttachmentShowColumnsWidget::SetHeaderView(QHeaderView* hv, const DescTableViewParams& params)
+void WidgetsResizableHeaderAttachmentShowColumnsWidget::SetHeaderView(QHeaderView* hv, const DescTableViewParams& params, qint32 logicalIndex)
 {
     m_connectors.Clear();
     if(m_proxy != nullptr) {
         m_viewModel->deleteLater();
     }
+    m_header = hv;
+    m_logicalIndex = logicalIndex;
 
     if(hv == nullptr) {
         m_proxy = nullptr;
         m_viewModel = nullptr;
         return;
     }
+    auto* table = qobject_cast<WidgetsTableViewBase*>(hv->parentWidget());
+    const bool resettable = params.ColumnsResettable && hv->orientation() == Qt::Horizontal;
+    m_resetButton->setVisible(resettable);
+    m_autosizeButton->setVisible(resettable && table != nullptr && logicalIndex >= 0 && table->IsColumnResizable(logicalIndex));
 
     auto model = ::make_shared<WidgetsResizableHeaderAttachmentShowColumnsDataModel>();
     for(qint32 i(0); i < hv->count(); ++i) {
@@ -171,10 +219,19 @@ void WidgetsResizableHeaderAttachmentShowColumnsWidget::SetHeaderView(QHeaderVie
         for(const auto& c : *model) {
             hv->setSectionHidden(c.LogicalIndex, !state);
         }
+        WidgetsStandardTableHeaderManager::GetInstance().NotifyUserAction(hv); // a user action: saved (HeaderState v2)
         ui->listView->update();
     });
 
     m_connectors.AddConnector<LocalPropertiesLineEditConnector>(&filterComponent->FilterData.Text, ui->lineEdit);
     m_connectors.AddConnector<LocalPropertiesCheckBoxConnector>(&filterComponent->FilterData.IsShown, ui->checkBox);
     ui->listView->setModel(proxy);
+    {
+        const qint32 rows = qBound(1, proxy->rowCount(), 10);
+        qint32 rowHeight = ui->listView->sizeHintForRow(0);
+        if(rowHeight <= 0) {
+            rowHeight = ui->listView->fontMetrics().height() + 8;
+        }
+        ui->listView->setMaximumHeight(rows * rowHeight + 2 * ui->listView->frameWidth());
+    }
 }

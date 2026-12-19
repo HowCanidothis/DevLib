@@ -15,17 +15,17 @@ ProgressBar::ProgressBar(const Name& processId, QProgressBar* parent)
         parent->setToolTip(value.Title);
     }).MakeSafe(m_connections);
 
-    ProcessFactory::Instance().OnIndeterminate.Connect(CONNECTION_DEBUG_LOCATION, [this, parent, processId](size_t, const DescProcessValueState& value){
+    // Counted by process, not by notification (a title change notifies too; the counter was also uninitialized): R3-15.
+    ProcessFactory::Instance().OnIndeterminate.Connect(CONNECTION_DEBUG_LOCATION, [this, parent, processId](size_t process, const DescProcessValueState& value){
         if(!processId.IsNull() && value.Id != processId) {
             return;
         }
-        bool visible = value.IsShouldStayVisible();
-        if(!visible) {
-            --m_counter;
+        if(value.IsShouldStayVisible()) {
+            m_activeProcesses.insert(process);
         } else {
-            ++m_counter;
+            m_activeProcesses.remove(process);
         }
-        parent->setVisible(m_counter > 0);
+        parent->setVisible(!m_activeProcesses.isEmpty());
         parent->setMaximum(0);
         parent->setToolTip(value.Title);
     }).MakeSafe(m_connections);

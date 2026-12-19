@@ -37,7 +37,17 @@ QQmlEngine* QmlEngine::Get()
     if(state.Engine == nullptr) {
         if(!state.Initialized) {
             state.Initialized = true;
+            // Grayscale antialiasing of the QML text, as the widgets: the subpixel (LCD) default drew colored fringes in the
+            // QML forms next to the widget pages. Read by the scene graph when the first QML window renders.
+            if(!qEnvironmentVariableIsSet("QSG_DISTANCEFIELD_ANTIALIASING")) {
+                qputenv("QSG_DISTANCEFIELD_ANTIALIASING", "gray");
+            }
             QQuickStyle::setStyle(QStringLiteral("Fusion"));
+            // QML text with gray antialiasing like the widgets: subpixel (ClearType) text in the QQuickWidget framebuffers
+            // showed colored fringes next to the widget-based pages. Read by the scene graph when it is created.
+            if(!qEnvironmentVariableIsSet("QSG_DISTANCEFIELD_ANTIALIASING")) {
+                qputenv("QSG_DISTANCEFIELD_ANTIALIASING", "gray");
+            }
             QObject::connect(application, &QCoreApplication::aboutToQuit, application, []{
                 qmlEngineState().Quitting = true;
                 destroyIfUnused();

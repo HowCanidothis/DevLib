@@ -10,6 +10,9 @@
 #include <QAbstractScrollArea>
 #include <QAbstractSpinBox>
 #include "WidgetsModule/Widgets/widgetsdrawer.h"
+#include "WidgetsModule/Widgets/Layouts/widgetsfieldtile.h"
+#include "WidgetsModule/Widgets/Layouts/widgetsfilledform.h"
+#include "WidgetsModule/Widgets/Layouts/widgetslayoutcomponent.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QGridLayout>
@@ -94,108 +97,42 @@ qint32 WidgetsDrawerWidth()
 }
 
 namespace {
-bool isDrawerField(QWidget* widget)
+// Spec A step 4: a bound bare form gets the common drawer (WidgetsDrawer::Wrap). On since phase 3; SetWrapBoundDrawers(false) is
+// the switch back to the plain look (a_drawer on the form itself) if a view turns out to need its bare form.
+bool wrapBoundDrawers = true;
+
+// The title label of a bare drawer form: the first QLabel with the property Title=true (drawer.qss)
+QLabel* drawerFormTitle(QWidget* form)
 {
-    if(widget == nullptr) {
-        return false;
+    for(auto* label : form->findChildren<QLabel*>()) {
+        if(label->property("Title").toBool()) {
+            return label;
+        }
     }
-    if(qobject_cast<QAbstractSpinBox*>(widget) || qobject_cast<QLineEdit*>(widget) || qobject_cast<QComboBox*>(widget)) {
-        return true;
-    }
-    // A container of a field (a spin box with a unit selector, etc.)
-    return widget->layout() != nullptr && (widget->findChild<QAbstractSpinBox*>() != nullptr || widget->findChild<QLineEdit*>() != nullptr
-                                           || widget->findChild<QComboBox*>() != nullptr);
+    return nullptr;
 }
 
-void stackGrid(QGridLayout* grid)
+// A bare form that stays unwrapped (not in a splitter / layout, or the wrap switched off) gets a_drawer after its children were
+// polished: Qt caches the matched rules per widget, so its plain controls (switches, titles, separators, bare editors) are
+// repolished once. Never a whole subtree (GL / QML views crash on it) and never the field tiles (they restyle themselves on
+// WidgetsFilledForm::ContainerChanged).
+void restyleBareDrawer(QWidget* drawer)
 {
-    struct Cell { QLayoutItem* Item; qint32 Row, Column, RowSpan, ColumnSpan; };
-    QVector<Cell> cells;
-    const qint32 columns = std::max(1, grid->columnCount());
-    for(qint32 i = grid->count() - 1; i >= 0; --i) {
-        Cell cell;
-        grid->getItemPosition(i, &cell.Row, &cell.Column, &cell.RowSpan, &cell.ColumnSpan);
-        cell.Item = grid->takeAt(i);
-        cells.append(cell);
-    }
-    std::stable_sort(cells.begin(), cells.end(), [](const Cell& f, const Cell& s){
-        return f.Row != s.Row ? f.Row < s.Row : f.Column < s.Column;
-    });
-    qint32 row = 0;
-    for(qint32 i = 0; i < cells.size();) {
-        qint32 end = i;
-        while(end < cells.size() && cells.at(end).Row == cells.at(i).Row) {
-            ++end;
-        }
-        QWidget* first = end - i == 2 ? cells.at(i).Item->widget() : nullptr;
-        auto* label = qobject_cast<QLabel*>(first);
-        if(label != nullptr && cells.at(i).Column == 0 && isDrawerField(cells.at(i + 1).Item->widget())) {
-            label->setProperty("a_label", true); // web.qss: the small caption above the value
-            label->style()->unpolish(label); // a polished label keeps the rules matched without the property
-            label->style()->polish(label);
-            grid->addItem(cells.at(i).Item, row++, 0, 1, columns);
-            grid->addItem(cells.at(i + 1).Item, row++, 0, 1, columns);
-        } else {
-            for(qint32 j = i; j < end; ++j) {
-                const Cell& cell = cells.at(j);
-                grid->addItem(cell.Item, row, cell.Column, cell.RowSpan, cell.ColumnSpan);
-            }
-            ++row;
-        }
-        i = end;
-    }
+    drawer->setProperty("a_drawer", true); // drawer.qss: the shared look of side drawers
+    drawer->setAttribute(Qt::WA_StyledBackground); // a QWidget subclass paints the QSS background and border only with it
+    WidgetsFilledForm::Set(drawer, true); // the field tiles are Filled (Cloud DrawerWithSettings in .ai-filled-form)
+    WidgetsFilledForm::AdoptBareControls(drawer);
 }
 }
 
-void WidgetsToolBar::StackDrawerFields(QWidget* drawer)
+void WidgetsToolBar::SetWrapBoundDrawers(bool wrap)
 {
-    Q_ASSERT(drawer != nullptr);
-    for(auto* grid : drawer->findChildren<QGridLayout*>()) {
-        stackGrid(grid);
-        // The web drawer: the rows from the drawer padding (12px, drawer.qss), switch rows (40px) side by side, a caption on
-        // its field; the 8px after a field - its margin (web.qss).
-        grid->setContentsMargins(0, 0, 0, 0);
-        grid->setVerticalSpacing(0);
-        // A switch with its field stays one row (the web "CtC Limit [x] | 150"): the field in the right half of the drawer.
-        if(grid->columnCount() >= 2) {
-            grid->setColumnStretch(0, 1);
-            grid->setColumnStretch(grid->columnCount() - 1, 1);
-        }
-    }
-    // The rows touch each other: the gaps are their margins (web.qss: the title row mb-2, the switch rows, the fields).
-    if(auto* top = qobject_cast<QBoxLayout*>(drawer->layout())) {
-        top->setContentsMargins(0, 0, 0, 0);
-        top->setSpacing(0);
-    }
-    for(auto* box : drawer->findChildren<QBoxLayout*>()) {
-        for(qint32 i = 0; i < box->count(); ++i) {
-            QWidget* widget = box->itemAt(i)->widget();
-            if(widget != nullptr && widget->property("Title").toBool()) {
-                box->setContentsMargins(0, 0, 0, 0);
-                break;
-            }
-        }
-    }
-    // Layout components (WidgetsDoubleSpinBoxLayout, WidgetsComboBoxLayout, ...): a plain one - the title above the editor
-    // ("Well Count" over its value); a checkable one stays a row - the switch with its title on the left, the editor in the
-    // right half (the web "SF Limit [x] | 5").
-    for(auto* component : drawer->findChildren<QFrame*>()) {
-        const QString className = QString::fromLatin1(component->metaObject()->className());
-        if(!className.startsWith(QStringLiteral("Widgets")) || !className.endsWith(QStringLiteral("Layout"))
-           || component->metaObject()->indexOfProperty("orientation") < 0) {
-            continue;
-        }
-        if(component->property("checkable").toBool()) {
-            component->setProperty("orientation", QVariant::fromValue(Qt::Horizontal)); // the component default is a column
-            if(auto* row = qobject_cast<QBoxLayout*>(component->layout())) {
-                for(qint32 i = 0; i < row->count(); ++i) {
-                    row->setStretch(i, 1);
-                }
-            }
-        } else {
-            component->setProperty("orientation", QVariant::fromValue(Qt::Vertical));
-        }
-    }
+    wrapBoundDrawers = wrap;
+}
+
+bool WidgetsToolBar::WrapBoundDrawers()
+{
+    return wrapBoundDrawers;
 }
 
 // The web settings drawers (WidgetTemplate.vue): closed at first, opening one closes all the others
@@ -239,20 +176,22 @@ LocalPropertyBool* WidgetsToolBar::BindDrawerButton(QAbstractButton* button, QWi
 {
     Q_ASSERT(button != nullptr);
     Q_ASSERT(drawer != nullptr);
+    // One shell for every settings drawer (spec A 2.3): a WidgetsDrawer as is, a bare form wrapped (when enabled), otherwise the
+    // legacy look
+    WidgetsDrawer* common = qobject_cast<WidgetsDrawer*>(drawer);
+    if(common == nullptr) {
+        common = WidgetsDrawer::ShellOf(drawer);
+    }
+    if(common == nullptr && wrapBoundDrawers && WidgetsDrawer::CanWrap(drawer)) {
+        common = WidgetsDrawer::Wrap(drawer, drawerFormTitle(drawer));
+    }
+    if(common != nullptr) {
+        drawer = common; // the wrapper collapses and closes
+    } else {
+        restyleBareDrawer(drawer); // the plain look on the form itself
+    }
     WidgetAbstractButtonWrapper buttonWrapper(button);
     button->setCheckable(true);
-    drawer->setProperty("a_drawer", true); // drawer.qss: the shared look of side drawers
-    drawer->setAttribute(Qt::WA_StyledBackground); // a QWidget subclass paints the QSS background and border only with it
-    // The drawer is built already: its polished children keep the rules matched without a_drawer (Qt caches them per widget).
-    // Only plain controls are repolished (switches, titles, separators): the whole subtree (GL / QML views) crashes on it.
-    for(auto* child : drawer->findChildren<QWidget*>()) {
-        if(qobject_cast<QAbstractButton*>(child) || qobject_cast<QLabel*>(child) || (qobject_cast<QFrame*>(child) && !qobject_cast<QAbstractScrollArea*>(child))) {
-            child->style()->unpolish(child);
-            child->style()->polish(child);
-            child->updateGeometry();
-            child->update();
-        }
-    }
     if(mode == DrawerCloseMode::Independent) {
         // Gear is the "wanted open" flag; the close button only hides the panel and does not touch the gear.
         auto* independentExpanded = &WidgetWrapper(drawer).WidgetCollapsing(Qt::Horizontal, drawerSize);
@@ -314,8 +253,12 @@ void WidgetsToolBar::CreateDrawerCloseButton(QWidget* drawer, QAbstractButton* t
             toggle->click();
         }
     };
-    // The common drawer has its close button in the title row.
-    if(auto* commonDrawer = qobject_cast<WidgetsDrawer*>(drawer)) {
+    // The common drawer has its close button in the title row (also the wrapper of a bound bare form).
+    auto* commonDrawer = qobject_cast<WidgetsDrawer*>(drawer);
+    if(commonDrawer == nullptr) {
+        commonDrawer = WidgetsDrawer::ShellOf(drawer);
+    }
+    if(commonDrawer != nullptr) {
         commonDrawer->SetCloseHandler(closeHandler);
         return;
     }

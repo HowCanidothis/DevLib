@@ -1,8 +1,7 @@
 #ifndef WIDGETSSPINBOXLAYOUT_H
 #define WIDGETSSPINBOXLAYOUT_H
 
-#include <QFrame>
-
+#include "widgetsfieldtile.h"
 #include "widgetslayoutcomponent.h"
 
 namespace Ui {
@@ -11,7 +10,7 @@ class WidgetsSpinBoxLayout;
 
 class QLabel;
 class WidgetsSpinBoxWithCustomDisplay;
-class WidgetsSpinBoxLayout : public QFrame
+class WidgetsSpinBoxLayout : public WidgetsFieldTileBase
 {
     Q_OBJECT
     Q_PROPERTY(QString title READ title WRITE setTitle)
@@ -20,7 +19,7 @@ class WidgetsSpinBoxLayout : public QFrame
     Q_PROPERTY(bool hasBox READ hasBox WRITE setHasBox)
     Q_PROPERTY(bool checkable READ checkable WRITE setCheckable)
     Q_PROPERTY(bool checked READ checked WRITE setChecked)
-    using Super = QFrame;
+    using Super = WidgetsFieldTileBase;
 
 public:
     explicit WidgetsSpinBoxLayout(QWidget *parent = nullptr);
@@ -48,6 +47,7 @@ public:
 
     bool checkable() const;
     void setCheckable(bool checked);
+
 
 private:
     void ensureCheckable();

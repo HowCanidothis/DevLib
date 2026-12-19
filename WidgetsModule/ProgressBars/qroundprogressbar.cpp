@@ -96,8 +96,9 @@ void QRoundProgressBar::paintEvent(QPaintEvent *)
 
     QColor baseColor = palette().base().color();
     QColor valueColor = palette().alternateBase().color();
-    p.setBrush(palette().background().color());
-    p.drawRect(QRect(0,0,w, h));
+    // The fill only: drawRect with the painter's default pen (the palette text color) drew a light 1px square frame around the
+    // loading overlay of the tables (AC Summary, 19.12)
+    p.fillRect(QRect(0, 0, w, h), palette().background().color());
 
     p.setBrush(Qt::NoBrush);
 

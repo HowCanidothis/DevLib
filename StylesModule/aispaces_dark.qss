@@ -1,58 +1,60 @@
-@cbg.1:rgb(24,24,24);
-@cbg.2: rgb(32,32,32); /* web BLACK theme: card bg-3 #202020 (aid-web-vision-app themes-variables.scss) */
-@cbg.3: rgb(48,48,48); /* web: menu / list background #303030 (vuetify-global.scss .v-menu, list black-theme) */
-@cbg.control: #121212;
-@cbg.alt: rgb(39,39,39);
-@cbg.selected: rgba(62, 166, 255, 0.24);
-@cbg.selectedHover: rgba(62, 166, 255, 0.32); /* cbg.selected, a little stronger (hover of filled accent rows) */
-@cbg.cell: rgba(62, 166, 255, 0.08);
-@cbg.cell2: rgba(62, 166, 255, 0.04);
-@cbg.ecell: rgba(255, 82, 82, 0.12);
-@cbg.ecell2: rgba(255, 82, 82, 0.08);
-@cbg.wcell: rgba(251,140,0, 0.12);
-@cbg.wcell2: rgba(251,140,0, 0.08);
+/* Theme tokens: @cTheme.* and @cAppearance.* come from WidgetsThemeManager (QtQSSReader); this file is the dark mode */
+@cTheme.mode: dark;
+@cbg.1: @cTheme.background; /* aid-black: rgb(24,24,24) */
+@cbg.2: @cTheme.surface; /* web BLACK theme: card bg-3 #202020 (aid-web-vision-app themes-variables.scss); aid-black: rgb(32,32,32) */
+@cbg.3: @cTheme.surfaceOverlay; /* web: menu / list background #303030 (vuetify-global.scss .v-menu, list black-theme); aid-black: rgb(48,48,48) */
+@cbg.control: @cTheme.surfaceLowest; /* aid-black: #121212 */
+@cbg.alt: @cTheme.surfacePlate; /* aid-black: rgb(39,39,39) */
+@cbg.selected: @cTheme.accentA24; /* aid-black: rgba(62, 166, 255, 0.24) */
+@cbg.selectedHover: @cTheme.accentA32; /* cbg.selected, a little stronger (hover of filled accent rows); aid-black: rgba(62, 166, 255, 0.32) */
+@cbg.cell: @cTheme.accentA8; /* aid-black: rgba(62, 166, 255, 0.08) */
+@cbg.cell2: @cTheme.accentA4; /* aid-black: rgba(62, 166, 255, 0.04) */
+@cbg.ecell: @cTheme.errorA12; /* aid-black: rgba(255, 82, 82, 0.12) */
+@cbg.ecell2: @cTheme.errorA8; /* aid-black: rgba(255, 82, 82, 0.08) */
+@cbg.wcell: @cTheme.warningA12; /* aid-black: rgba(251,140,0, 0.12) */
+@cbg.wcell2: @cTheme.warningA8; /* aid-black: rgba(251,140,0, 0.08) */
 @cbg.error: rgb(33, 33, 33);
-@cbg.widget: rgba(255, 255, 255, 0.03);
-@cbg.plate: rgb(39,39,39); /* opaque cbg.widget over cbg.2: tab plate, table header */
-@cbg.hover1: rgba(62, 166, 255, 0.08);
-@cbg.hover: rgb(48,48,48); /* web: ag-grid row hover / selected overlay #303030 (ag-grid-overrides.scss) */
-@cbg.disabled: rgb(60, 60, 60);    /* Figma: white 12% over cbg.2, opaque (borders and fills) */
-@cbr.normal: rgb(86, 86, 86);    /* Figma: white 24% over cbg.2, opaque so rounded borders have no double pixels */
-@cbr.hover: rgb(255,255,255);
-@ctext.disabled: rgb(143,143,143); /* web: text disabled rgba(255,255,255,0.5) over #202020 */
-@ctext.label: rgb(188,188,188); /* web: text secondary-70 rgba(255,255,255,0.7) over #202020 */
-@ctext.1: rgb(62, 166, 255);
-@ctext.active: white;
+@cbg.widget: @cTheme.transparentBg3; /* aid-black: rgba(255, 255, 255, 0.03) */
+@cbg.plate: @cTheme.surfacePlate; /* opaque cbg.widget over cbg.2: tab plate, table header; aid-black: rgb(39,39,39) */
+@cbg.hover1: @cTheme.accentA8; /* aid-black: rgba(62, 166, 255, 0.08) */
+@cbg.hover: @cTheme.surfaceHover; /* web: ag-grid row hover / selected overlay #303030 (ag-grid-overrides.scss); aid-black: rgb(48,48,48) */
+@cbg.disabled: @cTheme.fillDisabled; /* Figma: white 12% over cbg.2, opaque (borders and fills); aid-black: rgb(60, 60, 60) */
+@cbr.normal: @cTheme.borderStrong; /* Figma: white 24% over cbg.2, opaque so rounded borders have no double pixels; aid-black: rgb(86, 86, 86) */
+@cbr.hover: @cTheme.textDefault; /* aid-black: rgb(255,255,255) */
+@ctext.disabled: @cTheme.textDisabledOpaque; /* web: text disabled rgba(255,255,255,0.5) over #202020; aid-black: rgb(143,143,143) */
+@ctext.label: @cTheme.textSecondaryOpaque; /* web: text secondary-70 rgba(255,255,255,0.7) over #202020; aid-black: rgb(188,188,188) */
+@ctext.1: @cTheme.accent; /* aid-black: rgb(62, 166, 255) */
+@ctext.active: @cTheme.textDefault; /* aid-black: white */
 @ctext.visAltTextColor: rgb(120,120,120);
 @ctext.visTextColor: white;
 @cpal.plan: #3ea6ff;
 @cpal.survey: rgb(255, 82, 82);
 @cpal.normalColor: white;
-@c.error: rgb(255, 82, 82);
-@c.warning: rgb(251,140,0);
-@c.success: rgb(76,175,80);
+@c.error: @cTheme.error; /* aid-black: rgb(255, 82, 82) */
+@c.warning: @cTheme.warning; /* aid-black: rgb(251,140,0) */
+@c.success: @cTheme.success; /* aid-black: rgb(76,175,80) */
 @c.areaAlpha: 0.2;
 @cRadius.1: 8px;
 @cRadius.1n: 8;
 /* Figma palette: icons */
-@cIcon.success: #4CAF50;
-@cIcon.warning: #FB8C00;
-@cIcon.error: #FF5252;
+@cIcon.success: @cTheme.success; /* aid-black: #4CAF50 */
+@cIcon.warning: @cTheme.warning; /* aid-black: #FB8C00 */
+@cIcon.error: @cTheme.error; /* aid-black: #FF5252 */
 @cIcon.white: #FFFFFF;
 @cIcon.disabled: #FFFFFF;
 @cIcon.disabledOpacity: 0.5;
 /* Figma palette: borders */
-@cbr.inputActive: #3EA6FF;
-@cbr.inputError: #FF5252;
-@cbr.scroll: #787878;
+@cbr.inputActive: @cTheme.accent; /* aid-black: #3EA6FF */
+@cbr.inputError: @cTheme.error; /* aid-black: #FF5252 */
+@cbr.scroll: @cTheme.scrollbarThumb; /* aid-black: #787878 */
 /* Figma palette: buttons */
-@cbtn.primary: #3EA6FF;
-@cbtn.secondary: #303030;
+@cbtn.primary: @cTheme.accent; /* aid-black: #3EA6FF */
+@cbtn.secondary: @cTheme.surfaceHover; /* aid-black: #303030 */
 @cbtn.basicHover: rgba(0, 0, 0, 0.16);
 /* Figma palette: backgrounds */
 @cbg.overlay: rgba(0, 0, 0, 0.5);
 @cbg.chip: #555555;
-@cbg.switcher: #121212;
+@cbg.switcher: @cTheme.surfaceLowest; /* aid-black: #121212 */
 @cbg.switcherButton: rgba(255, 255, 255, 0.18);
 @c.white: #FFFFFF;
 /* Controls: sizes and inner paddings */
@@ -68,9 +70,11 @@
 @cDrawer.padding: 12px;
 @cDrawer.headerHeight: 48px;
 @cDrawer.rowHeight: 40px;
-@cDrawer.widthN: 450; /* width of every side drawer, int (palette.qss: WidgetsStyleSettings drawerWidth) */
+@cDrawer.widthN: 280; /* width of every side drawer, int (palette.qss: WidgetsStyleSettings drawerWidth); Cloud: 280px v-navigation-drawer */
 @cMenu.itemPaddingRight: 12px; /* cControl.padding + 4: Qt measures the menu width with a 16px icon column, the text starts after a 20px one */
-@cMenu.separator: rgba(255, 255, 255, 0.12); /* menu separator line: cbg.disabled equals the menu background cbg.3 */
+@cMenu.itemPaddingRightSubmenu: 40px; /* itemPaddingRight + the submenu arrow (20px + 2 x 4px margin): Qt does not add the arrow to the item width */
+@cMenu.itemHeight: 40px; /* Cloud: v-list-item rows of menus are 40px */
+@cMenu.separator: @cTheme.transparentBg12; /* menu separator line: cbg.disabled equals the menu background cbg.3; aid-black: rgba(255, 255, 255, 0.12) */
 @cFooter.height: 48px;
 @cControl.iconSizeN: 20;
 @cControl.iconPaddingN: 6;
@@ -93,7 +97,7 @@
 @cHoverControl.size: 18px;
 @cHoverControl.plateN: 16;
 @cHoverControl.icon: 14px;
-@cHoverControl.shadow: rgb(39,39,39);
+@cHoverControl.shadow: @cTheme.surfacePlate; /* aid-black: rgb(39,39,39) */
 /* Window */
 @cWindow.titleBarHeight: 48px;
 /* Containers: panels, groups, pages, menus */
@@ -104,35 +108,37 @@
 @cScroll.radius: 0px;
 @cScroll.minLength: 16px;
 /* Item views */
-@cTable.rowHeight: 42;
+@cTable.rowHeight: @cAppearance.rowHeightN; /* aid-black: 42 */
 @cItem.iconSize: 18px;
 @cTree.indentation: 16;
 /* Fonts */
 @cFont.text: 14px; /* web: font-size-root 14px (vuetify-settings.scss), ag-grid fontSize 14 */
 @cFont.small: 14px;
-@cFont.title: 20px;
+@cFont.title: 22px; /* Cloud: card title text-h6 22.4px (QSS pixel sizes are whole numbers) */
 @cFont.dialogTitle: 24px;
 @cPath:@temp;
 @cLogoPath:@temp/full_logo_white.svg;
-@cbg.progressTrack: rgba(255, 255, 255, 0.24); /* track of the intro progress line */
+@cbg.progressTrack: @cTheme.resizeLine; /* track of the intro progress line; aid-black: rgba(255, 255, 255, 0.24) */
 @cFont.intro: 28px; /* title of the intro (loading) window */
 @cIcon.f1:rgb(200,200,200);
-@cIcon.1:rgb(62, 166, 255);
+@cIcon.1: @cTheme.accent; /* aid-black: rgb(62, 166, 255) */
 @cIcon.hover:rgb(200,200,200);
 @cIcon.alt: white;
 /* Web look (dev-stand.aidriller.com, BLACK theme): values from aid-web-vision-app src/sass and AgTable/themes.ts */
-@cWeb.fieldLine: rgba(255, 255, 255, 0.24); /* underlined field line (border-color enabled) */
-@cWeb.fieldLineReadOnly: rgba(255, 255, 255, 0.16); /* read-only / disabled field: dashed line */
-@cWeb.border: rgba(255, 255, 255, 0.12); /* ag-grid borderColor, dividers */
-@cWeb.rowOdd: rgba(255, 255, 255, 0.04); /* ag-grid oddRowBackgroundColor */
-@cWeb.rowHover: rgba(255, 255, 255, 0.06); /* ag-grid row hover #303030 over the card #202020 */
-@cWeb.cellSelected: rgba(62, 166, 255, 0.2); /* ag-grid rangeSelectionHighlightColor: primary 20% */
-@cWeb.primary12: rgba(62, 166, 255, 0.12); /* primary 12%: button group plate, tree active node */
-@cWeb.primary24: rgba(62, 166, 255, 0.24); /* primary 24%: active list item / chip */
+@cWeb.fieldLine: @cTheme.textFieldEnabled; /* underlined field line (border-color enabled); aid-black: rgba(255, 255, 255, 0.24) */
+@cWeb.fieldLineReadOnly: @cTheme.transparentBg16; /* read-only / disabled field: dashed line; aid-black: rgba(255, 255, 255, 0.16) */
+@cWeb.border: @cTheme.transparentBg12; /* ag-grid borderColor, dividers; aid-black: rgba(255, 255, 255, 0.12) */
+@cWeb.rowOdd: @cTheme.transparentBg4; /* ag-grid oddRowBackgroundColor; aid-black: rgba(255, 255, 255, 0.04) */
+@cWeb.rowHover: @cTheme.transparentBg6; /* ag-grid row hover #303030 over the card #202020; aid-black: rgba(255, 255, 255, 0.06) */
+@cWeb.cellSelected: @cTheme.accentA20; /* ag-grid rangeSelectionHighlightColor: primary 20%; aid-black: rgba(62, 166, 255, 0.2) */
+@cWeb.primary12: @cTheme.accentA12; /* primary 12%: button group plate, tree active node; aid-black: rgba(62, 166, 255, 0.12) */
+@cWeb.primary24: @cTheme.accentA24; /* primary 24%: active list item / chip; aid-black: rgba(62, 166, 255, 0.24) */
 @cWeb.secondary: rgb(49, 122, 184); /* bg-secondary: the active item of a button group (v-btn-toggle) */
-@cWeb.listHover: rgba(255, 255, 255, 0.08); /* list item hover on the menu background */
+@cWeb.listHover: @cTheme.transparentBg8; /* list item hover on the menu background; aid-black: rgba(255, 255, 255, 0.08) */
 @cWeb.tooltip: rgb(97, 97, 97); /* v-tooltip rgba(97,97,97,0.9), opaque: a tooltip is a top-level window */
-@cWeb.headerFont: 11px; /* ag-header-cell-label font-size */
+@cWeb.headerFont: 12px; /* Cloud ag-grid header text: 0.95 x the 12.25px cell font (AgTable.vue .ag-header-cell-text) */
+@cWeb.editableCell: @cTheme.accentA10; /* Cloud AgTable --ai-grid-editable-cell-bg (dark): primary 10% */
+@cWeb.switchTrackOff: @cTheme.switchTrackOff; /* track of an off switch (web.qss) */
 @cWeb.labelFont: 12px; /* field captions above the value */
 @resource.1::/style/res;
 @resource.2::/aispaces/res;
@@ -152,5 +158,5 @@
 @import url("aispaces/legacy.qss");
 @import url("aispaces/palette.qss");
 @import url("style/dock.qss");
-/* Web look overrides (prototype, dark theme only): last, so they win over the shared files */
+/* Web look overrides: last, so they win over the shared files */
 @import url("aispaces/web.qss");
