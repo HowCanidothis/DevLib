@@ -20,8 +20,10 @@
         <file>style/res/chevron-up.svg</file>
         <file>style/res/chevron-up-active.svg</file>
         <file>style/res/close.svg</file>
+        <file>style/res/close-circle.svg</file>
         <file>style/res/close-hover.svg</file>
         <file>style/res/delete.svg</file>
+        <file>style/res/delete-outline.svg</file>
         <file>style/res/detach-button.svg</file>
         <file>style/res/minimize.svg</file>
         <file>style/res/plus.svg</file>

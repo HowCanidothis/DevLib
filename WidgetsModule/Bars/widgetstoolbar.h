@@ -22,11 +22,14 @@ public:
     QPushButton* CreateButton(const QString& objectName);
 
     enum class DrawerCloseMode { Linked, Independent };
-    // The gear of a settings drawer: the width, open / close (one open drawer at a time), closed at first. The drawer gets the
-    // common look: a WidgetsDrawer as is; another widget (a bare .ui form) - wrapped into a WidgetsDrawer (WidgetsDrawer::Wrap; its
-    // title label: a QLabel with the property Title=true) when WrapBoundDrawers() and WidgetsDrawer::CanWrap, otherwise the plain
-    // look on the form itself (a_drawer, a_filledForm). The returned property belongs to the widget that collapses (the wrapper):
-    // address the panel through WidgetsDrawer::ShellOf(form) for its size / visibility in a splitter.
+    // The gear of a settings drawer: open / close (one open drawer in the application, WidgetsDrawerHost::CloseOthers), closed
+    // at first, no animation. The drawer gets the common look: a WidgetsDrawer as is; another widget (a bare .ui form) - wrapped
+    // into a WidgetsDrawer (WidgetsDrawer::Wrap; its title label: a QLabel with the property Title=true) when WrapBoundDrawers()
+    // and WidgetsDrawer::CanWrap, otherwise the plain look on the form itself (a_drawer, a_filledForm).
+    // Spec D: a common drawer with a parent moves to its home slot (WidgetsDrawerHomeSlot, its place in the view); open, it goes
+    // to the drawer host of the window (WidgetsDrawerHost: overlay / docked, the global width) or, without a host, is shown
+    // inline in the slot (drawerSize wide). Other drawers collapse inline in place (drawerSize). The returned property ("open")
+    // lives with the drawer (the wrapper); the panel is WidgetsDrawer::ShellOf(form) (hide / show it to hide an open drawer).
     static LocalPropertyBool* BindDrawerButton(class QAbstractButton* button, QWidget* drawer, qint32 drawerSize = WidgetsDrawerWidth(), DrawerCloseMode mode = DrawerCloseMode::Linked);
     // Resolves the wrapper of a wrapped form (WidgetsDrawer::ShellOf): its title row close button
     static void CreateDrawerCloseButton(QWidget* drawer, class QAbstractButton* toggleButton, LocalPropertyBool* independentExpanded = nullptr);

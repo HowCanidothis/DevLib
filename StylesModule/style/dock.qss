@@ -14,7 +14,7 @@ DockArea {
     qproperty-cellSpacing: @cAppearance.widgetGapN; /* Cloud Appearance: the gap between widget cards */
     qproperty-gridTopMargin: 0;
     qproperty-borderHandleWidth: 6;
-    qproperty-containerRadius: @cRadius.1n;
+    qproperty-containerRadius: @cAppearance.radiusN; /* = the card radius (DockWidgetsContainer > QStackedWidget below): the entered-card frame (DockArea overlay, 2px) follows the card corners */
     qproperty-containerBorderColor: transparent;
     qproperty-canvasColor: transparent; /* the page background of the main window shows through (Ambient mode, aispaces/style.qss) */
     qproperty-currentFrameColor: @cTheme.cardBorder; /* the hovered card (wheel target): not the system Highlight (#0078D7 in dark); Cloud cards have no accent frame */
@@ -123,6 +123,39 @@ DockTabBar::tab:top:first {
 
 DockTabBar::tab:top:!selected:hover {
     background: @cTheme.hoverBg;
+}
+
+/* Scroll arrows of a strip too narrow for its tabs (QTabBar usesScrollButtons: a docked drawer narrows the dock area). The common
+   QToolButton rule (style.qss: padding 0 cControl.padding, min-height cControl.height) left no room for the arrow in the 16px
+   buttons: the later tabs were cut off with no visible control. Two 24px buttons with the app chevrons (cIcon.f1, both themes);
+   DockTabBar::paintEvent does not paint tabs under them. */
+DockTabBar::scroller {
+    width: 48px;
+}
+
+DockTabBar QToolButton {
+    min-height: 0px;
+    padding: 0px;
+    margin-top: 4px; /* on the tab shapes (::tab margin-top) */
+    border: none;
+    border-radius: @cRadius.1;
+    background: @cTheme.widgetTabbar;
+}
+
+DockTabBar QToolButton:hover {
+    background: @cTheme.hoverBg;
+}
+
+DockTabBar QToolButton:disabled {
+    background: @cTheme.widgetTabbar;
+}
+
+DockTabBar QToolButton::left-arrow {
+    image: url("@cPath/chevron-left.svg");
+}
+
+DockTabBar QToolButton::right-arrow {
+    image: url("@cPath/chevron-right.svg");
 }
 
 /* Tab bar of tabified QDockWidget (DrillCaseView): a flat strip like the DockArea one. */

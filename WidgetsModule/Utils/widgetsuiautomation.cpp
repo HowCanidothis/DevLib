@@ -76,6 +76,7 @@
 #include <algorithm>
 #include <functional>
 #include <iterator>
+#include <memory>
 
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -1700,6 +1701,103 @@ private:
         return done(QJsonObject{ { QStringLiteral("window"), window.Id() }, { QStringLiteral("x"), point.x() }, { QStringLiteral("y"), point.y() } });
     }
 
+    // A drag in progress: press, the moves, the release, one event per timer tick (see dragAction).
+    struct DragState
+    {
+        QPointer<QWindow> Handle;
+        QPoint Origin; // the window's top-left, global
+        QList<QPoint> Path; // window coordinates: Path[0] is the press, the last one the release
+        Qt::MouseButton Button = Qt::LeftButton;
+        Qt::KeyboardModifiers Modifiers = Qt::NoModifier;
+        int Hold = 0;
+        int Interval = 0;
+        int Next = 0;
+    };
+
+    // drag: press at (x1, y1), "steps" moves along the line to (x2, y2) with the button held, release there - a splitter, a
+    // resize handle (drawer, spec D 3.5), a slider. The events are spread in time like a real mouse: "hold" ms after the
+    // press and before the release, "interval" ms between the moves, so a live resize that coalesces its relayout sees
+    // separate moves. The press point is routed like a click (popups / dialogs over the main window); the moves and the
+    // release go to the same window (the pressed widget keeps the implicit mouse grab, also outside the window). The answer
+    // comes first, with "ms" = the duration of the drag: the client waits it out before the next request.
+    QJsonObject dragAction(const QJsonObject& request)
+    {
+        for(const char* name : { "x1", "y1", "x2", "y2" }) {
+            if(!request.value(QLatin1String(name)).isDouble()) {
+                return fail(QStringLiteral("drag needs x1, y1, x2, y2 (window coordinates)"));
+            }
+        }
+        QString error;
+        UiWindow window = findWindow(request, &error);
+        if(!window.IsValid()) {
+            return fail(error);
+        }
+        QPoint start(request.value(QStringLiteral("x1")).toInt(), request.value(QStringLiteral("y1")).toInt());
+        const QPoint offset = QPoint(request.value(QStringLiteral("x2")).toInt(), request.value(QStringLiteral("y2")).toInt()) - start;
+        if(request.value(QStringLiteral("route")).toBool(true)) {
+            window = routePoint(window, start);
+        }
+        auto state = std::make_shared<DragState>();
+        state->Handle = window.Handle();
+        if(state->Handle.isNull()) {
+            return fail(QStringLiteral("the window has no native handle"));
+        }
+        state->Origin = window.Geometry().topLeft();
+        state->Button = parseButton(request.value(QStringLiteral("button")).toString());
+        state->Modifiers = parseModifiers(request.value(QStringLiteral("modifiers")));
+        state->Hold = qBound(0, request.value(QStringLiteral("hold")).toInt(50), 2000);
+        state->Interval = qBound(0, request.value(QStringLiteral("interval")).toInt(16), 1000);
+        const int steps = qBound(1, request.value(QStringLiteral("steps")).toInt(10), 500);
+        state->Path.append(start);
+        for(int i = 1; i <= steps; ++i) {
+            state->Path.append(start + QPoint(qRound(offset.x() * qreal(i) / steps), qRound(offset.y() * qreal(i) / steps)));
+        }
+        const QPoint end = state->Path.constLast();
+        m_pending.append([this, state]{
+            if(state->Handle.isNull()) {
+                return;
+            }
+            leavePointerWindow(state->Handle);
+            m_pointerWindow = state->Handle;
+            const QPoint point = state->Path.constFirst();
+            QWindowSystemInterface::handleEnterEvent<QWindowSystemInterface::SynchronousDelivery>(state->Handle, QPointF(point), QPointF(state->Origin + point));
+            mouse(state->Handle, point, state->Origin + point, Qt::NoButton, Qt::NoButton, QEvent::MouseMove, state->Modifiers);
+            if(state->Handle.isNull()) {
+                return;
+            }
+            mouse(state->Handle, point, state->Origin + point, state->Button, state->Button, QEvent::MouseButtonPress, state->Modifiers);
+            state->Next = 1;
+            QTimer::singleShot(state->Hold, this, [this, state]{ dragStep(state); });
+        });
+        const int duration = state->Hold + (steps - 1) * state->Interval + state->Hold;
+        return done(QJsonObject{ { QStringLiteral("window"), window.Id() },
+                                 { QStringLiteral("x1"), start.x() }, { QStringLiteral("y1"), start.y() },
+                                 { QStringLiteral("x2"), end.x() }, { QStringLiteral("y2"), end.y() },
+                                 { QStringLiteral("steps"), steps }, { QStringLiteral("ms"), duration } });
+    }
+
+    // One move of a drag, the release after the last one (after "hold"); stops when the window closed.
+    void dragStep(const std::shared_ptr<DragState>& state)
+    {
+        if(state->Handle.isNull()) {
+            return;
+        }
+        const int last = state->Path.size() - 1;
+        if(state->Next > last) {
+            const QPoint point = state->Path.constLast();
+            mouse(state->Handle, point, state->Origin + point, Qt::NoButton, state->Button, QEvent::MouseButtonRelease, state->Modifiers);
+            if(state->Modifiers != Qt::NoModifier && !state->Handle.isNull()) {
+                // The keys are released, as on a real keyboard (see pointerAction).
+                mouse(state->Handle, point, state->Origin + point, Qt::NoButton, Qt::NoButton, QEvent::MouseMove, Qt::NoModifier);
+            }
+            return;
+        }
+        const QPoint point = state->Path.at(state->Next);
+        mouse(state->Handle, point, state->Origin + point, state->Button, Qt::NoButton, QEvent::MouseMove, state->Modifiers);
+        ++state->Next;
+        QTimer::singleShot(state->Next > last ? state->Hold : state->Interval, this, [this, state]{ dragStep(state); });
+    }
+
     void leavePointerWindow(QWindow* next)
     {
         if(!m_pointerWindow.isNull() && m_pointerWindow.data() != next) {
@@ -1844,7 +1942,7 @@ private:
         });
     }
 
-    // Requests: {"cmd": ..., "id": any (echoed)}. click / click_text / hover / scroll / key are queued: the answer comes first,
+    // Requests: {"cmd": ..., "id": any (echoed)}. click / click_text / hover / scroll / drag / key are queued: the answer comes first,
     // the input is delivered right after it from the event loop (the client waits for its effect, see "wait" in ui_client).
     //   ping                                   -> pid, server name
     //   windows                                -> visible top-levels: id, class, objectName, title, x, y, w, h (global), popup, main
@@ -1861,6 +1959,9 @@ private:
     //   click_text text ... (find arguments) [index=0] [button] [double]
     //   hover   x y [window]
     //   scroll  x y [dy=-120] [dx=0] [window] [modifiers="ctrl"]
+    //   drag    x1 y1 x2 y2 [steps=10] [interval=16] [hold=50] [window] [button=left] [route=true] [modifiers]
+    //                                          -> press at x1,y1, steps moves to x2,y2, release; answer first with
+    //                                             window, x1, y1, x2, y2, steps, ms (the duration: wait it out)
     //   key     keys ("Esc", "Return", "Ctrl+A", "Down")  |  text (types the characters)
     //   grab    file [window] [composite=true]  -> PNG of the window with its popups/dialogs over it (logical pixels)
     //   resize  w h                            -> the main window size (the same screenshots on every machine)
@@ -2050,6 +2151,8 @@ private:
             }
         } else if(command == QLatin1String("click") || command == QLatin1String("hover") || command == QLatin1String("scroll")) {
             result = pointerAction(request, command);
+        } else if(command == QLatin1String("drag")) {
+            result = dragAction(request);
         } else if(command == QLatin1String("leave")) {
             // Moves the pointer out of the app: clears hover before a screenshot.
             m_pending.append([this]{ leavePointerWindow(nullptr); });

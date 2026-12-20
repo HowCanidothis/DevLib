@@ -98,9 +98,20 @@ QSpinBox, QDoubleSpinBox {
 }
 
 /* Icons inside a field (QLineEdit::addAction: warning, password eye; also in spin / combo boxes, their editor is a
-   QLineEdit): cControl.imageSize. The clear button keeps its own look. */
+   QLineEdit): cControl.imageSize. The clear button too: its icon is the theme mdi-close-circle (WidgetsThemeManager::InstallStyle). */
 QLineEdit {
     icon-size: @cControl.imageSize;
+}
+
+/* The icon buttons of a field (QLineEdit::addAction: the magnify / warning / eye icons, the clear button of
+   setClearButtonEnabled) are QToolButton children of QLineEdit that paint only their icon: the generic QToolButton box
+   (min-height cControl.height, padding, border) must not reach them. QLineEdit places them icon-size + 2 high in the
+   middle of the field; a taller minimum height grew them downwards and the icons hung below the text. */
+QLineEdit QToolButton {
+    min-height: 0px;
+    padding: 0px;
+    border: none;
+    background: transparent;
 }
 
 /* Multiline fields (Figma "BHA": DD Comments): the look of a line field, text inset by the control paddings.
@@ -1027,11 +1038,25 @@ WidgetsHoverButton {
     qproperty-shadowColor: @cHoverControl.shadow;
 }
 
-/* Unsaved changes frame (WidgetsDirtyFrame::Bind over a section / card, or any QFrame with the property a_dirty): the web
-   BaseWrapper show-border - 3px warning, the radius of the card; the frame of WidgetsDirtyFrame lies over the card and takes
-   no place. */
-QFrame[a_dirty=true] {
-    border: 3px solid @c.warning;
+/* Card ring (spec D 3.8; Cloud BaseWrapper .wrapper-border, $ai-widget-active-border-width 2px): the frame of WidgetsDirtyFrame
+   (a_ringFrame) lies over the card and takes no place. 2px in all: the outer pixel lies on the 1px card border (recolors it),
+   the other one inside - Cloud: the card border takes the ring color, the ring 1px inside it. a_ring (none | drawer | dirty, the
+   frame shows the one of its card): drawer - the card owns the open drawer (accent, Cloud primary); dirty - unsaved changes
+   (warning, Cloud show-border), wins over drawer. No Ambient glow on desktop. */
+QFrame[a_ringFrame=true] {
+    border: none;
     border-radius: @cAppearance.radius; /* the radius of the card (Corner rounding) */
+    background: transparent;
+}
+
+QFrame[a_ringFrame=true][a_ring="drawer"] {
+    border: 2px solid @cTheme.accent;
+}
+
+/* Unsaved changes frame: the ring "dirty", and any QFrame with the property a_dirty (the same frame set by its own code). */
+QFrame[a_dirty=true],
+QFrame[a_ringFrame=true][a_ring="dirty"] {
+    border: 2px solid @c.warning;
+    border-radius: @cAppearance.radius;
     background: transparent;
 }

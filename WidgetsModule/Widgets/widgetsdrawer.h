@@ -16,6 +16,8 @@ class QScrollArea;
 class QVBoxLayout;
 class QHBoxLayout;
 
+#include <PropertiesModule/internal.hpp>
+
 #include "widgetsdrawerform.h"
 
 // The settings side drawer: one structure and one set of margins for every drawer (the web v-navigation-drawer of a widget,
@@ -44,22 +46,37 @@ public:
     // The rows of the body (WidgetsDrawerForm, objectName DrawerRows), created on the first call
     WidgetsDrawerForm* form();
 
-    // A widget in the title row (the Grid template type radios, the < > buttons): beforeClose - right before the close
-    // button (in call order); otherwise at the left edge, before the title.
+    // A widget in the title row (the Grid template type radios, the < > buttons): beforeClose - after the title, before the delete /
+    // pin / close buttons (in call order); otherwise at the left edge, before the title (after the back button).
+    // The title row (spec D 3.6): [DrawerBackButton - nested] Title [header widgets] [DrawerDeleteButton - nested, optional]
+    // [DrawerPinButton - in a drawer host] [BtnCloseMinor].
     void AddHeaderWidget(QWidget* widget, bool beforeClose = true);
 
     QLabel* TitleLabel() const { return m_title; }
     // The layout of the body (the scrolled part under the title row): form() - to put a block above it (insertWidget(0, ...)).
     QVBoxLayout* BodyLayout() const { return m_body; }
     QPushButton* CloseButton() const { return m_close; }
-    // The close button action; by default the drawer hides itself.
+    QPushButton* PinButton() const { return m_pin; }
+    QPushButton* BackButton() const { return m_back; }
+    QPushButton* DeleteButton() const { return m_delete; }
+    // The close button action of a root drawer; by default the drawer closes in its host (WidgetsDrawerHost) or hides itself
+    // (inline). The close button of a nested drawer closes the whole chain (Cloud close-all).
     void SetCloseHandler(const std::function<void ()>& handler) { m_closeHandler = handler; }
+    // The delete button of a nested drawer (Cloud mdi-delete-outline, error color): shown when a handler is set
+    void SetDeleteHandler(const std::function<void ()>& handler);
     // The title text (code-built drawers).
     void SetTitle(const QString& text);
 
     // The common drawer width (WidgetsDrawerWidth, the web 280) by default; wider contents keep their own width. A drawer in a
     // layout gets it without a fixed width of its own; collapsing (WidgetCollapsing: the maximum size) still works.
     QSize sizeHint() const override;
+
+    // Written by the drawer host and the home slot (spec D 3.10): mode overlay | docked | inline (a_drawerMode, repolished),
+    // level 0 - the root (a_drawerLevel; > 0: the back button, Esc goes back), owner - the view (a_drawerOwner), the width
+    // limits and the scrim for a_uiState; covered - a nested drawer lies over it (its Esc shortcut is off).
+    void SetHostState(const QString& mode, qint32 level, const QString& owner, qint32 minWidth, qint32 maxWidth, bool scrim, bool covered);
+    const QString& DrawerMode() const { return m_mode; }
+    qint32 DrawerLevel() const { return m_level; }
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -71,14 +88,33 @@ protected:
 
 private:
     void adoptShell(QWidget* form, QLabel* formTitle);
+    // Esc: a nested drawer goes back, a root drawer closes (the close button action)
+    void escape();
+    void closeDrawer();
+    void updateHeader();
+    void updateEscape();
+    void updateUiState();
 
     QLabel* m_title;
     QPushButton* m_close;
+    QPushButton* m_back;
+    QPushButton* m_delete;
+    QPushButton* m_pin;
     QHBoxLayout* m_header;
     QScrollArea* m_scroll;
     QVBoxLayout* m_body;
     WidgetsDrawerForm* m_form = nullptr;
     std::function<void ()> m_closeHandler;
+    std::function<void ()> m_deleteHandler;
+    QString m_mode = QStringLiteral("inline"); // SetHostState
+    QString m_owner;
+    qint32 m_level = 0;
+    qint32 m_minWidth = 0;
+    qint32 m_maxWidth = 0;
+    bool m_scrim = false;
+    bool m_covered = false;
+    QString m_uiState;
+    DispatcherConnectionsSafe m_connections;
     class QShortcut* m_escape = nullptr; // Esc closes the open drawer also before a click put the focus into it (UT4-03)
     QPointer<QWidget> m_adopted;   // the adopted form (Adopt): its explicit hide / show is mirrored by the drawer
     bool m_hiddenWithForm = false; // the drawer is hidden because the adopted form was hidden (eventFilter)

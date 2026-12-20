@@ -10,6 +10,7 @@
 #include <QAbstractScrollArea>
 #include <QAbstractSpinBox>
 #include "WidgetsModule/Widgets/widgetsdrawer.h"
+#include "WidgetsModule/Widgets/widgetsdrawerhost.h"
 #include "WidgetsModule/Widgets/Layouts/widgetsfieldtile.h"
 #include "WidgetsModule/Widgets/Layouts/widgetsfilledform.h"
 #include "WidgetsModule/Widgets/Layouts/widgetslayoutcomponent.h"
@@ -17,6 +18,7 @@
 #include <QComboBox>
 #include <QGridLayout>
 #include <QLineEdit>
+#include <QSplitter>
 
 #include <WidgetsModule/internal.hpp>
 
@@ -136,39 +138,79 @@ bool WidgetsToolBar::WrapBoundDrawers()
 }
 
 // The web settings drawers (WidgetTemplate.vue): closed at first, opening one closes all the others
-// (CLOSE_ALL_DRAWERS_WITH_SETTINGS). The registry of the bound drawers, guarded: a drawer dies with its view.
+// (CLOSE_ALL_DRAWERS_WITH_SETTINGS): the registry is in the drawer host (WidgetsDrawerHost::RegisterExclusive / CloseOthers).
 namespace {
-struct BoundDrawer
+// A bound common drawer (spec D 4): open in the drawer host of its window (overlay / docked) or, without a host (a dialog, a view
+// outside a dock area), inline in its home slot. Lives with the drawer (the open property and the registry hold it).
+struct DrawerBinding
 {
-    QPointer<QWidget> Drawer;
-    LocalPropertyBool* Expanded; // lives with the drawer (WidgetCollapsing)
-    std::function<void()> Close; // unchecks the gear and closes the drawer (the "wanted open" flag too)
+    QPointer<QAbstractButton> Button;
+    QPointer<WidgetsDrawer> Drawer;
+    LocalPropertyBool* Open = nullptr; // lives with the drawer (injected)
+    qint32 InlineWidth = 0;
+    bool Force = false;                // Linked: the gear wants it open (a view cannot close it then)
+
+    void Apply(const SharedPointer<DrawerBinding>& self, bool open)
+    {
+        WidgetsDrawer* drawer = Drawer.data();
+        if(drawer == nullptr) {
+            return;
+        }
+        auto* slot = WidgetsDrawerHomeSlot::Of(drawer);
+        Q_ASSERT(slot != nullptr);
+        if(open) {
+            WidgetsDrawerHost::CloseOthers(drawer);
+            if(auto* host = WidgetsDrawerHost::For(slot)) {
+                slot->SetInlineOpen(false);
+                host->Open(drawer, slot->Home(), [self]{ self->ClosedOutside(); }, Button.data());
+            } else {
+                slot->SetInlineOpen(true, InlineWidth);
+            }
+        } else {
+            if(auto* host = WidgetsDrawerHost::HostOf(drawer)) {
+                host->Close(drawer);
+            }
+            slot->SetInlineOpen(false);
+        }
+    }
+
+    // Closed by the host (scrim, owner hidden, another drawer) or by the registry: the gear and the property follow
+    void ClosedOutside()
+    {
+        if(Open == nullptr || !Open->Native()) {
+            return;
+        }
+        Force = false;
+        if(!Button.isNull()) {
+            Button->setChecked(false);
+        }
+        *Open = false;
+    }
 };
-QVector<BoundDrawer>& boundDrawers()
+
+// The inline collapsing of a drawer that cannot have a home slot (a bare form, a drawer without a parent): as the former
+// WidgetCollapsing binding (the maximum width 0 <-> drawerSize; a splitter part hidden when collapsed), without the animation
+// (spec D 3.9: no animations).
+LocalPropertyBool& legacyDrawerExpanded(QWidget* drawer, qint32 drawerSize)
 {
-    static QVector<BoundDrawer> result;
-    return result;
-}
-// Closed at first without the closing animation (WidgetCollapsing animates the size)
-void finishDrawerAnimations(QWidget* drawer)
-{
-    for(auto* animation : drawer->findChildren<QPropertyAnimation*>(QString(), Qt::FindDirectChildrenOnly)) {
-        animation->setCurrentTime(animation->duration());
-    }
-}
-void closeOtherDrawers(const QWidget* opened)
-{
-    auto& drawers = boundDrawers();
-    for(auto it = drawers.begin(); it != drawers.end();) {
-        if(it->Drawer.isNull()) {
-            it = drawers.erase(it);
-            continue;
+    return *WidgetWrapper(drawer).GetOrCreateProperty<LocalPropertyBool>("w_drawerExpanded", [drawerSize](QObject* object, const LocalPropertyBool& expanded){
+        auto* widget = static_cast<QWidget*>(object);
+        static const char* CollapsedHiddenProperty = "w_drawerCollapsedHidden";
+        if(expanded) {
+            if(widget->property(CollapsedHiddenProperty).toBool()) {
+                widget->setProperty(CollapsedHiddenProperty, false);
+                widget->setVisible(true);
+            }
+            widget->setMaximumWidth(drawerSize);
+            return;
         }
-        if(it->Drawer.data() != opened && *it->Expanded) {
-            it->Close();
+        widget->setMaximumWidth(0);
+        // A collapsed splitter part is hidden: no splitter handle line along the card edge
+        if(qobject_cast<QSplitter*>(widget->parentWidget()) != nullptr && widget->isVisibleTo(widget->parentWidget())) {
+            widget->setProperty(CollapsedHiddenProperty, true);
+            widget->setVisible(false);
         }
-        ++it;
-    }
+    }, true);
 }
 }
 
@@ -185,40 +227,70 @@ LocalPropertyBool* WidgetsToolBar::BindDrawerButton(QAbstractButton* button, QWi
     if(common == nullptr && wrapBoundDrawers && WidgetsDrawer::CanWrap(drawer)) {
         common = WidgetsDrawer::Wrap(drawer, drawerFormTitle(drawer));
     }
+    WidgetAbstractButtonWrapper buttonWrapper(button);
+    button->setCheckable(true);
+    button->setChecked(false);
+
+    if(common != nullptr && common->parentWidget() != nullptr) {
+        // Spec D: the drawer moves to its home slot (the place it had in the view); open, it goes to the drawer host of the window
+        WidgetsDrawerHomeSlot::Ensure(common);
+        auto binding = ::make_shared<DrawerBinding>();
+        binding->Button = button;
+        binding->Drawer = common;
+        binding->InlineWidth = drawerSize;
+        SharedPointer<DrawerBinding> self = binding;
+        binding->Open = WidgetWrapper(common).GetOrCreateProperty<LocalPropertyBool>("w_drawerOpen", [self](QObject*, const LocalPropertyBool& open){
+            self->Apply(self, open);
+        }, false).get();
+        LocalPropertyBool* open = binding->Open;
+        if(mode == DrawerCloseMode::Independent) {
+            // Gear is the "wanted open" flag; the close button only closes the panel and does not touch the gear.
+            buttonWrapper.SetOnClicked([button, open]{
+                *open = button->isChecked(); // opening closes the other drawers (DrawerBinding::Apply)
+            });
+        } else {
+            buttonWrapper.SetOnClicked([binding, buttonWrapper, open]{
+                binding->Force = buttonWrapper.WidgetChecked();
+                *open = binding->Force;
+            });
+            open->SetValidator([binding](bool value){
+                return binding->Force ? true : value;
+            });
+            buttonWrapper.WidgetChecked().ConnectFrom(CDL, *open);
+        }
+        WidgetsDrawerHost::RegisterExclusive(common, [open]{ return open->Native(); }, [binding]{ binding->ClosedOutside(); });
+        return open;
+    }
+
+    // No home slot possible: inline in place, as before the drawer host
     if(common != nullptr) {
         drawer = common; // the wrapper collapses and closes
     } else {
         restyleBareDrawer(drawer); // the plain look on the form itself
     }
-    WidgetAbstractButtonWrapper buttonWrapper(button);
-    button->setCheckable(true);
+    auto* expanded = &legacyDrawerExpanded(drawer, drawerSize);
     if(mode == DrawerCloseMode::Independent) {
-        // Gear is the "wanted open" flag; the close button only hides the panel and does not touch the gear.
-        auto* independentExpanded = &WidgetWrapper(drawer).WidgetCollapsing(Qt::Horizontal, drawerSize);
-        buttonWrapper.SetOnClicked([button, independentExpanded, drawer]{
+        buttonWrapper.SetOnClicked([button, expanded, drawer]{
             if(button->isChecked()) {
-                closeOtherDrawers(drawer);
+                WidgetsDrawerHost::CloseOthers(drawer);
             }
-            *independentExpanded = button->isChecked();
+            *expanded = button->isChecked();
         });
-        button->setChecked(false);
-        *independentExpanded = false;
-        finishDrawerAnimations(drawer);
+        *expanded = false;
         QPointer<QAbstractButton> guardedButton(button);
-        boundDrawers().append({ drawer, independentExpanded, [guardedButton, independentExpanded]{
+        WidgetsDrawerHost::RegisterExclusive(drawer, [expanded]{ return expanded->Native(); }, [guardedButton, expanded]{
             if(!guardedButton.isNull()) {
                 guardedButton->setChecked(false);
             }
-            *independentExpanded = false;
-        } });
-        return independentExpanded;
+            *expanded = false;
+        });
+        return expanded;
     }
     auto forceExpanded = ::make_shared<bool>(false);
-    auto* expanded = &WidgetWrapper(drawer).WidgetCollapsing(Qt::Horizontal, drawerSize);
     buttonWrapper.SetOnClicked([forceExpanded, buttonWrapper, expanded, drawer]{
         *forceExpanded = buttonWrapper.WidgetChecked();
         if(*forceExpanded) {
-            closeOtherDrawers(drawer);
+            WidgetsDrawerHost::CloseOthers(drawer);
         }
         *expanded = *forceExpanded;
     });
@@ -226,16 +298,15 @@ LocalPropertyBool* WidgetsToolBar::BindDrawerButton(QAbstractButton* button, QWi
         return *forceExpanded ? true : value;
     });
     *expanded = false; // closed at first, as on the web
-    finishDrawerAnimations(drawer);
     buttonWrapper.WidgetChecked().ConnectFrom(CDL, *expanded);
     QPointer<QAbstractButton> guardedButton(button);
-    boundDrawers().append({ drawer, expanded, [guardedButton, forceExpanded, expanded]{
+    WidgetsDrawerHost::RegisterExclusive(drawer, [expanded]{ return expanded->Native(); }, [guardedButton, forceExpanded, expanded]{
         *forceExpanded = false;
         if(!guardedButton.isNull()) {
             guardedButton->setChecked(false);
         }
         *expanded = false;
-    } });
+    });
     return expanded;
 }
 
@@ -244,7 +315,14 @@ void WidgetsToolBar::CreateDrawerCloseButton(QWidget* drawer, QAbstractButton* t
     Q_ASSERT(drawer != nullptr);
     Q_ASSERT(toggleButton != nullptr);
     QPointer<QAbstractButton> toggle(toggleButton);
-    auto closeHandler = [toggle, independentExpanded]{
+    // The common drawer has its close button in the title row (also the wrapper of a bound bare form).
+    auto* commonDrawer = qobject_cast<WidgetsDrawer*>(drawer);
+    if(commonDrawer == nullptr) {
+        commonDrawer = WidgetsDrawer::ShellOf(drawer);
+    }
+    // The registry key of the binding (BindDrawerButton): the shell, or the bare form itself
+    QPointer<QWidget> bound(commonDrawer != nullptr ? static_cast<QWidget*>(commonDrawer) : drawer);
+    auto closeHandler = [toggle, independentExpanded, bound]{
         if(independentExpanded != nullptr) {
             *independentExpanded = false;
             return;
@@ -252,12 +330,11 @@ void WidgetsToolBar::CreateDrawerCloseButton(QWidget* drawer, QAbstractButton* t
         if(toggle != nullptr && toggle->isChecked()) {
             toggle->click();
         }
+        // A disabled gear (a read-only view) ignores click(): the binding closes the drawer itself
+        if(bound != nullptr) {
+            WidgetsDrawerHost::CloseRegistered(bound);
+        }
     };
-    // The common drawer has its close button in the title row (also the wrapper of a bound bare form).
-    auto* commonDrawer = qobject_cast<WidgetsDrawer*>(drawer);
-    if(commonDrawer == nullptr) {
-        commonDrawer = WidgetsDrawer::ShellOf(drawer);
-    }
     if(commonDrawer != nullptr) {
         commonDrawer->SetCloseHandler(closeHandler);
         return;

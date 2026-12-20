@@ -197,6 +197,22 @@ TreeBar {
     background: @cTheme.surface;
 }
 
+/* Well Planning tree card (WP2, remarks 7.2-7.5 as the Cloud tree bg-wrapper .ai-glass-panel of WellEdmTrajectories): TreeBar
+   paints the card of the page card (style/dock.qss: DockWidgetsContainer > QStackedWidget - the sheen on top, the Widget color,
+   the card-border hairline, the Corner rounding on all four corners) inside its margins (MainWindow: the cell gaps of the work
+   area, the same top and bottom as the page card); the panel and the tree are transparent over it. Other spaces: the flat panel. */
+TreeBar {
+    qproperty-cardColor: @cTheme.surface;
+    qproperty-cardSheenColor: @cTheme.surfaceRaised;
+    qproperty-cardBorderColor: @cTheme.cardBorder;
+    qproperty-cardRadius: @cAppearance.radiusN;
+}
+
+TreeBar[a_wellPlanning=true],
+WidgetsProjectsTreeView[a_wellPlanning=true] {
+    background: transparent;
+}
+
 /* Chips of the Projections view (Summary + projection chips): a light plate; the current chip - primary 24% with accent text. */
 QPushButton#BtnSummary,
 QWidget#ChipsStrip QPushButton {
@@ -224,23 +240,27 @@ QFrame[VSeparator=true] {
     background: @cTheme.border;
 }
 
-/* Well Planning page header (WPSCWellPlanningHeader, Data Browser, stage 4 of QML_SHELL_DESIGN.md): the path row with
-   Import on the right, the object title with the page chips (ChipsStrip above); dividers under both rows. */
-WPSCWellPlanningHeader QFrame#WellPlanningPathRow {
-    border-bottom: 1px solid @cTheme.border;
+/* Well Planning path row (WPSCWellPlanningHeader; WP2, remark 7.1 as the Cloud breadcrumb row of WellEdmTrajectories): a full-width
+   row of the main window under the top bar (MainWindow WellPlanningPathHost) - the tree button, its divider, the path, Import on
+   the right; no line under it (Cloud: the mb-2 gap above the cards). */
+QFrame#WellPlanningPathRow {
+    border: none;
+    background: transparent;
 }
 
-WPSCWellPlanningHeader QLabel#OpenChainSeparator {
+QFrame#WellPlanningPathRow QLabel#OpenChainSeparator {
     padding: 0px 12px;
     font-size: 16px;
     color: @cTheme.textDisabled;
 }
 
-/* The object title: text-h6 of the web (17.5px medium, white). */
-WPSCWellPlanningHeader QLabel#PageTitle {
+/* The object title: text-h6 of the web (17.5px medium, white), pl-2 - in the column of the section captions. In the header row
+   of the page card (WP1: the cluster of WPSCWellPlanningHeader moved into the card, QFrame#WellPlanningTitleRow). */
+QFrame#WellPlanningTitleCluster QLabel#PageTitle {
     font-size: 17px;
     font-weight: 500;
     color: @cTheme.textDefault;
+    padding-left: @cControl.padding;
 }
 
 /* Button group of the web (the page tabs Site / Grid / Targets / Boundaries): Cloud ai-page-switcher (vuetify-global.scss,
@@ -387,6 +407,38 @@ WPSCPageSideRail QSplitter#PageRailViews::handle:vertical {
                                 stop: 0.53 transparent, stop: 1 transparent);
 }
 
+/* The cards mode (a_cards on the splitters, WPSCPageSideRail::updateCards): the dividers are the 8px gaps between the cards
+   (the handle width is set in code), no line - as Cloud, the cards themselves mark the panels; still draggable. */
+WPSCPageSideRail QSplitter#PageRailSplitter[a_cards="true"]::handle:horizontal,
+WPSCPageSideRail QSplitter#PageRailViews[a_cards="true"]::handle:vertical {
+    border: none;
+    background: transparent;
+}
+
+/* Cards of the Plan / Survey page (WP3, WPSCPageSideRail cards mode, the web NodeWidgetsWrapper: ai-glass-panel columns): the
+   window card is bare - no fill, border or padding (a_bare on the window and on its container stack, set in code) - and the rail
+   draws the cards: the content card (PageMainCard), a card per view (PageRailPanel, stacked in the views column) and the narrow
+   card of the buttons (PageRail, 8px right of the cards). The look of the widget card (DockWidgetsContainer > QStackedWidget,
+   style/dock.qss): the glass sheen, the hairline border, the Corner rounding radius. */
+DockWidget[a_bare="true"] {
+    qproperty-cardPadding: 0;
+    qproperty-cardTopPadding: 0;
+}
+
+DockWidgetsContainer > QStackedWidget[a_bare="true"] {
+    background: transparent;
+    border: none;
+}
+
+WPSCPageSideRail QFrame#PageMainCard[a_cards="true"],
+WPSCPageSideRail QFrame#PageRail[a_cards="true"],
+WPSCPageSideRail QFrame#PageRailPanel[a_cards="true"] {
+    background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 @cTheme.surfaceRaised, stop: 0.12 @cTheme.surface,
+                                stop: 1 @cTheme.surface);
+    border: 1px solid @cTheme.cardBorder;
+    border-radius: @cAppearance.radius;
+}
+
 /* View header of a DD Space copy (WPSCViewHeader, stage 3): captions of the reference line - small secondary text; a read-only
    value ("Reference: PWP1", VS Azimuth) - the ToolBarInput pill of the web (white 8%, 24px high, 12px disabled text). */
 WPSCViewHeader QLabel#ViewHeaderFieldLabel {
@@ -404,8 +456,18 @@ WPSCViewHeader QLabel#ViewHeaderFieldValue {
     color: @cTheme.textSecondary; /* DR3-09: readable on the light chip (the disabled color was 2.5:1) */
 }
 
-WPSCWellPlanningHeader QFrame#WellPlanningTitleRow {
-    border-bottom: 1px solid @cTheme.border;
+/* The header row of a Well Planning page card (WPSCWellPlanningHeader::pageHeaderRow, WP1 20.12.2026): the web TemplateWrapper
+   toolbar (48px: the name, the divider, the tabs; the page actions on the right). The hairline under it is a separate frame over
+   the whole card width (QFrame#WellPlanningTitleLine: the web bg-wrapper toolbar border-bottom, card-border). */
+QFrame#WellPlanningTitleRow {
+    min-height: 48px;
+    background: transparent;
+    border: none;
+}
+
+QFrame#WellPlanningTitleLine {
+    background: @cTheme.cardBorder;
+    border: none;
 }
 
 /* Object page sections (WPSCPageSectionHeader; QML_MIGRATION.md, "Object page"): the caption row of the web BaseWrapper -
@@ -561,7 +623,9 @@ QLabel[a_description=true] {
    in light mode), the title 16px bold in a 36px row, section lines - border (v-divider). */
 QWidget[a_drawer=true] {
     /* SD3-07: a raised panel in both modes as the Cloud drawer (dark: one step above the card - the page color read as a hole in the
-       card; light: the card white with its edge - no panel was visible) */
+       card; light: the card white with its edge - no panel was visible). Only for a drawer inside its view (a_drawerMode inline or
+       not set): the overlay and docked drawers of the drawer host take style/drawer.qss (QWidget[a_drawer=true][a_drawerMode=...],
+       more specific than this rule) */
     background: @cTheme.surfaceRaised;
     border: 1px solid @cTheme.cardBorder;
 }
@@ -878,12 +942,12 @@ QWidget[a_dualList=true] QPushButton#BtnSelectAll:disabled {
     color: @cTheme.textDisabled;
 }
 
-/* Object page card (WPSCPageSectionFrame, agent D): the web base-wrapper card; the unsaved changes frame lies over it
-   (WidgetsDirtyFrame, style/style.qss). */
+/* Object page body (WPSCPageSectionFrame, agent D): the web base-wrapper inside the glass card - transparent, no border (WP1,
+   20.12.2026: one card per page, the window card; vuetify-global.scss nested BaseWrapper). The unsaved changes frame lies over
+   it (WidgetsDirtyFrame, style/style.qss); the radius rounds that frame. */
 QFrame#PageSectionFrame {
-    background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 @cTheme.surfaceRaised, stop: 0.12 @cTheme.surface,
-                                stop: 1 @cTheme.surface); /* the glass sheen of the widget card (style/dock.qss) */
-    border: 1px solid @cTheme.cardBorder;
+    background: transparent;
+    border: none;
     border-radius: @cAppearance.radius;
 }
 
@@ -950,7 +1014,7 @@ QFrame#TreeRowButtons QPushButton {
 }
 
 /* The tree button of the Well Planning path row (agent B, K1): a square icon button as the web button-square. */
-WPSCWellPlanningHeader QPushButton#BtnWellPlanningTree {
+QFrame#WellPlanningPathRow QPushButton#BtnWellPlanningTree {
     min-width: 36px;
     max-width: 36px;
     min-height: 36px;

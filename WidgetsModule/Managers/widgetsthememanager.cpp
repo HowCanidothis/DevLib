@@ -1,14 +1,41 @@
 #include "widgetsthememanager.h"
 
+#include <QApplication>
+#include <QProxyStyle>
 #include <QSettings>
 
 #include <cmath>
+
+#include "WidgetsModule/Utils/iconsmanager.h"
 
 #ifdef QUICK_MODULE_LIB
 #include <QQmlEngine>
 #endif
 
 namespace {
+
+// WidgetsThemeManager::InstallStyle: the theme icons of the Qt controls over the platform style (QProxyStyle without a base
+// style takes the desktop one, or the -style override). The style sheet style asks it for what QSS does not set.
+class WidgetsThemeProxyStyle : public QProxyStyle
+{
+    using Super = QProxyStyle;
+public:
+    explicit WidgetsThemeProxyStyle(const QIcon& lineEditClearIcon)
+        : m_lineEditClearIcon(lineEditClearIcon)
+    {}
+
+    QIcon standardIcon(StandardPixmap standardIcon, const QStyleOption* option, const QWidget* widget) const override
+    {
+        // Qt 5 QSS has no lineedit-clear-button-icon (Qt 6 has): QLineEdit takes the clear button icon here
+        if(standardIcon == SP_LineEditClearButton && !m_lineEditClearIcon.isNull()) {
+            return m_lineEditClearIcon;
+        }
+        return Super::standardIcon(standardIcon, option, widget);
+    }
+
+private:
+    QIcon m_lineEditClearIcon; // shares the svg engine of the IconsManager icon: recolored with its palette
+};
 
 // Port of aid-web-vision-app utils/color/helper.ts: channels stay real until the output (Math.round there)
 struct ThemeRgb
@@ -333,6 +360,28 @@ void WidgetsThemeManager::Initialize()
 #endif
 }
 
+void WidgetsThemeManager::InstallStyle()
+{
+    static bool installed = false;
+    if(installed) {
+        return;
+    }
+    installed = true;
+
+    // Cloud v-text-field clearable: mdi-close-circle, the field icon color at the medium emphasis (fill-opacity 0.6 in the
+    // svg: the palette colors are written without alpha). No accent while pressed: the secondary color in every state.
+    auto clearIcon = IconsManager::GetInstance().RegisterIcon(Name("LineEditClear"), QStringLiteral(":/style/res/close-circle.svg"));
+#ifdef SHARED_LIB_ADD_UI
+    auto& styleSettings = SharedSettings::GetInstance().StyleSettings;
+    auto& palette = clearIcon.EditPalette();
+    palette.NormalColor.ConnectFrom(CDL, styleSettings.IconSecondaryColor);
+    palette.ActiveColor.ConnectFrom(CDL, styleSettings.IconSecondaryColor);
+    palette.SelectedColor.ConnectFrom(CDL, styleSettings.IconSecondaryColor);
+    palette.DisabledColor.ConnectFrom(CDL, styleSettings.IconSecondaryDisabledColor);
+#endif
+    QApplication::setStyle(new WidgetsThemeProxyStyle(clearIcon));
+}
+
 const WidgetsThemeDefinition& WidgetsThemeManager::GetCurrentTheme() const
 {
     for(const auto& theme : m_themes) {
@@ -454,6 +503,9 @@ QHash<QString, QColor> WidgetsThemeManager::ResolveColors(WidgetsThemeMode mode)
     }
     set("drawerBackground", themeColor(hasOverlay ? overlay : background));
     set("drawerDockedBackground", themeColor(hasOverlay ? overlay : light ? widget : background));
+    // Floating (overlay, not pinned) drawer of the drawer host (spec D 3.4), Cloud drawer-float-background: dark - the dialog
+    // surface; light - the drawer background, solid (Cloud mixes it 86% with a backdrop blur, Qt has no blur)
+    set("drawerFloatBackground", result.value(light ? QStringLiteral("drawerBackground") : QStringLiteral("dialogSurface")));
     set("ambient", ambient);
     set("ambientHorizon", horizon);
 
@@ -478,6 +530,8 @@ QHash<QString, QColor> WidgetsThemeManager::ResolveColors(WidgetsThemeMode mode)
         set("navigatorBorder", themeAlpha(60, 60, 67, 0.14));
         set("sheetBorder", themeAlpha(60, 60, 67, 0.1));
         set("drawerBorder", themeAlpha(60, 60, 67, 0.08));
+        set("drawerFloatBorder", themeAlpha(60, 60, 67, 0.08));
+        set("sheetShadow", themeAlpha(0, 0, 0, 0.14)); // Cloud sheet-shadow 0 12px 40px: the color, the host paints the shadow
         set("switchTrackOff", themeAlpha(120, 120, 128, 0.32));
         set("switchThumb", QColor(0xff, 0xff, 0xff));
         set("scrollbarThumb", QColor(0xc4, 0xc4, 0xca));
@@ -504,6 +558,8 @@ QHash<QString, QColor> WidgetsThemeManager::ResolveColors(WidgetsThemeMode mode)
         set("navigatorBorder", themeAlpha(255, 255, 255, 0.12));
         set("sheetBorder", themeAlpha(255, 255, 255, 0.08));
         set("drawerBorder", themeAlpha(255, 255, 255, 0.12));
+        set("drawerFloatBorder", themeAlpha(255, 255, 255, 0.1));
+        set("sheetShadow", themeAlpha(0, 0, 0, 0.45)); // Cloud sheet-shadow 0 12px 40px: the color, the host paints the shadow
         set("switchTrackOff", themeAlpha(255, 255, 255, 0.24));
         set("switchThumb", QColor(0xff, 0xff, 0xff));
         set("scrollbarThumb", QColor(0x55, 0x57, 0x5f));
@@ -593,7 +649,9 @@ QHash<QString, QString> WidgetsThemeManager::ResolveTokens(WidgetsThemeMode mode
     // COMMON_THEME_VARIABLES: radii derived from Corner rounding
     setPx(QStringLiteral("radiusControl"), std::min(qint32(std::lround(radius * 1.5)), 18));
     setPx(QStringLiteral("radiusItem"), std::min(qint32(std::lround(radius * 1.25)), 14));
-    setPx(QStringLiteral("radiusSheet"), std::min(qint32(std::lround(radius * 2.75)), 32));
+    const qint32 radiusSheet = std::min(qint32(std::lround(radius * 2.75)), 32);
+    setPx(QStringLiteral("radiusSheet"), radiusSheet);
+    setPx(QStringLiteral("radiusSheetDocked"), std::max(0, radiusSheet - 2)); // docked drawer: a step less round (vuetify-global.scss)
     setPx(QStringLiteral("cardRadius"), qint32(std::lround(radius * 0.75)));
     setPx(QStringLiteral("dialogRadius"), radius + 8);
     // WidgetsTileMetrics for the transitional QSS rules (the tiles paint themselves): @cAppearance.tileHeight, ...

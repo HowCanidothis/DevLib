@@ -100,6 +100,13 @@ WPSCEmptyState {
     background: transparent; /* over the page background of the main window (below) */
 }
 
+/* The placeholder of the work area (MainWindow MainEmptyState) lies over the whole work area, the Dashboard included, and takes
+   every click: the cards must not show through it as if they could be clicked. The page background (CFramelessWindow below;
+   the Ambient spots are not repeated here). */
+WPSCEmptyState#MainEmptyState {
+    background: @cTheme.background;
+}
+
 /* ---------------- Window open path (WPSCOpenChainBar) ---------------- */
 /* Path above the Dashboard work area: elements separated by a slash, the last one is the current window. */
 WPSCOpenChainBar {
@@ -129,7 +136,7 @@ WPSCPathButton[Current="true"]:hover {
 }
 
 /* The Well Planning page path: Cloud crumbs 16.8px (QSS sizes are whole pixels) */
-WPSCWellPlanningHeader WPSCPathButton {
+QFrame#WellPlanningPathRow WPSCPathButton {
     font-size: 16px;
 }
 

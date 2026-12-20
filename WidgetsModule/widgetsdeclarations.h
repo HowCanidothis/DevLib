@@ -404,7 +404,7 @@ template<class Enum>
 ContainerBuilder<ViewModelsCategoriesContainer<Enum>> ViewModelsCategoriesContainerCreate() { return ContainerBuilder<ViewModelsCategoriesContainer<Enum>>(); }
 using ModelsStandardListModelContainer = QVector<QHash<qint32, QVariant>>;
 
-// Width of every side drawer: in a splitter (WidgetsToolBar::BindDrawerButton) and over a view (property a_overlay).
+// Width of every side drawer: the minimum width of a drawer in the drawer host and the width of an inline drawer (WidgetsToolBar).
 // Comes from the theme: palette.qss qproperty-drawerWidth (token cDrawer.widthN) -> SharedSettings MetricSettings.DrawerWidth.
 qint32 WidgetsDrawerWidth();
 

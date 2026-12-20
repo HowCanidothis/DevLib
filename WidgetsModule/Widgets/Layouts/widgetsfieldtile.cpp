@@ -668,6 +668,39 @@ qint32 WidgetsFieldTileBase::editorTextInset() const
     return 2; // QLineEdit draws its text 2px inside (QLineEditPrivate::horizontalMargin): a line edit, the inner one of a spin box / a date
 }
 
+void WidgetsFieldTileBase::alignEditorTextLine(bool labelled)
+{
+    // The value line of a labelled tile as the QML tile (StringField / MeasurementField TextInput): QML puts a text line taller than
+    // the value line with its bottom on the value line bottom (QQuickTextInputPrivate::updateVerticalScroll keeps the cursor line in
+    // view), a shorter one centered; QLineEdit centers it on its rect (QLineEdit::paintEvent) - the 22px Titillium line in the 20px
+    // editor sat 2px lower than QML. The text margins move the line inside the editor: the editor keeps its value line geometry, its
+    // clip keeps the caret clear of the caption (R3-12). The line edit of a QLineEdit editor and the inner one of a spin box / a date
+    // edit (the whole value line: no buttons, no padding in a tile); a combo box draws its label as QML (centered). Not labelled
+    // (compact, the floating caption, not a tile): no margins.
+    QList<QLineEdit*> edits;
+    if(auto* lineEdit = qobject_cast<QLineEdit*>(m_editor.data())) {
+        edits.append(lineEdit);
+    } else if(qobject_cast<QAbstractSpinBox*>(m_editor.data()) != nullptr) {
+        edits = m_editor->findChildren<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly);
+    }
+    const auto& metrics = tileMetrics();
+    for(QLineEdit* edit : qAsConst(edits)) {
+        QMargins margins = edit->textMargins();
+        margins.setTop(0);
+        margins.setBottom(0);
+        if(labelled) {
+            edit->ensurePolished(); // the style sheet font
+            const qint32 line = edit->fontMetrics().height();
+            const qint32 top = line > metrics.ValueLine ? metrics.ValueLine - line : (metrics.ValueLine - line) / 2;
+            margins.setTop(top);
+            margins.setBottom(metrics.ValueLine - line - top);
+        }
+        if(edit->textMargins() != margins) {
+            edit->setTextMargins(margins);
+        }
+    }
+}
+
 QLayoutItem* WidgetsFieldTileBase::captionItem() const
 {
     if(m_layout == nullptr || m_caption == nullptr) {
@@ -862,6 +895,7 @@ void WidgetsFieldTileBase::layoutFilled(const QRect& box)
             valueGeometry.adjust(-inset, 0, 0, 0);
         }
         value->setGeometry(valueGeometry);
+        alignEditorTextLine(presentation == Presentation::Labelled && rects.Value.height() == tileMetrics().ValueLine);
     }
     if(prependOnTile() && m_prepend->geometry() != rects.Prepend) {
         m_prepend->setGeometry(rects.Prepend);
@@ -1000,6 +1034,9 @@ void WidgetsFieldTileBase::applyEditorStyle(bool tilePaintsBox)
         } else {
             m_editor->setProperty("a_tileEditor", tilePaintsBox); // polished with it
         }
+    }
+    if(!tilePaintsBox) {
+        alignEditorTextLine(false); // the editor of an underlined field / a cell centers its text again
     }
     if(auto* spinBox = qobject_cast<QAbstractSpinBox*>(m_editor.data())) {
         if(tilePaintsBox && !m_buttonsHidden) {
@@ -1328,6 +1365,11 @@ bool WidgetsFieldTileBase::eventFilter(QObject* watched, QEvent* event)
     case QEvent::ReadOnlyChange:
     case QEvent::EnabledChange:
         refreshState();
+        break;
+    case QEvent::FontChange:
+        if(watched == m_editor && m_layout != nullptr && m_resolvedVariant == Variant::Filled) {
+            m_layout->invalidate(); // the value line text margins follow the font (alignEditorTextLine)
+        }
         break;
     case QEvent::KeyPress:
         if(watched == m_editor && isComboBox() && filterComboBox(event)) {

@@ -468,6 +468,10 @@ NotifyConsole::NotifyConsole(QWidget *parent)
     m_connectors.AddConnector<LocalPropertiesPushButtonConnector>(&IsShowInfos, ui->BtnShowInfo);
     m_connectors.AddConnector<LocalPropertiesPushButtonConnector>(&IsShowWarnings, ui->BtnShowWarnings);
     m_connectors.AddConnector<LocalPropertiesLineEditConnector>(&filterModel->StringFilter, ui->Filter);
+    // "Filter Alerts" as the other search fields (Cloud v-text-field clearable): the magnify icon in front (the application
+    // icon "Search", Icons::Search) and the clear button (its theme icon: WidgetsThemeManager::InstallStyle)
+    ui->Filter->setClearButtonEnabled(true);
+    ui->Filter->addAction(IconsManager::GetInstance().GetIcon(Name("Search")), QLineEdit::LeadingPosition);
 
     auto changeFilter = [filterModel](const LocalPropertyBool& show, NotifyManager::MessageType type){
         auto current = filterModel->SeverityFilter.Native();

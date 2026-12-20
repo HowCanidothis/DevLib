@@ -1,4 +1,5 @@
-/* Side drawers (WidgetsToolBar::BindDrawerButton, WPSCVisualizationFiltersDrawer, WPSCVisualizationTCDrawer): property a_drawer.
+/* Side drawers (WidgetsToolBar::BindDrawerButton, WPSCVisualizationFiltersDrawer, WPSCVisualizationTCDrawer): property a_drawer;
+   the mode in the drawer host (spec D): property a_drawerMode (overlay | docked | inline), rules after the panel ones.
    One look for all of them (Figma "3D View", "BHA"): a panel with a header (title + icon buttons) and the contents.
    The contents use the common rules of style.qss (check boxes, combo boxes, fields); here only what differs in a drawer.
    Tokens: cDrawer.padding (contents), cDrawer.headerHeight (title line), cDrawer.rowHeight (check box rows). */
@@ -12,13 +13,63 @@ QWidget[a_drawer=true] {
     padding: @cDrawer.padding;
 }
 
-/* Overlay drawer (property a_overlay: lies over the view at its right edge, not in a splitter): no splitter handle
-   separates it, so it draws the same 1px line on its left side itself; the left corners are square. */
-QWidget[a_drawer=true][a_overlay=true] {
-    background: @cTheme.drawerBackground; /* Cloud drawer-background: right drawers over the content */
-    border-left: 1px solid @cTheme.border;
-    border-top-left-radius: 0px;
-    border-bottom-left-radius: 0px;
+/* ---------------- Drawer host (spec D 3.4): property a_drawerMode of the drawer = overlay | docked | inline ----------------
+   inline (no host: dialogs, CreateDrawerButton, views outside a DockArea) and drawers without the property keep the rules
+   above and the web.qss panel (SD3-07).
+   Cloud: vuetify-global.scss (.app-right-drawer), themeModeVariables.ts (drawer-*, sheet-*, scrim-opacity, radius-sheet). */
+
+/* Overlay (not pinned): a floating sheet over the work area, inset from its edges (the host places it: cDrawer.inset,
+   cDrawer.gapBottom); 1px edge, radius-sheet, the shadow under it is painted by the host (sheetShadow). */
+QWidget[a_drawer=true][a_drawerMode="overlay"] {
+    background: @cTheme.drawerFloatBackground;
+    border: 1px solid @cTheme.drawerFloatBorder;
+    border-radius: @cDrawer.radiusSheet;
+}
+
+/* Docked (pinned): a column at the right edge of the work area; no right edge, only the inner (left) corners rounded, a step
+   less round than the sheet; no shadow. */
+QWidget[a_drawer=true][a_drawerMode="docked"] {
+    background: @cTheme.drawerDockedBackground;
+    border: 1px solid @cTheme.drawerBorder;
+    border-right: none;
+    border-top-left-radius: @cDrawer.radiusDocked;
+    border-bottom-left-radius: @cDrawer.radiusDocked;
+    border-top-right-radius: 0px;
+    border-bottom-right-radius: 0px;
+}
+
+/* Host metrics (ints): where the host puts the drawer. Read by Q_PROPERTY inset / dockedGapTop / gapBottom of
+   WidgetsDrawerHost (spec D 3.4: overlay x = host.w - inset - w, y = inset, h = host.h - inset - gapBottom; docked top
+   dockedGapTop, bottom gapBottom). */
+WidgetsDrawerHost {
+    qproperty-inset: @cDrawer.insetN;
+    qproperty-dockedGapTop: @cDrawer.dockedGapTopN;
+    qproperty-gapBottom: @cDrawer.gapBottomN;
+}
+
+/* Scrim under an overlay drawer (child DrawerScrim of the host, over the DockArea): black at cDrawer.scrimOpacity
+   (Cloud: 0.12 light / 0.28 dark). The widget needs a styled background (QFrame, or Qt::WA_StyledBackground). */
+QWidget#DrawerScrim {
+    background: @cDrawer.scrim;
+    border: none;
+}
+
+/* Resize handle (child DrawerResizeHandle of the host): an 11px grab zone centered on the left edge of the drawer (5px out,
+   the edge pixel, 5px in). At rest it draws nothing: the left edge of the drawer is the line (Cloud: a 1px transparent-bg-12
+   line over a transparent drawer edge; Qt keeps the rounded corners of the sheet that way, the two colors differ by 2% alpha
+   at most). Under the mouse or while dragging (property a_hovered, set by the host: the drag goes on outside the zone): a 2px
+   line, the edge pixel and one inside (Cloud ResizeDivider :hover, resize-line-color). No transition: no animations (D 3.9). */
+QWidget#DrawerResizeHandle {
+    background: transparent;
+    border: none;
+    margin: 0px;
+}
+
+QWidget#DrawerResizeHandle:hover,
+QWidget#DrawerResizeHandle[a_hovered=true] {
+    margin-left: 5px;
+    margin-right: 4px;
+    border-left: 2px solid @cDrawer.resizeLine;
 }
 
 QWidget[a_drawer=true] QScrollArea,
@@ -28,6 +79,21 @@ QWidget[a_drawer=true] QScrollArea > QWidget > QWidget {
 }
 
 /* Header: the title line. */
+/* Icon buttons of the title line (spec D 3.6, Cloud DrawerHeader: square 36): Go back, Delete, Pin, Close. The icon stays
+   cControl.iconSize (20), the padding makes the 36px square (the card header icon buttons of web.qss use the same 8px). */
+QWidget[a_drawer=true] QFrame#DrawerHeader QPushButton[a_control="1"] {
+    padding: 8px;
+}
+
+/* Go back (nested drawer): mdi chevron-left; Delete (nested drawer): mdi delete-outline in the error color. */
+QWidget[a_drawer=true] QPushButton#DrawerBackButton {
+    image: url("@cPath/chevron-left.svg");
+}
+
+QWidget[a_drawer=true] QPushButton#DrawerDeleteButton {
+    image: url("@cPath/delete-outline.svg");
+}
+
 QWidget[a_drawer=true] QLabel[Title=true] {
     min-height: @cDrawer.headerHeight;
     max-height: @cDrawer.headerHeight;

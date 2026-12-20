@@ -178,6 +178,7 @@ private:
     qint32 filledHeight() const;
     qint32 appendWidth(const WidgetsTileMetrics& metrics) const;
     qint32 editorTextInset() const;
+    void alignEditorTextLine(bool labelled); // the QLineEdit value line as the QML TextInput of the tile (text margins)
     QLayoutItem* captionItem() const;
     QLayoutItem* valueItem() const;
     bool prependOnTile() const;

@@ -71,6 +71,21 @@
 @cDrawer.headerHeight: 48px;
 @cDrawer.rowHeight: 40px;
 @cDrawer.widthN: 280; /* width of every side drawer, int (palette.qss: WidgetsStyleSettings drawerWidth); Cloud: 280px v-navigation-drawer */
+/* Drawer host (spec D 3.4, WidgetsDrawerHost): the window-level drawer, overlay (not pinned) or docked (pinned). Cloud
+   vuetify-global.scss drawer-inset, drawer-docked-gap-top, drawer-gap-bottom; the N twins are ints for qproperty (drawer.qss). */
+@cDrawer.inset: 12px; /* overlay: gap to the right and top edges of the work area */
+@cDrawer.insetN: 12;
+@cDrawer.dockedGapTop: 4px; /* docked: gap to the top of the work area */
+@cDrawer.dockedGapTopN: 4;
+@cDrawer.gapBottom: 8px; /* overlay and docked: gap to the bottom of the work area */
+@cDrawer.gapBottomN: 8;
+@cDrawer.scrimOpacity: 0.28; /* scrim under an overlay drawer: black at this opacity; Cloud scrim-opacity (dark) */
+@cDrawer.scrim: rgba(0, 0, 0, @cDrawer.scrimOpacity);
+@cDrawer.radiusSheet: @cAppearance.radiusSheet; /* overlay sheet: min(radius x 2.75, 32), Cloud radius-sheet */
+@cDrawer.radiusSheetN: @cAppearance.radiusSheetN;
+@cDrawer.radiusDocked: @cAppearance.radiusSheetDocked; /* docked: the inner (left) corners, radiusSheet - 2 */
+@cDrawer.radiusDockedN: @cAppearance.radiusSheetDockedN;
+@cDrawer.resizeLine: @cTheme.resizeLine; /* resize handle line under the mouse / while dragging, 2px; Cloud resize-line-color */
 @cMenu.itemPaddingRight: 12px; /* cControl.padding + 4: Qt measures the menu width with a 16px icon column, the text starts after a 20px one */
 @cMenu.itemPaddingRightSubmenu: 40px; /* itemPaddingRight + the submenu arrow (20px + 2 x 4px margin): Qt does not add the arrow to the item width */
 @cMenu.itemHeight: 40px; /* Cloud: v-list-item rows of menus are 40px */

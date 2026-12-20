@@ -270,6 +270,13 @@ public:
     // binds Mode to SharedSettings StyleSettings.StylesQSSFile. Once, after PathSettings are initialized.
     void Initialize();
 
+    // The application style: the platform style under a QProxyStyle that gives the Qt controls the theme icons a Qt 5 style
+    // sheet cannot set. Now the clear button of the line edits (QLineEdit::setClearButtonEnabled, SP_LineEditClearButton):
+    // the Cloud clearable field icon, mdi-close-circle in the secondary icon color at 60% (the svg fill-opacity), the size of
+    // the other field icons (QLineEdit icon-size, style.qss); its palette follows the theme. Once, after the IconsManager is
+    // created and before the widgets with a clear button (an icon is taken when the button is enabled).
+    void InstallStyle();
+
     LocalPropertyName ThemeId;
     LocalPropertySequentialEnum<WidgetsThemeMode> Mode;
     LocalPropertyBool Ambient;

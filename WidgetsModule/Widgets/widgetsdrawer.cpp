@@ -28,6 +28,7 @@
 #include "WidgetsModule/Widgets/Layouts/widgetscomboboxlayout.h"
 #include "WidgetsModule/Widgets/Layouts/widgetsfieldtile.h"
 #include "WidgetsModule/Widgets/Layouts/widgetsfilledform.h"
+#include "WidgetsModule/Widgets/widgetsdrawerhost.h"
 
 namespace {
 
@@ -93,11 +94,16 @@ WidgetsDrawer::WidgetsDrawer(QWidget* parent)
     : Super(parent)
     , m_title(new QLabel())
     , m_close(new QPushButton())
+    , m_back(new QPushButton())
+    , m_delete(new QPushButton())
+    , m_pin(new QPushButton())
 {
     // Before the children: a child polished without a_drawer keeps the rules matched then (Qt caches them per widget).
     setProperty("a_drawer", true); // drawer.qss / web.qss: the drawer look
     setProperty("a_filledForm", true); // web.qss: the fields are filled tiles (Cloud DrawerWithSettings in .ai-filled-form)
     setAttribute(Qt::WA_StyledBackground); // a QFrame subclass paints the QSS background only with it
+    setProperty("a_drawerMode", m_mode); // drawer.qss: inline until a drawer host borrows it (spec D 3.4)
+    setProperty("a_drawerLevel", 0);
 
     // The drawer padding is the style sheet (12px); the title row and the body span it horizontally (WidgetsDrawerShellLayout): the
     // title row keeps it inside, the body gives it to the rows (WidgetsDrawerBodyLayout, WidgetsDrawerForm) and lets the dividers
@@ -112,8 +118,27 @@ WidgetsDrawer::WidgetsDrawer(QWidget* parent)
     m_header->setContentsMargins(DrawerPadding, 0, DrawerPadding, 0);
     m_header->setSpacing(0);
     m_title->setProperty("Title", true);
+    // The title row of Cloud DrawerHeader (spec D 3.6): [Go back - nested] Title [header widgets] [delete - nested] [Pin] [Close];
+    // square icon buttons 36. The pin is hidden inline (no host); its name does not end with "Pin" (the filters drawer finds
+    // its row pins by that suffix).
+    m_back->setObjectName(QStringLiteral("DrawerBackButton")); // the image: drawer.qss
+    m_back->setToolTip(tr("Go back"));
+    WidgetAbstractButtonWrapper(m_back).SetControl(ButtonRole::Icon);
+    m_back->hide();
+    m_header->addWidget(m_back, 0, Qt::AlignVCenter);
     m_header->addWidget(m_title, 1);
+    m_delete->setObjectName(QStringLiteral("DrawerDeleteButton")); // the image (error color): drawer.qss
+    m_delete->setToolTip(tr("Delete"));
+    WidgetAbstractButtonWrapper(m_delete).SetControl(ButtonRole::Icon);
+    m_delete->hide();
+    m_header->addWidget(m_delete, 0, Qt::AlignVCenter);
+    m_pin->setObjectName(QStringLiteral("DrawerPinButton"));
+    m_pin->setCheckable(true);
+    WidgetAbstractButtonWrapper(m_pin).SetControl(ButtonRole::Icon);
+    m_pin->hide();
+    m_header->addWidget(m_pin, 0, Qt::AlignVCenter);
     m_close->setObjectName(QStringLiteral("BtnCloseMinor")); // the close image: widgets.qss
+    m_close->setToolTip(tr("Close Drawer"));
     WidgetAbstractButtonWrapper(m_close).SetControl(ButtonRole::Icon);
     m_header->addWidget(m_close, 0, Qt::AlignVCenter);
     layout->addWidget(header);
@@ -143,21 +168,126 @@ WidgetsDrawer::WidgetsDrawer(QWidget* parent)
     m_escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     m_escape->setContext(Qt::WindowShortcut);
     m_escape->setEnabled(false);
-    auto closeByEscape = [this]{
-        if(m_close->isVisibleTo(this)) {
-            m_close->click(); // the close handler (the gear binding) or hiding the drawer
-        }
-    };
-    connect(m_escape, &QShortcut::activated, this, closeByEscape);
-    connect(m_escape, &QShortcut::activatedAmbiguously, this, closeByEscape);
+    connect(m_escape, &QShortcut::activated, this, [this]{ escape(); });
+    connect(m_escape, &QShortcut::activatedAmbiguously, this, [this]{ escape(); });
 
-    connect(m_close, &QPushButton::clicked, this, [this]{
-        if(m_closeHandler != nullptr) {
-            m_closeHandler();
-        } else {
-            WidgetWrapper(this).WidgetVisibility() = false;
+    connect(m_close, &QPushButton::clicked, this, [this]{ closeDrawer(); });
+    connect(m_back, &QPushButton::clicked, this, [this]{
+        if(auto* host = WidgetsDrawerHost::HostOf(this)) {
+            host->Back();
         }
     });
+    connect(m_delete, &QPushButton::clicked, this, [this]{
+        if(m_deleteHandler != nullptr) {
+            m_deleteHandler();
+        }
+    });
+    // The pin is global (QSettings Drawer/Pinned): every drawer shows it, every host applies it at once
+    connect(m_pin, &QPushButton::clicked, this, [this]{
+        WidgetsDrawerHost::Pinned() = m_pin->isChecked();
+    });
+    WidgetsDrawerHost::Pinned().OnChanged.ConnectAndCall(CDL, [this]{
+        const bool pinned = WidgetsDrawerHost::Pinned().Native();
+        m_pin->setChecked(pinned);
+        m_pin->setProperty("a_checked", pinned);
+        m_pin->setToolTip(pinned ? tr("Unpin Sidebar") : tr("Pin Sidebar"));
+        WidgetAbstractButtonWrapper(m_pin).SetIcon(pinned ? Name("Pinned") : Name("Unpinned")); // the app icons (pin2 / pin-off)
+    }).MakeSafe(m_connections);
+}
+
+void WidgetsDrawer::closeDrawer()
+{
+    WidgetsDrawerHost* host = WidgetsDrawerHost::HostOf(this);
+    if(host != nullptr && m_level > 0) {
+        if(WidgetsDrawer* root = host->Root()) {
+            host->Close(root); // Cloud close-all: the close button of a nested drawer closes the chain
+        }
+        return;
+    }
+    if(m_closeHandler != nullptr) {
+        m_closeHandler(); // the gear binding (WidgetsToolBar::CreateDrawerCloseButton)
+    } else if(host != nullptr) {
+        host->Close(this);
+    } else {
+        WidgetWrapper(this).WidgetVisibility() = false;
+    }
+}
+
+void WidgetsDrawer::escape()
+{
+    // A nested drawer goes back (a desktop decision, Cloud has no Esc), the root closes
+    if(m_level > 0) {
+        if(auto* host = WidgetsDrawerHost::HostOf(this)) {
+            host->Back();
+            return;
+        }
+    }
+    if(m_close->isVisibleTo(this)) {
+        m_close->click();
+    }
+}
+
+void WidgetsDrawer::SetDeleteHandler(const std::function<void ()>& handler)
+{
+    m_deleteHandler = handler;
+    updateHeader();
+}
+
+void WidgetsDrawer::SetHostState(const QString& mode, qint32 level, const QString& owner, qint32 minWidth, qint32 maxWidth, bool scrim, bool covered)
+{
+    Q_ASSERT(mode == QStringLiteral("overlay") || mode == QStringLiteral("docked") || mode == QStringLiteral("inline"));
+    if(m_mode != mode) {
+        m_mode = mode;
+        WidgetWrapper(this).ApplyStyleProperty("a_drawerMode", mode); // the drawer itself only (its children keep their rules)
+    }
+    if(m_level != level) {
+        m_level = level;
+        setProperty("a_drawerLevel", level);
+    }
+    if(m_owner != owner) {
+        m_owner = owner;
+        setProperty("a_drawerOwner", owner);
+    }
+    m_minWidth = minWidth;
+    m_maxWidth = maxWidth;
+    m_scrim = scrim;
+    m_covered = covered;
+    updateHeader();
+    updateEscape();
+    updateUiState();
+}
+
+void WidgetsDrawer::updateHeader()
+{
+    const bool nested = m_level > 0;
+    m_back->setVisible(nested);
+    m_delete->setVisible(nested && m_deleteHandler != nullptr);
+    m_pin->setVisible(m_mode != QStringLiteral("inline"));
+}
+
+void WidgetsDrawer::updateEscape()
+{
+    if(m_escape == nullptr) {
+        return;
+    }
+    // The inline binding closes a drawer by its maximum width (0): open = shown and wider than a line, and not under a nested one
+    const bool open = isVisible() && width() > 1 && !m_covered;
+    if(m_escape->isEnabled() != open) {
+        m_escape->setEnabled(open);
+    }
+}
+
+void WidgetsDrawer::updateUiState()
+{
+    if(property("a_drawerWidth").toInt() != width()) {
+        setProperty("a_drawerWidth", width());
+    }
+    const QString state = QStringLiteral("mode=%1 width=%2 min=%3 max=%4 level=%5 owner=%6 scrim=%7")
+                              .arg(m_mode).arg(width()).arg(m_minWidth).arg(m_maxWidth).arg(m_level).arg(m_owner).arg(m_scrim ? 1 : 0);
+    if(state != m_uiState) {
+        m_uiState = state;
+        setProperty("a_uiState", state);
+    }
 }
 
 bool WidgetsDrawer::event(QEvent* event)
@@ -166,12 +296,9 @@ bool WidgetsDrawer::event(QEvent* event)
     case QEvent::Show:
     case QEvent::Hide:
     case QEvent::Resize:
-        if(m_escape != nullptr) {
-            // WidgetCollapsing closes a bound drawer by its maximum width (0): open = shown and wider than a line
-            const bool open = isVisible() && width() > 1;
-            if(m_escape->isEnabled() != open) {
-                m_escape->setEnabled(open);
-            }
+        updateEscape();
+        if(event->type() == QEvent::Resize) {
+            updateUiState(); // a_drawerWidth: the rows checks take W from it (spec D 3.5)
         }
         break;
     default: break;
@@ -182,7 +309,7 @@ bool WidgetsDrawer::event(QEvent* event)
 void WidgetsDrawer::keyPressEvent(QKeyEvent* event)
 {
     if(event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier && m_close->isVisibleTo(this)) {
-        m_close->click(); // the close handler (the gear binding) or hiding the drawer
+        escape(); // back (nested) or the close button action
         event->accept();
         return;
     }
@@ -198,7 +325,7 @@ void WidgetsDrawer::AddHeaderWidget(QWidget* widget, bool beforeClose)
 {
     Q_ASSERT(widget != nullptr);
     if(beforeClose) {
-        m_header->insertWidget(m_header->indexOf(m_close), widget, 0, Qt::AlignVCenter);
+        m_header->insertWidget(m_header->indexOf(m_delete), widget, 0, Qt::AlignVCenter);
     } else {
         m_header->insertWidget(m_header->indexOf(m_title), widget, 0, Qt::AlignVCenter);
     }
