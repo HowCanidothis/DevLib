@@ -423,6 +423,11 @@ public:
     const WidgetLineEditWrapper& AddCompleter(const QStringList& keys) const;
     // Password field: a checkable eye action at the end shows / hides the text (eye-off - hidden, eye - shown).
     const WidgetLineEditWrapper& AddPasswordButton() const;
+    // Esc in a clearable field (QLineEdit::setClearButtonEnabled: the searches and filters) with text clears it as its clear
+    // button does (textEdited is emitted too). An empty field lets Esc go on (a drawer, a popup or a dialog closes); read-only
+    // fields, item view editors (Esc cancels the edit) and an open completer popup keep Esc as before. Once for the application
+    // (an application event filter): covers every clearable field, also those created without a wrapper.
+    static void InstallClearOnEscape();
 
     CommonDispatcher<const QString&>& OnEditFinished() const;
     LocalPropertyString& WidgetText() const;

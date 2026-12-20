@@ -2084,6 +2084,67 @@ WidgetLineEditWrapper::WidgetLineEditWrapper(class QLineEdit* lineEdit)
 
 }
 
+namespace {
+// WidgetLineEditWrapper::InstallClearOnEscape. An application filter: it sees the key before the filters of the field
+// (a field tile restores its value on Esc: a clearable field is cleared instead) and before an Esc shortcut (ShortcutOverride).
+class LineEditClearOnEscapeFilter : public QObject
+{
+public:
+    using QObject::QObject;
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        const auto type = event->type();
+        if(type != QEvent::ShortcutOverride && type != QEvent::KeyPress) {
+            return false;
+        }
+        auto* keyEvent = static_cast<QKeyEvent*>(event);
+        if(keyEvent->key() != Qt::Key_Escape || keyEvent->modifiers() != Qt::NoModifier) {
+            return false;
+        }
+        auto* lineEdit = qobject_cast<QLineEdit*>(watched);
+        if(lineEdit == nullptr || !clearsOnEscape(lineEdit)) {
+            return false;
+        }
+        if(type == QEvent::ShortcutOverride) {
+            event->accept(); // the key goes to the field, not to an Esc shortcut (a drawer)
+            return true;
+        }
+        lineEdit->clear();
+        emit lineEdit->textEdited(QString()); // as the clear button: the filters bound to the user edits follow
+        return true;
+    }
+
+private:
+    static bool clearsOnEscape(QLineEdit* lineEdit)
+    {
+        if(!lineEdit->isClearButtonEnabled() || lineEdit->isReadOnly() || !lineEdit->isEnabled() || lineEdit->text().isEmpty()) {
+            return false;
+        }
+        auto* completer = lineEdit->completer();
+        if(completer != nullptr && completer->popup() != nullptr && completer->popup()->isVisible()) {
+            return false; // Esc closes the popup first
+        }
+        for(auto* parent = lineEdit->parentWidget(); parent != nullptr && !parent->isWindow(); parent = parent->parentWidget()) {
+            if(qobject_cast<QAbstractItemView*>(parent) != nullptr) {
+                return false; // an item view editor: Esc cancels the edit
+            }
+        }
+        return true;
+    }
+};
+}
+
+void WidgetLineEditWrapper::InstallClearOnEscape()
+{
+    static bool installed = false;
+    if(installed || qApp == nullptr) {
+        return;
+    }
+    installed = true;
+    qApp->installEventFilter(new LineEditClearOnEscapeFilter(qApp));
+}
+
 WidgetLineEditWrapper::WidgetLineEditWrapper(class WidgetsLineEditLayout* lineEdit)
     : WidgetLineEditWrapper(lineEdit->lineEdit())
 {
