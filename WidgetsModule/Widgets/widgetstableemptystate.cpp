@@ -16,6 +16,23 @@ const qint32 CompactImageSize = 48; // a short table (EOU Casing Program, a draw
 const qint32 Spacing = 8;    // the web picture - text gap and the body padding (spacer * 2)
 const char* SuppressedProperty = "w_tableEmptyStateSuppressed";
 const char* HideAppendRowProperty = "w_tableEmptyStateHidesAppendRow";
+
+// The action line of an empty state (rich text): a part marked <a>...</a> is the link - the color of the line (QSS: accent) -
+// inside a sentence in the color of the text label (secondary); without the mark the whole line is the link.
+QString actionHtml(const QString& text, const QLabel* textLabel)
+{
+    const qint32 start = text.indexOf(QStringLiteral("<a>"));
+    const qint32 end = start >= 0 ? text.indexOf(QStringLiteral("</a>"), start) : -1;
+    if(start < 0 || end < 0) {
+        return text.toHtmlEscaped();
+    }
+    textLabel->ensurePolished(); // the QSS color of the label
+    const QString color = textLabel->palette().color(textLabel->foregroundRole()).name();
+    auto plain = [&color](const QString& part) {
+        return part.isEmpty() ? QString() : QStringLiteral("<span style=\"color:%1\">%2</span>").arg(color, part.toHtmlEscaped());
+    };
+    return plain(text.left(start)) + text.mid(start + 3, end - start - 3).toHtmlEscaped() + plain(text.mid(end + 4));
+}
 }
 
 void WidgetsTableEmptyState::Attach(QAbstractItemView* view, const FTranslationHandler& text)
@@ -57,6 +74,59 @@ void WidgetsTableEmptyState::SetMessage(QAbstractItemView* view, const FTranslat
     }
 }
 
+void WidgetsTableEmptyState::SetEmptyText(QAbstractItemView* view, const FTranslationHandler& text, const FTranslationHandler& actionText,
+                                          const FAction& action)
+{
+    Q_ASSERT(view != nullptr);
+    auto* frame = view->viewport()->findChild<QFrame*>(QStringLiteral("TableEmptyState"), Qt::FindDirectChildrenOnly);
+    if(frame != nullptr) {
+        static_cast<WidgetsTableEmptyState*>(frame)->setEmptyText(text, actionText, action);
+    }
+}
+
+bool WidgetsTableEmptyState::EditAppendRow(QAbstractItemView* view)
+{
+    Q_ASSERT(view != nullptr);
+    QAbstractItemModel* model = view->model();
+    if(model == nullptr) {
+        return false;
+    }
+    auto* frame = view->viewport()->findChild<QFrame*>(QStringLiteral("TableEmptyState"), Qt::FindDirectChildrenOnly);
+    if(frame != nullptr) {
+        auto* state = static_cast<WidgetsTableEmptyState*>(frame);
+        // An empty list hides its append row: shown and edited as by a double-click on the empty list
+        if(state->m_wantAppendRowHidden && !state->m_hasMessage && !state->m_model.isNull() && state->appendRowInputColumns() > 0) {
+            state->revealAppendRow(QPoint(-1, -1)); // no column under the mouse: the first editable one
+            return true;
+        }
+    }
+    auto* table = qobject_cast<QTableView*>(view);
+    const auto root = view->rootIndex();
+    const qint32 rows = model->rowCount(root);
+    // The append row is the last one (or the first one of a reversed sort)
+    for(const qint32 row : { rows - 1, 0 }) {
+        if(row < 0 || !model->index(row, 0, root).data(LastEditRowRole).toBool()) {
+            continue;
+        }
+        for(qint32 column = 0; column < model->columnCount(root); ++column) {
+            const QModelIndex index = model->index(row, column, root);
+            if((table != nullptr && table->isColumnHidden(column)) || !index.flags().testFlag(Qt::ItemIsEditable)) {
+                continue;
+            }
+            if(table != nullptr && table->isRowHidden(row)) {
+                table->setRowHidden(row, false);
+            }
+            view->setFocus();
+            view->scrollTo(index);
+            view->setCurrentIndex(index);
+            view->edit(index);
+            return true;
+        }
+        return false;
+    }
+    return false;
+}
+
 void WidgetsTableEmptyState::refresh(QAbstractItemView* view)
 {
     auto* frame = view->viewport()->findChild<QFrame*>(QStringLiteral("TableEmptyState"), Qt::FindDirectChildrenOnly);
@@ -96,9 +166,11 @@ WidgetsTableEmptyState::WidgetsTableEmptyState(QAbstractItemView* view, const FT
     m_action->setAlignment(Qt::AlignCenter);
     m_action->setVisible(false);
     m_action->setWordWrap(true);
+    m_action->setTextFormat(Qt::RichText); // actionHtml: a link inside a sentence
     layout->addWidget(m_action);
     layout->addStretch(1);
 
+    m_text->installEventFilter(this); // a theme change: the action line follows the text color (updateActionText)
     view->viewport()->installEventFilter(this);
     view->installEventFilter(this); // its notifier frames (ChildPolished)
     fitViewport();
@@ -146,6 +218,16 @@ bool WidgetsTableEmptyState::hasVisibleNotifier()
 
 bool WidgetsTableEmptyState::eventFilter(QObject* watched, QEvent* event)
 {
+    if(watched == m_text) {
+        if((event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange) && m_actionText != nullptr && !m_actionUpdateQueued) {
+            m_actionUpdateQueued = true;
+            QMetaObject::invokeMethod(this, [this]{
+                m_actionUpdateQueued = false;
+                updateActionText();
+            }, Qt::QueuedConnection);
+        }
+        return Super::eventFilter(watched, event);
+    }
     if(watched != m_view->viewport() && m_notifiers.contains(watched)) {
         if(event->type() == QEvent::ShowToParent || event->type() == QEvent::HideToParent || event->type() == QEvent::Show
            || event->type() == QEvent::Hide) {
@@ -386,13 +468,161 @@ void WidgetsTableEmptyState::checkRevealedRow()
 void WidgetsTableEmptyState::setMessage(const FTranslationHandler& text, const FTranslationHandler& actionText, const FAction& action)
 {
     m_hasMessage = text != nullptr;
-    WidgetLabelWrapper(m_text).SetText(m_hasMessage ? text : m_defaultText);
-    m_actionHandler = m_hasMessage ? action : nullptr;
-    const bool hasAction = m_hasMessage && actionText != nullptr && action != nullptr;
-    if(hasAction) {
-        WidgetLabelWrapper(m_action).SetText(actionText);
-    }
+    m_messageText = text;
+    m_messageActionText = actionText;
+    m_messageAction = action;
+    applyText();
+    updateState();
+}
+
+void WidgetsTableEmptyState::setEmptyText(const FTranslationHandler& text, const FTranslationHandler& actionText, const FAction& action)
+{
+    m_emptyText = text;
+    m_emptyActionText = text != nullptr ? actionText : nullptr;
+    m_emptyAction = text != nullptr ? action : nullptr;
+    applyText();
+    updateState();
+}
+
+void WidgetsTableEmptyState::applyText()
+{
+    // The message of the view (SetMessage) wins over the text of the empty view (SetEmptyText), that one over the default
+    const FTranslationHandler& text = m_hasMessage ? m_messageText : (m_emptyText != nullptr ? m_emptyText : m_defaultText);
+    const FTranslationHandler& actionText = m_hasMessage ? m_messageActionText : m_emptyActionText;
+    const FAction& action = m_hasMessage ? m_messageAction : m_emptyAction;
+    WidgetLabelWrapper(m_text).SetText(text);
+    const bool hasAction = actionText != nullptr && action != nullptr;
+    m_actionHandler = hasAction ? action : nullptr;
+    m_actionText = hasAction ? actionText : nullptr;
+    updateActionText();
     m_action->setVisible(hasAction);
     fitViewport();
-    updateState();
+}
+
+void WidgetsTableEmptyState::updateActionText()
+{
+    if(m_actionText == nullptr) {
+        return;
+    }
+    const FTranslationHandler actionText = m_actionText;
+    const QLabel* textLabel = m_text; // a child of this state, as the action label
+    WidgetLabelWrapper(m_action).SetText([actionText, textLabel]{
+        return actionHtml(actionText(), textLabel);
+    });
+}
+
+WidgetsEmptyState::WidgetsEmptyState(QWidget* parent)
+    : Super(parent)
+    , m_image(new QLabel())
+    , m_text(new QLabel())
+    , m_action(new QLabel())
+{
+    Q_ASSERT(parent != nullptr);
+    setObjectName(QStringLiteral("WidgetsEmptyState"));
+    setFocusPolicy(Qt::NoFocus);
+
+    // The parts of WidgetsTableEmptyState (the same objectNames: the picture and the colors of style/widgets.qss)
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(Spacing, Spacing, Spacing, Spacing);
+    layout->setSpacing(Spacing);
+    layout->addStretch(1);
+    m_image->setObjectName(QStringLiteral("TableEmptyStateImage"));
+    m_image->setFixedSize(ImageSize, ImageSize);
+    layout->addWidget(m_image, 0, Qt::AlignHCenter);
+    m_text->setObjectName(QStringLiteral("TableEmptyStateText"));
+    m_text->setAlignment(Qt::AlignCenter);
+    m_text->setWordWrap(true);
+    layout->addWidget(m_text);
+    m_action->setObjectName(QStringLiteral("TableEmptyStateAction"));
+    m_action->setAlignment(Qt::AlignCenter);
+    m_action->setWordWrap(true);
+    m_action->setTextFormat(Qt::RichText);
+    m_action->setCursor(Qt::PointingHandCursor);
+    m_action->setVisible(false);
+    layout->addWidget(m_action);
+    layout->addStretch(1);
+
+    m_action->installEventFilter(this);
+    m_text->installEventFilter(this);
+    parent->installEventFilter(this);
+    fit();
+}
+
+void WidgetsEmptyState::SetText(const FTranslationHandler& text, const FTranslationHandler& actionText, const FAction& action)
+{
+    WidgetLabelWrapper(m_text).SetText(text);
+    const bool hasAction = actionText != nullptr && action != nullptr;
+    m_actionHandler = hasAction ? action : nullptr;
+    m_actionText = hasAction ? actionText : nullptr;
+    updateActionText();
+    m_action->setVisible(hasAction);
+    fit();
+}
+
+void WidgetsEmptyState::updateActionText()
+{
+    if(m_actionText == nullptr) {
+        return;
+    }
+    const FTranslationHandler actionText = m_actionText;
+    const QLabel* textLabel = m_text;
+    WidgetLabelWrapper(m_action).SetText([actionText, textLabel]{
+        return actionHtml(actionText(), textLabel);
+    });
+}
+
+void WidgetsEmptyState::fit()
+{
+    QWidget* parent = parentWidget();
+    if(parent == nullptr) {
+        return;
+    }
+    if(geometry() != parent->rect()) {
+        setGeometry(parent->rect());
+    }
+    // The picture as in WidgetsTableEmptyState::fitViewport: full, smaller or none in a low area
+    const qint32 actionHeight = m_action->isVisibleTo(this) ? m_action->sizeHint().height() + Spacing : 0;
+    const qint32 textHeight = m_text->sizeHint().height() + actionHeight;
+    qint32 imageSize = 0;
+    if(height() >= ImageSize + textHeight + 4 * Spacing) {
+        imageSize = ImageSize;
+    } else if(height() >= CompactImageSize + textHeight + 3 * Spacing) {
+        imageSize = CompactImageSize;
+    }
+    if(imageSize > 0 && m_image->width() != imageSize) {
+        m_image->setFixedSize(imageSize, imageSize);
+    }
+    m_image->setVisible(imageSize > 0);
+}
+
+bool WidgetsEmptyState::eventFilter(QObject* watched, QEvent* event)
+{
+    if(watched == parentWidget()) {
+        if(event->type() == QEvent::Resize) {
+            fit();
+        }
+    } else if(watched == m_action) {
+        if(event->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton
+           && m_actionHandler != nullptr && m_action->rect().contains(static_cast<QMouseEvent*>(event)->pos())) {
+            auto handler = m_actionHandler; // the handler may change the text
+            handler();
+            return true;
+        }
+    } else if(watched == m_text) {
+        if((event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange) && m_actionText != nullptr && !m_actionUpdateQueued) {
+            m_actionUpdateQueued = true;
+            QMetaObject::invokeMethod(this, [this]{
+                m_actionUpdateQueued = false;
+                updateActionText();
+            }, Qt::QueuedConnection);
+        }
+    }
+    return Super::eventFilter(watched, event);
+}
+
+void WidgetsEmptyState::showEvent(QShowEvent* event)
+{
+    fit();
+    raise(); // other children of the parent could have been raised after the state was created
+    Super::showEvent(event);
 }

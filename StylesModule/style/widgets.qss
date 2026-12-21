@@ -247,7 +247,8 @@ QCalendarWidget QToolButton#qt_calendar_prevmonth {
 /* ---------------- Empty state of item views ---------------- */
 /* WidgetsTableEmptyState over the viewport: the web "No data available" skeleton - the picture (96px, no_data_available.svg) and
    the 11px secondary text under it. */
-QFrame#TableEmptyState {
+QFrame#TableEmptyState,
+QFrame#WidgetsEmptyState { /* the same parts over an area that is not an item view (WidgetsEmptyState) */
     background: transparent;
     border: none;
 }
