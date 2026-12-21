@@ -356,7 +356,9 @@ public:
             if(action->isSeparator()) {
                 continue;
             }
-            if(qobject_cast<QWidgetAction*>(action) == nullptr) {
+            // A widget action that draws an ordinary menu item (property a_menuItem, e.g. WPSCMenuLabelAction) is not a
+            // popup widget: the menu keeps the translucent rounded window of the usual menus
+            if(qobject_cast<QWidgetAction*>(action) == nullptr || action->property("a_menuItem").toBool()) {
                 return false;
             }
             hasWidgetAction = true;
