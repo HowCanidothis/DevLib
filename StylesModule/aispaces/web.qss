@@ -79,11 +79,8 @@ QMenu::item {
 }
 
 /* The main (burger) menu holds submenus (Reports, Catalogs): its items keep room for the submenu arrow, which Qt draws
-   inside the item padding without adding it to the menu width. */
-QMenu#MainMenu {
-    min-width: 160px;
-}
-
+   inside the item padding without adding it to the menu width. No min-width: Qt widens the menu window but not its items, the
+   arrows stood in the middle with an empty band on the right. */
 QMenu#MainMenu::item {
     padding-right: @cMenu.itemPaddingRightSubmenu;
 }
@@ -254,13 +251,20 @@ QFrame#WellPlanningPathRow QLabel#OpenChainSeparator {
     color: @cTheme.textDisabled;
 }
 
-/* The object title: text-h6 of the web (17.5px medium, white), pl-2 - in the column of the section captions. In the header row
-   of the page card (WP1: the cluster of WPSCWellPlanningHeader moved into the card, QFrame#WellPlanningTitleRow). */
+/* The object title, pl-2 - in the column of the section captions. In the header row of the page card (WP1: the cluster of
+   WPSCWellPlanningHeader moved into the card, QFrame#WellPlanningTitleRow). The card title look (one card title rule,
+   21.12.2026: the size / weight of the widget card title, dashboard.qss), not the web text-h6 17.5px. */
 QFrame#WellPlanningTitleCluster QLabel#PageTitle {
-    font-size: 17px;
-    font-weight: 500;
+    font-size: @cCardHeader.titleSize;
+    font-weight: @cCardHeader.titleWeight;
     color: @cTheme.textDefault;
     padding-left: @cControl.padding;
+}
+
+/* After the page lock (the first item of the row, WPSCWellPlanningHeader::placeTitleRow sets a_afterLock): the row spacing 8px +
+   2px = the lock-title gap of the card titles (@cCardHeader.titleLeft of WPSCViewHeader). */
+QFrame#WellPlanningTitleCluster QLabel#PageTitle[a_afterLock=true] {
+    padding-left: 2px;
 }
 
 /* Button group of the web (the page tabs Site / Grid / Targets / Boundaries): Cloud ai-page-switcher (vuetify-global.scss,
@@ -489,9 +493,17 @@ QPushButton#BtnLocked:checked:hover {
     background: transparent;
 }
 
-/* The lock button before the title (AddLockButton): the gap as in WidgetsHeaderLayout - only the layout spacing. */
-WPSCPageSectionHeader[hasLockButton=true] QLabel#PageSectionTitle {
-    padding-left: 0px;
+/* One padlock in every title row (21.12.2026): the standard icon button (style.qss role Icon, 32px), also in the widget card
+   header whose tool buttons are larger (dashboard.qss toolPadding; the compact steps): the id rule wins over theirs. */
+QPushButton#BtnLocked[a_control="1"] {
+    padding: @cControl.iconPadding;
+}
+
+/* The title after the lock (WPSCPageSectionHeader::AddLockButton, WidgetsHeaderLayout with the lock): the layout spacing 6px +
+   4px = the lock-title gap of the widget card header (@cCardHeader.titleLeft: WPSCViewHeader has no spacing, the title padding). */
+WPSCPageSectionHeader[hasLockButton=true] QLabel#PageSectionTitle,
+WidgetsHeaderLayout[hasLockButton=true] QLabel#title {
+    padding-left: 4px;
 }
 
 QPushButton#BtnSectionCollapse:!checked {
@@ -684,8 +696,8 @@ WPSCViewHeader QFrame#ViewHeaderTitleRow {
 
 WPSCViewHeader QLabel#ViewHeaderTitle {
     padding: 0px 8px 0px 4px; /* measured: the text then starts 16px from the card, as the web title (QLabel adds ~4px) */
-    font-size: @cFont.title; /* Cloud card title 22.4px / 500 */
-    font-weight: 500; /* Qt 5: 500 / 8 = 62 -> the TitilliumWeb-SemiBold face */
+    font-size: @cCardHeader.titleSize; /* the card title of every view (21.12.2026; also dashboard.qss) */
+    font-weight: @cCardHeader.titleWeight;
 }
 
 /* The info mark close to the title as on the web card (~20px from the text). */
@@ -959,10 +971,25 @@ QLabel#PageSectionTitle {
     color: @cTheme.textDefault;
 }
 
-/* A card title in a section caption row (WPSCPageSectionHeader, property a_cardTitle: Job Information) over group captions of the
-   same card (16px PageSectionTitle): the card title size of the widget cards (WPSCViewHeader). */
-WPSCPageSectionHeader QLabel#PageSectionTitle[a_cardTitle=true] {
-    font-size: @cFont.title;
+/* One card title (user 21.12.2026: one title size in every view, the lock left of the title): the size / weight of the widget
+   card title (WPSCViewHeader QLabel#ViewHeaderTitle; @cCardHeader.titleSize / titleWeight, dashboard.qss) for every card title -
+   the view titles (QLabel[Title=true]: the form title rows WidgetsHeaderLayout, the titles of the view forms, the visualization
+   footers), the section caption row that is the title of its card (WPSCPageSectionHeader: a_cardTitle - Job Information over
+   its group captions; a_pageTitle - the settings section of an object page (Company / Project / Site / Well / Wellbore) in a DD
+   card, WPSCDynamicToStaticWidgetView; under the page header row of Well Planning it stays a section caption) and the Well
+   Planning page title (QLabel#PageTitle). The group captions (PageSectionTitle 16px, the drawer titles) stay smaller. */
+QLabel[Title=true],
+[Footer=true] QLabel[Title=true],
+WPSCPageSectionHeader QLabel#PageSectionTitle[a_cardTitle=true],
+WPSCDynamicToStaticWidgetView WPSCPageSectionHeader QLabel#PageSectionTitle[a_pageTitle=true] {
+    font-size: @cCardHeader.titleSize;
+    font-weight: @cCardHeader.titleWeight;
+}
+
+/* The page title in a DD card after the page lock (AddPageLockButton leaves no hasLockButton: in Well Planning the lock goes to
+   the page header row): the gap of the card titles, the layout spacing 6px + 4px. */
+WPSCDynamicToStaticWidgetView WPSCPageSectionHeader QLabel#PageSectionTitle[a_pageTitle=true] {
+    padding-left: 4px;
 }
 
 /* Grid (agent E): the template type radios in the drawer title row (WidgetsDrawer TemplatesDrawer); the "Grid View" title as the
