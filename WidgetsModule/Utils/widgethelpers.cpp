@@ -1832,8 +1832,9 @@ bool WidgetWrapper::RestoreGeometry(const QByteArray& geometry) const
                      geometry.y() * screenGeometryH + screenGeometry.y(),
                      geometry.width() * screenGeometryW,
                      geometry.height() * screenGeometryH);
-        result.setWidth(qMin((qint32)result.width(), screenGeometryW - result.x()));
-        result.setHeight(qMin((qint32)result.height(), screenGeometryH - result.y()));
+        // Clamp to the screen's right / bottom edge (the screen may not start at 0,0: a monitor right of or above the primary)
+        result.setWidth(qMin((qint32)result.width(), screenGeometry.x() + screenGeometryW - result.x()));
+        result.setHeight(qMin((qint32)result.height(), screenGeometry.y() + screenGeometryH - result.y()));
         return QHighDpi::fromNativePixels(result, screen);
     };
 
