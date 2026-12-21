@@ -157,6 +157,8 @@
 @cWeb.labelFont: 12px; /* field captions above the value */
 @resource.1::/style/res;
 @resource.2::/aispaces/res;
+/* Cloud left menu: left menu search box border, aispaces/menu.qss */
+@cNav.searchBorder: rgba(0, 0, 0, 0.38);
 /* Pop-up button row (aispaces/dialogs.qss): Cloud .save / .cancel of the Settings mockup */
 @cDialogBtn.height: 40px; /* the fill height (content, no vertical padding) */
 @cDialogBtn.paddingH: 24px;
@@ -190,5 +192,6 @@
 @import url("style/dock.qss");
 /* Web look overrides: last, so they win over the shared files */
 @import url("aispaces/web.qss");
+@import url("aispaces/menu.qss");
 @import url("aispaces/settings.qss");
 @import url("aispaces/dialogs.qss");

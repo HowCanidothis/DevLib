@@ -40,6 +40,7 @@
         <file>aispaces/legacy.qss</file>
         <file>aispaces/notify.qss</file>
         <file>aispaces/web.qss</file>
+        <file>aispaces/menu.qss</file>
         <file>aispaces/settings.qss</file>
         <file>aispaces/dialogs.qss</file>
         <file>aispaces/res/logo.svg</file>

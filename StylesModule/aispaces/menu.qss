@@ -1,0 +1,89 @@
+/* Left menu of Drilling Intelligence and Engineering, and the top bar (AI Driller Cloud navigation drawer).
+   Imported after web.qss. Scope: TreeBar[a_cloudMenu=true] - TreeBar sets the property in Drilling Intelligence (DD Space) and
+   Engineering only, so the Well Planning tree card (TreeBar[a_wellPlanning=true], web.qss) keeps its look. The rail of the
+   collapsed DD Space menu (QFrame#TreeBarRail) follows the tree rows so its icons stay where the tree icons are.
+   Sizes are Cloud measured on screenshots at the same scale (estimates): Cloud row pitch 1.32x and text 1.25x of the old
+   40px rows with 14px text. Comments in English only, without the at sign. */
+
+/* ---------------- Panel: no fill, the window background (and the Ambient glow) shows through ---------------- */
+TreeBar[a_cloudMenu=true],
+TreeBar[a_cloudMenu=true] QFrame#Header,
+TreeBar[a_cloudMenu=true] QStackedWidget,
+TreeBar[a_cloudMenu=true] QAbstractItemView {
+    background: transparent;
+}
+
+TreeBar[a_cloudMenu=true] QFrame#Header {
+    border: none;
+}
+
+/* Peek of the collapsed menu (TreeBarPanelController, a_overlay): it lies over the work area and must stay opaque. */
+TreeBar[a_cloudMenu=true][a_overlay=true] {
+    background: @cTheme.background;
+}
+
+/* No panel edge: the splitter line between the menu and the work area goes away (the handle keeps its size to be grabbed);
+   Cloud has only the thin scrollbar of the menu there. */
+QSplitter[a_cloudMenu=true]::handle:horizontal {
+    border-left: none;
+}
+
+/* ---------------- Search: one outlined box with the magnifier inside (Cloud "Search Menu") ---------------- */
+/* Same width as the rows (TreeBar: the row inset on the left, the view padding on the right); 40px high as before. */
+TreeBar[a_cloudMenu=true] QLineEdit#SearchEdit {
+    border: 1px solid @cNav.searchBorder;
+    border-radius: @cRadius.1; /* Cloud: about 8px */
+    background: transparent;
+    padding-left: 6px;
+    font-size: 17px; /* the row text size */
+    icon-size: 24px; /* Cloud magnifier */
+}
+
+TreeBar[a_cloudMenu=true] QLineEdit#SearchEdit:hover {
+    border: 1px solid @cTheme.textDefault;
+}
+
+TreeBar[a_cloudMenu=true] QLineEdit#SearchEdit:focus {
+    border: 1px solid @cTheme.accent;
+}
+
+/* ---------------- Rows (WPSCSpaceTreeDelegate) ---------------- */
+/* Row 52 = highlight 48 (Cloud: the selected Dashboards plate) + highlightSpacing 4; the icon is centered in a square of the
+   highlight height, so the icon column moves with it; the rail is rowInset 8 + 48 + view padding 8 = 64 wide.
+   Selected: selectionBg (Cloud #24435E in dark: accent 30% over the background), radius cRadius.1n - as before.
+   Dividers: a tint of the background (white / black 12%), so they read on Ambient too. */
+TreeBar[a_cloudMenu=true] WPSCSpaceStyleTreeView,
+QFrame#TreeBarRail WPSCSpaceStyleTreeView {
+    background: transparent;
+    border: none;
+    font-size: 17px;
+    qproperty-rowHeight: 52;
+    qproperty-highlightSpacing: 4;
+    qproperty-iconSize: 24px 24px;
+    qproperty-separatorColor: @cTheme.transparentBg12;
+    qproperty-separatorSpacing: 10; /* Cloud: about 10px from the line to the plates above and below */
+    /* Folder chevron and the pin button in one column: centers 22px from the row edge (chevron 11 + 22 / 2; pin button
+       6 + 32 / 2, its 20px icon inset by cControl.iconPadding) */
+    qproperty-arrowSize: 22;
+    qproperty-arrowMarginRight: 11;
+    qproperty-rowButtonsMargin: 6;
+}
+
+QFrame#TreeBarRail {
+    min-width: 64px;
+    max-width: 64px;
+}
+
+/* Pin button of a page row (WPSCDDSpaceView): Cloud bookmark icon 20px; the delegate draws the pinned icon at the same size
+   (QAbstractButton::iconSize) when the button is hidden. */
+QFrame#WPSCDDSpaceViewFavoritePane QPushButton#BtnFavorite {
+    qproperty-iconSize: 20px 20px;
+}
+
+/* ---------------- Top bar ---------------- */
+/* No divider after the logo; the gap to the well selector is Cloud's (about 30px with the 8px padding of the selector). */
+MenuBar QWidget#LogoGap {
+    min-width: 22px;
+    max-width: 22px;
+    background: transparent;
+}
