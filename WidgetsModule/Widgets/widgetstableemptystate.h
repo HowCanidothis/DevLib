@@ -5,12 +5,87 @@
 #include <QPointer>
 #include <QSet>
 #include <QPersistentModelIndex>
+#include <QAbstractButton>
 
 #include <PropertiesModule/internal.hpp>
 
 class QAbstractItemModel;
 class QAbstractItemView;
 class QLabel;
+class QPushButton;
+
+// The content of an empty state (WPS-3710, the Cloud empty state of Well Plans: the picture, "No well plans yet", "Create a
+// plan to design the wellbore trajectory." and the filled "+ Add Plan" button under them): a title without a final period, an
+// optional description sentence and an optional primary button (accent fill, Title Case text). Built in place:
+//   WidgetsEmptyStateContent(TR(tr("No well plans yet")), TR(tr("Create a plan ..."))).SetAddButton(TR(tr("Add Plan")), ui->BtnAdd)
+struct WidgetsEmptyStateContent
+{
+    explicit WidgetsEmptyStateContent(const FTranslationHandler& title = nullptr, const FTranslationHandler& description = nullptr);
+
+    // The button runs action; plusIcon: "+ Add ..." (the plus icon of ButtonRole::AddIconAccented), else ButtonRole::Save.
+    WidgetsEmptyStateContent& SetButton(const FTranslationHandler& text, const FAction& action, bool plusIcon = false);
+    // "+ <text>": the same action as the Add button of the view header (a click on it) and enabled with it (lock, read-only).
+    WidgetsEmptyStateContent& SetAddButton(const FTranslationHandler& text, QAbstractButton* headerButton);
+    // The button is enabled while this one is (the header button it repeats); nullptr - always enabled.
+    WidgetsEmptyStateContent& SetEnabledFrom(QAbstractButton* button);
+
+    bool HasButton() const { return ButtonText != nullptr && ButtonAction != nullptr; }
+
+    FTranslationHandler Title;
+    FTranslationHandler Description;   // nullptr - none
+    FTranslationHandler ButtonText;    // nullptr - no button
+    FAction ButtonAction;
+    bool ButtonPlusIcon = false;
+    QPointer<QAbstractButton> EnabledFrom;
+};
+
+// The parts of an empty state, one implementation for WidgetsTableEmptyState and WidgetsEmptyState (one look: style/widgets.qss
+// by the objectNames): the picture, then either the content (TableEmptyStateTitle, TableEmptyStateDescription and the primary
+// button TableEmptyStateButton) or the legacy look (the 11px secondary TableEmptyStateText with the link line
+// TableEmptyStateAction under it). Lays the parts out in a new vertical layout of the frame. The owner forwards to it the events
+// of Text() (PaletteChange / StyleChange: UpdateActionText) and of EnabledFrom() (EnabledChange: UpdateButtonEnabled); it is
+// installed as their event filter here.
+class WidgetsEmptyStateParts
+{
+public:
+    explicit WidgetsEmptyStateParts(QFrame* frame);
+
+    // The legacy look: the text and an optional link line (actionText: <a>...</a> marks a link inside a sentence)
+    void SetText(const FTranslationHandler& text, const FTranslationHandler& actionText, const FAction& action);
+    void SetContent(const WidgetsEmptyStateContent& content);
+    // The picture by the height of the frame: full, smaller or none (a low area shows the texts and the button only)
+    void Fit(qint32 height);
+    // The link line again: its plain part has the color of the text label (a theme change)
+    void UpdateActionText();
+    void UpdateButtonEnabled();
+
+    bool HasButton() const { return m_hasButton; }
+    // The legacy link line is shown with an action
+    bool HasAction() const { return m_actionHandler != nullptr; }
+    void RunAction() const;
+
+    QLabel* Text() const { return m_text; }
+    QLabel* Action() const { return m_action; }
+    QAbstractButton* EnabledFrom() const { return m_enabledFrom.data(); }
+
+private:
+    void setEnabledFrom(QAbstractButton* button);
+
+    QFrame* m_frame;
+    QLabel* m_image;
+    QLabel* m_text;
+    QLabel* m_action;
+    QLabel* m_title;
+    QLabel* m_description;
+    QWidget* m_buttonRow;
+    QPushButton* m_button;
+    FAction m_actionHandler;             // the link line shown
+    FTranslationHandler m_actionText;
+    FAction m_buttonHandler;             // the button shown
+    QPointer<QAbstractButton> m_enabledFrom;
+    qint32 m_buttonRole = 0;
+    bool m_hasButton = false;
+};
 
 // The empty state of a table / tree / list (the web Skeleton of the tables, "no_data_available.svg"): the picture (96px) and
 // the text ("No data available", 11px secondary) in the middle of the view, while its model has no rows under the root
@@ -18,9 +93,10 @@ class QLabel;
 // last row of an editable table (LastEditRowRole) alone stays the empty state of a grid the user types into (an unnumbered
 // "-" row in two or more input columns, no picture); a list (one input column: records are added by its Add button), a
 // read-only view and SetHideAppendRowWhenEmpty show the picture with that row hidden, and a double-click on the empty list
-// brings the row back to type into. Lies over the viewport (under the header), transparent
-// for the mouse; follows the model changes and a model set later (setModel). Looks: style/widgets.qss (QFrame#TableEmptyState,
-// QLabel#TableEmptyStateImage / #TableEmptyStateText). A view lower than the picture with the text shows the text only.
+// brings the row back to type into. Lies over the viewport (under the header), transparent for the mouse while it has no
+// button (a state with a button takes the clicks; those it does not use go on to the viewport); follows the model changes and
+// a model set later (setModel). Looks: style/widgets.qss (QFrame#TableEmptyState and the parts of WidgetsEmptyStateParts). A
+// view lower than the picture with the texts shows the texts only.
 class WidgetsTableEmptyState : public QFrame
 {
     using Super = QFrame;
@@ -33,16 +109,22 @@ public:
     // The view has its own Add button: its append row is hidden while the table is empty and the picture is shown instead.
     static void SetHideAppendRowWhenEmpty(QAbstractItemView* view, bool hide);
     // The view's own message instead of "No data available" (e.g. "No boundaries are selected"), with an optional link-styled
-    // action under it (a click on it runs action); shown over the view while the message is set. text nullptr: the default.
-    // actionText: the whole line is the link; a part marked <a>...</a> ("Add an interval to the <a>Survey Program</a> to start
-    // entering surveys.") is the link inside a sentence in the text color (a click on the line runs action).
+    // action under it (a click on it runs action); shown over the view while the message is set. text nullptr: no message
+    // (also clears SetMessageContent). actionText: the whole line is the link; a part marked <a>...</a> is the link inside a
+    // sentence in the text color (a click on the line runs action). Legacy look: new views use SetMessageContent.
     static void SetMessage(QAbstractItemView* view, const FTranslationHandler& text, const FTranslationHandler& actionText = nullptr,
                            const FAction& action = nullptr);
-    // The text of the empty view instead of "No data available" (WPS-3710: "No well plans yet. ..."), with an optional link as
-    // SetMessage; unlike SetMessage it is shown only while the view has no rows, a message of SetMessage wins. text nullptr: the
-    // default. Call it after the view is created (WidgetsTableViewBase attaches the state in its constructor).
+    // WPS-3710: the view's message as a title, a description and a button (WidgetsEmptyStateContent), shown over the view while
+    // set, as SetMessage; SetMessage(view, nullptr) clears it.
+    static void SetMessageContent(QAbstractItemView* view, const WidgetsEmptyStateContent& content);
+    // The text of the empty view instead of "No data available", with an optional link as SetMessage; unlike SetMessage it is
+    // shown only while the view has no rows, a message wins. text nullptr: the default. Legacy look: new views use
+    // SetEmptyContent. Call it after the view is created (WidgetsTableViewBase attaches the state in its constructor).
     static void SetEmptyText(QAbstractItemView* view, const FTranslationHandler& text, const FTranslationHandler& actionText = nullptr,
                              const FAction& action = nullptr);
+    // WPS-3710: the empty view shows a title, a description and a button (Cloud "No well plans yet" + "+ Add Plan") instead
+    // of "No data available"; shown only while the view has no rows, a message wins. A content without a title: the default.
+    static void SetEmptyContent(QAbstractItemView* view, const WidgetsEmptyStateContent& content);
     // The "new" row of an editable table (LastEditRowRole: TViewModelsEditTable) is shown, made current and edited in its first
     // editable column: the Add button of a table whose records come from that row (WPS-3709: BHA / Casing items, Slidesheet). The
     // row an empty list hides is shown as by a double-click on it. false - no editable append row (read-only, filtered out).
@@ -51,6 +133,7 @@ public:
 private:
     WidgetsTableEmptyState(QAbstractItemView* view, const FTranslationHandler& text);
 
+    static WidgetsTableEmptyState* find(QAbstractItemView* view);
     bool eventFilter(QObject* watched, QEvent* event) override;
     void fitViewport();
     void setModel(QAbstractItemModel* model);
@@ -64,26 +147,26 @@ private:
     void revealAppendRow(const QPoint& viewportPos);
     void checkRevealedRow();
     void setMessage(const FTranslationHandler& text, const FTranslationHandler& actionText, const FAction& action);
+    void setMessageContent(const WidgetsEmptyStateContent& content);
     void setEmptyText(const FTranslationHandler& text, const FTranslationHandler& actionText, const FAction& action);
-    // The text and the action of the message, else of the empty view, else the default
+    void setEmptyContent(const WidgetsEmptyStateContent& content);
+    // The message of the view, else the content / text of the empty view, else the default
     void applyText();
-    // The action line again: its plain part has the color of the text label (a theme change)
-    void updateActionText();
     bool hasVisibleNotifier();
 
     QAbstractItemView* m_view;
-    QLabel* m_image;
-    QLabel* m_text;
-    QLabel* m_action;                    // the link-styled action of SetMessage
+    WidgetsEmptyStateParts m_parts;
     FTranslationHandler m_defaultText;
-    FAction m_actionHandler;             // the action shown (applyText)
-    FTranslationHandler m_actionText;    // the action text shown (applyText)
     FTranslationHandler m_messageText;   // SetMessage
     FTranslationHandler m_messageActionText;
     FAction m_messageAction;
+    WidgetsEmptyStateContent m_messageContent; // SetMessageContent
+    bool m_messageIsContent = false;
     FTranslationHandler m_emptyText;     // SetEmptyText
     FTranslationHandler m_emptyActionText;
     FAction m_emptyAction;
+    WidgetsEmptyStateContent m_emptyContent; // SetEmptyContent
+    bool m_emptyIsContent = false;
     bool m_actionUpdateQueued = false;
     bool m_hasMessage = false;
     QPointer<QAbstractItemModel> m_model;
@@ -100,17 +183,19 @@ private:
     QSet<QObject*> m_notifiers;          // NotifierFrame children of the view (and its viewport), watched
 };
 
-// The empty state of an area that is not an item view (a card without its object, a list of cards; WPS-3710): the picture, the
-// text and the link of WidgetsTableEmptyState - the same look (QSS by the same objectNames). Lies over its parent (follows its
-// size, on top of its other children); visibility is set by the caller. A click on the link runs the action.
+// The empty state of an area that is not an item view (a card without its object, a list of cards; WPS-3710): the parts of
+// WidgetsEmptyStateParts - the same look as WidgetsTableEmptyState. Lies over its parent (follows its size, on top of its other
+// children); visibility is set by the caller.
 class WidgetsEmptyState : public QFrame
 {
     using Super = QFrame;
 public:
     explicit WidgetsEmptyState(QWidget* parent);
 
-    // The text, an optional link under it and its action, as WidgetsTableEmptyState::SetMessage (<a>...</a> marks a link inside
-    // a sentence)
+    // The title, the description and the button (WPS-3710)
+    void SetContent(const WidgetsEmptyStateContent& content);
+    // The legacy look: the text, an optional link under it and its action, as WidgetsTableEmptyState::SetMessage (<a>...</a>
+    // marks a link inside a sentence)
     void SetText(const FTranslationHandler& text, const FTranslationHandler& actionText = nullptr, const FAction& action = nullptr);
 
 protected:
@@ -119,13 +204,8 @@ protected:
 
 private:
     void fit();
-    void updateActionText();
 
-    QLabel* m_image;
-    QLabel* m_text;
-    QLabel* m_action;
-    FTranslationHandler m_actionText;
-    FAction m_actionHandler;
+    WidgetsEmptyStateParts m_parts;
     bool m_actionUpdateQueued = false;
 };
 

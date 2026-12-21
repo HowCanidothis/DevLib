@@ -263,3 +263,27 @@ QLabel#TableEmptyStateText {
     color: @cTheme.textSecondary;
     background: transparent;
 }
+
+/* WPS-3710: the empty state with a title, a description and a primary button (WidgetsEmptyStateContent; Cloud Well Plans "No
+   well plans yet" + "Create a plan to design the wellbore trajectory." + the filled "+ Add Plan"). The button colors (accent
+   fill, hover / pressed / disabled, the plus icon) come from its role: ButtonRole::AddIconAccented or Save (style.qss). */
+QLabel#TableEmptyStateTitle {
+    font-size: 17px; /* Cloud: text-h6 1.25rem of the 14px root = 17.5px */
+    font-weight: 500; /* 500 / 8 = 62 -> the TitilliumWeb-SemiBold face */
+    color: @cTheme.textDefault;
+    background: transparent;
+}
+
+QLabel#TableEmptyStateDescription {
+    font-size: @cFont.text;
+    color: @cTheme.textSecondary;
+    background: transparent;
+}
+
+QPushButton#TableEmptyStateButton {
+    min-height: 34px; /* + the 1px border of the default button: the Cloud 36px button */
+    max-height: 34px;
+    padding: 0px 16px; /* Cloud: 0 16px */
+    font-size: @cFont.text;
+    font-weight: 500; /* SemiBold */
+}
