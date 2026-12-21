@@ -366,7 +366,10 @@ SharedSettings::SharedSettings()
 }
 
 MetricsSettings::MetricsSettings()
-    : DrawerWidth(450, 0, 4096)
+    // The theme token cDrawer.widthN (Cloud: 280px v-navigation-drawer) until the theme is applied: the style settings widget is
+    // polished after the main window is built, and a drawer bound before that could keep the former default 450 (Slack
+    // spaces-space 17.12.2026)
+    : DrawerWidth(280, 0, 4096)
 {
 #ifdef WIDGETS_MODULE_LIB
     WidgetsDialogsManager::GetInstance().ShadowBlurRadius.ConnectFrom(CONNECTION_DEBUG_LOCATION, ShadowBlurRadius);
