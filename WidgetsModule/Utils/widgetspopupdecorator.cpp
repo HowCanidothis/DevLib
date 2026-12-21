@@ -5,6 +5,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QEvent>
+#include <QFocusEvent>
 #include <QMenu>
 #include <QPushButton>
 #include <QStyle>
@@ -23,6 +24,7 @@ const char* WidgetsPopupDecorator::NoRoundingPropertyName = "a_noNativeRounding"
 
 namespace {
 
+const char* KeyFocusPropertyName = "a_keyFocus"; // the button got the focus from the keyboard: the focus ring is shown
 const char* RolePreparedPropertyName = "a_rolePrepared"; // the letter spacing and the focus policy of a role are set
 const qreal RoleLetterSpacing = 0.5; // Cloud .save / .cancel (Settings mockup): letter-spacing 0.5px, QSS has no letter-spacing
 
@@ -288,6 +290,22 @@ bool WidgetsPopupDecorator::eventFilter(QObject* watched, QEvent* event)
             decorateQuickWindow(static_cast<QWindow*>(watched));
         }
         break;
+    case QEvent::FocusIn:
+    case QEvent::FocusOut: {
+        // The focus ring of a role button is for the keyboard only (QSS [a_keyFocus=true]): a dialog gives the initial focus
+        // to its default / first button (ActiveWindowFocusReason, OtherFocusReason) - no ring until Tab / Shift+Tab.
+        auto* button = qobject_cast<QPushButton*>(watched);
+        if(button != nullptr && isRole(button)) {
+            const auto reason = static_cast<QFocusEvent*>(event)->reason();
+            const bool keyFocus = event->type() == QEvent::FocusIn
+                                  && (reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason || reason == Qt::ShortcutFocusReason);
+            if(button->property(KeyFocusPropertyName).toBool() != keyFocus) {
+                button->setProperty(KeyFocusPropertyName, keyFocus);
+                repolish(button);
+            }
+        }
+        break;
+    }
     default:
         break;
     }

@@ -28,7 +28,8 @@ QComboBoxPrivateContainer[a_nativeRounded=true] QAbstractItemView {
    Keyboard focus ring: 2px in the button color at 50%, around the fill. The ring band is a 2px margin (no focus) that turns
    into a 2px border (focus): the outer size stays the same, the fill (background-clip padding under the ring) keeps its
    place. The outer size is 44px: the button rows subtract the band from their gaps (WidgetsDialog: spacing 8 = 12 - 2 x 2).
-   A click does not focus these buttons (Qt::TabFocus, set in code), so the ring is for the keyboard only. */
+   A click does not focus these buttons (Qt::TabFocus, set in code) and the initial focus of a dialog shows no ring: the ring is
+   for the keyboard only (a_keyFocus, set by WidgetsPopupDecorator on Tab / Shift+Tab focus). */
 QPushButton[role="primary"],
 QPushButton[role="danger"],
 QPushButton[role="cancel"] {
@@ -42,9 +43,9 @@ QPushButton[role="cancel"] {
     font-weight: 500;
 }
 
-QPushButton[role="primary"]:focus,
-QPushButton[role="danger"]:focus,
-QPushButton[role="cancel"]:focus {
+QPushButton[role="primary"][a_keyFocus="true"]:focus,
+QPushButton[role="danger"][a_keyFocus="true"]:focus,
+QPushButton[role="cancel"][a_keyFocus="true"]:focus {
     margin: 0px;
     border-width: @cDialogBtn.ring;
     border-style: solid;
@@ -68,7 +69,7 @@ QPushButton[role="primary"]:pressed {
     background: @cTheme.accentPressed;
 }
 
-QPushButton[role="primary"]:focus {
+QPushButton[role="primary"][a_keyFocus="true"]:focus {
     border-color: @cDialogBtn.primaryRing;
 }
 
@@ -93,7 +94,7 @@ QPushButton[role="danger"]:pressed {
     background: @cTheme.errorPressed;
 }
 
-QPushButton[role="danger"]:focus {
+QPushButton[role="danger"][a_keyFocus="true"]:focus {
     border-color: @cDialogBtn.dangerRing;
 }
 
@@ -118,7 +119,7 @@ QPushButton[role="cancel"]:pressed {
     background: @cDialogBtn.cancelPressed;
 }
 
-QPushButton[role="cancel"]:focus {
+QPushButton[role="cancel"][a_keyFocus="true"]:focus {
     border-color: @cDialogBtn.cancelRing;
 }
 
