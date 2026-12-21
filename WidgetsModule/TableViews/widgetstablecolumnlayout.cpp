@@ -1015,6 +1015,16 @@ void WidgetsColumnLayout::SetRowPaneReserve(qint32 reserve)
     Request(Measure::Layout);
 }
 
+void WidgetsColumnLayout::SetRowPaneHover(qint32 width)
+{
+    width = qMax(0, width);
+    if(width == m_rowPaneHover) {
+        return;
+    }
+    m_rowPaneHover = width;
+    Request(Measure::Layout);
+}
+
 void WidgetsColumnLayout::Request(Measure measure)
 {
     switch(measure) {
@@ -1557,6 +1567,13 @@ void WidgetsColumnLayout::runPass()
     if(logicals.isEmpty()) {
         return;
     }
+    // The row pane strip (B_columns.md 2.5): the reserve ("Table actions: Always"); a pane shown on hover only takes it too
+    // when the last visible column is a control (WPS-3709 C1: the edit / delete buttons covered the "Default" check box of
+    // Survey Tools, it could not be clicked). Decided by the column order only, not by the widths: no layout loop.
+    const WidgetsColumnKinds::Resolved lastKind = m_cache.value(logicals.constLast()).Kind;
+    const bool lastIsControl = lastKind.Kind == WidgetsColumnKind::Control && lastKind.Control != WidgetsColumnControl::Index;
+    const qint32 rowPane = m_rowPane > 0 ? m_rowPane : (lastIsControl ? m_rowPaneHover : 0);
+    m_rowPaneStrip = rowPane;
 
     QVector<qint32> fullSample;
     bool fullSampleReady = false;
@@ -1701,10 +1718,10 @@ void WidgetsColumnLayout::runPass()
     if(m_lockedAvailable >= 0) {
         viewportWidth = qMin(viewportWidth, m_lockedAvailable);
     }
-    const qint32 available = qMax(0, viewportWidth - m_rowPane);
+    const qint32 available = qMax(0, viewportWidth - rowPane);
 
     // G2: the same inputs and the sections still at the widths applied last - nothing to do
-    uint hash = qHash(qMakePair(available, m_rowPane)) ^ (uint(mode) << 3) ^ (empty ? 0x9e3779b9u : 0u);
+    uint hash = qHash(qMakePair(available, rowPane)) ^ (uint(mode) << 3) ^ (empty ? 0x9e3779b9u : 0u);
     for(const auto& input : inputs) {
         hash = hash * 31u + uint(input.Logical);
         hash = hash * 31u + uint(input.Want);
@@ -1727,10 +1744,25 @@ void WidgetsColumnLayout::runPass()
         return;
     }
 
-    auto result = ComputeWidths(inputs, available, m_rowPane, empty, mode);
+    auto result = ComputeWidths(inputs, available, rowPane, empty, mode);
     if(titleBreak) {
         result.HeaderLines = 2; // a title with its own line break always takes two lines
     }
+
+    // An On hover pane before a control column (WPS-3709 C1): the last column still reaches the right edge as before (the
+    // table fills its card, the row background has no gap) - its content is placed before the strip (insetBeforeRowPane, the
+    // header title in WidgetsResizableHeaderAttachment)
+    const bool hoverStrip = m_rowPane == 0 && rowPane > 0;
+    if(hoverStrip && !result.Overflow) {
+        qint32 last = 0;
+        for(qint32 i = 1; i < inputs.size(); ++i) {
+            if(inputs.at(i).Visual >= inputs.at(last).Visual) {
+                last = i;
+            }
+        }
+        result.Widths[last] += rowPane;
+    }
+    m_rowPaneInLast = rowPane > 0 && (result.Overflow || hoverStrip);
 
     // Apply (G1): the only place that sizes the horizontal sections of the table
     m_overflow = result.Overflow;
@@ -1804,7 +1836,7 @@ void WidgetsColumnLayout::publishAutomation(QHeaderView* header, const QVector<W
             header->setProperty("a_headerLines", result.HeaderLines);
         }
     }
-    const QString uiState = QStringLiteral("pane=%1 passes=%2 lines=%3").arg(m_rowPane).arg(m_passes).arg(m_headerLines);
+    const QString uiState = QStringLiteral("pane=%1 passes=%2 lines=%3").arg(m_rowPaneStrip).arg(m_passes).arg(m_headerLines);
     if(uiState != m_lastUiState) {
         m_lastUiState = uiState;
         m_table->setProperty("a_uiState", uiState);

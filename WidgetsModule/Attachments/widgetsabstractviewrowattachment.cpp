@@ -509,25 +509,29 @@ void WidgetsAbstractViewRowAttachment::updateReservedWidth()
     }
     // The strip at the right edge is reserved only in "Table actions: Always" (user decision 19.12, UT4-07: in On hover the
     // empty strip made titles wrap beside visible free width). On hover no strip: the pane overlays the last column's values
-    // while a row is hovered. Only a table whose rows really show the pane reserves it (a read-only table with edit buttons
-    // only shows none). The widest pane seen is kept (rows may show fewer buttons): the cells do not move from row to row.
+    // while a row is hovered, except a last column that is a control (a check box): the column layout then leaves the strip
+    // too (SetRowPaneHover, WPS-3709 C1: the pane covered the "Default" check box of Survey Tools, it could not be clicked).
+    // Only a table whose rows really show the pane reserves it (a read-only table with edit buttons only shows none). The
+    // widest pane seen is kept (rows may show fewer buttons): the cells do not move from row to row.
     const bool always = WidgetsThemeManager::GetInstance().TableActions == WidgetsControlsVisibility::Always;
     for(const auto& view : m_views) {
         if(view.isNull()) {
             continue;
         }
+        const bool hasActions = hasActionsFor(view.data());
+        const qint32 paneWidth = edgeMargin(view) + m_pane->width();
         const qint32 current = view->property("rowPaneReservedWidth").toInt();
-        const qint32 reserved = always && hasActionsFor(view.data()) ? qMax(current, edgeMargin(view) + m_pane->width()) : 0;
+        const qint32 reserved = always && hasActions ? qMax(current, paneWidth) : 0;
         if(reserved != current) {
             view->setProperty("rowPaneReservedWidth", reserved); // read by QStyledItemDelegateBase::paint (a safety net)
             view->viewport()->update();
         }
         // The column layout leaves the pane its strip at the right (B_columns.md 2.5: the values never go under the pane;
-        // a scrolled table widens its last column by it); a change of the mode lays the columns out again
+        // a scrolled table widens its last column by it); a change of the mode lays the columns out again. Both setters
+        // return at once on the same value.
         if(auto* table = qobject_cast<WidgetsTableViewBase*>(view.data())) {
-            if(table->GetRowPaneReserve() != reserved) {
-                table->SetRowPaneReserve(reserved);
-            }
+            table->SetRowPaneReserve(reserved);
+            table->SetRowPaneHover(!always && hasActions ? qMax(table->GetRowPaneHover(), paneWidth) : 0);
         }
     }
 }

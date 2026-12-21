@@ -41,6 +41,10 @@ public:
     void SetColumnLayoutMode(WidgetsColumnLayoutMode mode);
     // Width of the row action pane at the right edge (WidgetsAbstractViewRowAttachment): the layout leaves it free
     void SetRowPaneReserve(qint32 reserve);
+    // Width of a pane shown on hover only: left free only when the last column is a control (WidgetsColumnLayout::SetRowPaneHover)
+    void SetRowPaneHover(qint32 width);
+    qint32 GetRowPaneHover() const;
+    // The strip the columns leave free for the pane now (the reserve, or the hover width before a control column)
     qint32 GetRowPaneReserve() const;
     // The kind of a column as this table resolved it (spec, model, delegate): delegates and the header painting read it
     WidgetsColumnKinds::Resolved ResolvedColumnKind(qint32 logical) const;
@@ -59,6 +63,7 @@ public:
     qint32 GetColumnHeaderLines() const;
     // The columns are wider than the viewport (the table scrolls): the last column then carries the row pane strip
     bool IsColumnLayoutOverflow() const;
+    bool IsRowPaneInLastColumn() const;
     qint32 GetColumnLayoutPasses() const;
 
 Q_SIGNALS:

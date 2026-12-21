@@ -304,7 +304,7 @@ void WidgetsResizableHeaderAttachment::paintSection(QPainter* painter, const QRe
     qint32 rowPane = 0;
     if(const auto* table = qobject_cast<const WidgetsTableViewBase*>(parentWidget())) {
         kind = table->ResolvedColumnKind(logicalIndex).Kind;
-        rowPane = visual == lastShown && table->IsColumnLayoutOverflow() ? table->GetRowPaneReserve() : 0;
+        rowPane = visual == lastShown && table->IsRowPaneInLastColumn() ? table->GetRowPaneReserve() : 0;
     }
     Qt::Alignment horizontal = Qt::AlignLeft;
     if(kind == WidgetsColumnKind::Number) {

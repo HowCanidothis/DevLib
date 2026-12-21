@@ -134,7 +134,13 @@ public:
     void SetMode(WidgetsColumnLayoutMode mode);
     WidgetsColumnLayoutMode GetMode() const;
     void SetRowPaneReserve(qint32 reserve);
-    qint32 GetRowPaneReserve() const { return m_rowPane; }
+    // The width of a pane shown over the hovered row only ("Table actions: On hover"): no strip is left for it (UT4-07), except
+    // when the last visible column is a control (a check box): the pane would cover it and take its clicks (WPS-3709 C1,
+    // Survey Tools "Default"); then the strip is left as for SetRowPaneReserve (Cloud: the actions column has its own width)
+    void SetRowPaneHover(qint32 width);
+    qint32 GetRowPaneHover() const { return m_rowPaneHover; }
+    // The strip at the right the last pass left free for the row pane: the reserve, or the hover width over a control column
+    qint32 GetRowPaneReserve() const { return m_rowPaneStrip; }
 
     void Request(Measure measure);
     void RequestRows(qint32 first, qint32 last);
@@ -159,6 +165,8 @@ public:
     qint32 GetHeaderLines() const { return m_headerLines; }
     // The last pass scrolled (case 4): only then the last column carries the row pane strip
     bool IsOverflow() const { return m_overflow; }
+    // The last column reaches under the row pane strip (a scrolled table, or an On hover pane before a control column)
+    bool IsRowPaneInLastColumn() const { return m_rowPaneInLast; }
     qint32 GetPasses() const { return m_passes; }
 
     // Called by WidgetsTableViewBase when the user finished resizing columns (G7): returns true if a user width changed
@@ -199,6 +207,8 @@ private:
     bool m_modeSet = false;
     WidgetsColumnLayoutMode m_mode = WidgetsColumnLayoutMode::Content;
     qint32 m_rowPane = 0;
+    qint32 m_rowPaneHover = 0;
+    qint32 m_rowPaneStrip = 0; // the strip of the last pass (m_rowPane, or m_rowPaneHover when the last column is a control)
 
     mutable QHash<qint32, ColumnCache> m_cache;
     QHash<QByteArray, qint32> m_userWidths;
@@ -221,6 +231,7 @@ private:
 
     qint32 m_headerLines = 1;
     bool m_overflow = false;
+    bool m_rowPaneInLast = false;
     qint32 m_passes = 0;
     uint m_lastHash = 0;
     bool m_lastHashValid = false;

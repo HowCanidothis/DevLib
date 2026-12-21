@@ -84,11 +84,18 @@ void insetBeforeRowPane(QStyleOptionViewItem* option, const std::function<qint32
     if(table == nullptr) {
         return;
     }
-    const QVariant reserved = table->property("rowPaneReservedWidth");
-    if(!reserved.isValid() || reserved.toInt() <= 0) {
+    // A WidgetsTableViewBase answers with the strip its columns leave (also the strip of an On hover pane before a check
+    // box column, WPS-3709 C1); another table with the property of the attachment
+    qint32 reserved = 0;
+    if(const auto* base = qobject_cast<const WidgetsTableViewBase*>(table)) {
+        reserved = base->GetRowPaneReserve();
+    } else {
+        reserved = table->property("rowPaneReservedWidth").toInt();
+    }
+    if(reserved <= 0) {
         return;
     }
-    const qint32 limit = table->viewport()->width() - reserved.toInt();
+    const qint32 limit = table->viewport()->width() - reserved;
     if(option->rect.right() <= limit || limit - option->rect.left() < textWidth()) {
         return;
     }

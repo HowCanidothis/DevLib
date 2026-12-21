@@ -355,6 +355,16 @@ void WidgetsTableViewBase::SetRowPaneReserve(qint32 reserve)
     m_columnLayout->SetRowPaneReserve(reserve);
 }
 
+void WidgetsTableViewBase::SetRowPaneHover(qint32 width)
+{
+    m_columnLayout->SetRowPaneHover(width);
+}
+
+qint32 WidgetsTableViewBase::GetRowPaneHover() const
+{
+    return m_columnLayout->GetRowPaneHover();
+}
+
 qint32 WidgetsTableViewBase::GetRowPaneReserve() const
 {
     return m_columnLayout->GetRowPaneReserve();
@@ -413,6 +423,11 @@ qint32 WidgetsTableViewBase::GetColumnHeaderLines() const
 bool WidgetsTableViewBase::IsColumnLayoutOverflow() const
 {
     return m_columnLayout->IsOverflow();
+}
+
+bool WidgetsTableViewBase::IsRowPaneInLastColumn() const
+{
+    return m_columnLayout->IsRowPaneInLastColumn();
 }
 
 qint32 WidgetsTableViewBase::GetColumnLayoutPasses() const
