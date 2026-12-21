@@ -1,0 +1,297 @@
+/* Settings window (lane A2) and the Show footer row. The approved design is the Cloud mockup
+   tasks/05_settings_redesign/settings_mockup.html (exact sizes from its CSS); its colors are mapped to the theme tokens, so
+   Dark, Light and Ambient follow. Imported after web.qss. The control looks are property rules (a_settings*, a_switch,
+   role="secondary"): other dialogs can reuse them; only the menu, the containers and the theme tiles are scoped to the view.
+   Save / Cancel are the dialog roles primary / cancel (dialogs.qss), not styled here. */
+
+/* ---------------- Cards ---------------- */
+/* The left menu card (180px) and the page card: the main cards of the window (WPSCPageSideRail, Cloud BaseWrapper) - the
+   Widget color with the glass sheen on top, a hairline border, the Corner rounding radius. */
+QFrame[a_settingsCard=true] {
+    background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 @cTheme.surfaceRaised, stop: 0.12 @cTheme.surface,
+                                stop: 1 @cTheme.surface);
+    border: 1px solid @cTheme.cardBorder;
+    border-radius: @cAppearance.radius;
+}
+
+WPSCSettingsView QScrollArea#SettingsPageScroll,
+WPSCSettingsView QScrollArea#SettingsPageScroll > QWidget#qt_scrollarea_viewport,
+WPSCSettingsView QStackedWidget#SettingsPages,
+WPSCSettingsView QStackedWidget#SettingsPages > QWidget {
+    background: transparent;
+    border: none;
+}
+
+/* ---------------- Left menu ---------------- */
+/* Mockup .ni: 14px, padding 8px 10px, radius 8px, 2px apart (spacing 1 in the .ui), 18px icons; the text secondary, the
+   selected item a neutral light fill with the default text (not the accent of a_navList), hover a lighter fill. The transparent
+   border keeps the item painted by this rule (style.qss); the padding is 1px less for it. */
+WPSCSettingsView QListWidget#SettingsCatalogList {
+    background: transparent;
+    border: none;
+    font-size: 14px;
+    qproperty-iconSize: 18px 18px;
+}
+
+WPSCSettingsView QListWidget#SettingsCatalogList::item {
+    min-height: 20px;
+    padding: 7px 9px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: @cTheme.textSecondary;
+}
+
+WPSCSettingsView QListWidget#SettingsCatalogList::item:hover {
+    background: @cTheme.transparentBg6; /* mockup --hover: white 6% */
+    color: @cTheme.textDefault;
+}
+
+WPSCSettingsView QListWidget#SettingsCatalogList::item:selected,
+WPSCSettingsView QListWidget#SettingsCatalogList::item:selected:hover {
+    border: 1px solid transparent;
+    background: @cTheme.transparentBg12; /* mockup --sel: white 10%; the nearest ink step */
+    color: @cTheme.textDefault;
+}
+
+/* ---------------- Pages and rows ---------------- */
+/* Page title: 18px semi-bold (CSS 600 = QSS 500), 6px above the first row. No "... Settings" titles, no group boxes. */
+QLabel[a_settingsTitle=true] {
+    font-size: 18px;
+    font-weight: 500;
+    color: @cTheme.textDefault;
+    padding-bottom: 6px;
+}
+
+/* One row per setting (mockup .row): 12px above and below (the .ui layout), a thin divider above every row but the first. */
+QFrame[a_settingsRow="first"] {
+    background: transparent;
+    border: none;
+}
+
+QFrame[a_settingsRow="row"] {
+    background: transparent;
+    border: none;
+    border-top: 1px solid @cTheme.cardBorder; /* mockup --line: white 7% */
+}
+
+QLabel[a_settingsName=true] {
+    font-size: 14px;
+    color: @cTheme.textDefault;
+}
+
+QLabel[a_settingsDesc=true] {
+    font-size: 12px;
+    color: @cTheme.textSecondary;
+}
+
+/* Small texts beside a control: "Every" / "min", "Expires in ...", the version */
+QLabel[a_settingsHint=true] {
+    font-size: 13px;
+    color: @cTheme.textSecondary;
+}
+
+/* The value shown right of a slider */
+QLabel[a_settingsValue=true] {
+    font-size: 13px;
+    color: @cTheme.textDefault;
+}
+
+/* ---------------- Secondary buttons ---------------- */
+/* Customize, Make a copy, Restore defaults, Replace, Change license (mockup .b): 32px high, padding 0 14px, radius 8px, a soft
+   ink fill without a border, 13px text, a 15px icon before the text, one line. */
+QPushButton[role="secondary"] {
+    min-height: 32px;
+    max-height: 32px;
+    padding: 0px 14px;
+    border: none;
+    border-radius: 8px;
+    background: @cTheme.transparentBg12; /* mockup --btn: white 10% */
+    color: @cTheme.textDefault;
+    font-size: 13px;
+    text-align: center;
+    qproperty-iconSize: 15px 15px;
+}
+
+QPushButton[role="secondary"]:hover {
+    background: @cTheme.transparentBg16; /* mockup --btnh: white 16% */
+}
+
+QPushButton[role="secondary"]:pressed {
+    background: @cTheme.transparentBg8;
+}
+
+QPushButton[role="secondary"]:disabled {
+    background: @cTheme.transparentBg4;
+    color: @cTheme.textDisabled;
+}
+
+/* ---------------- Inputs and drop-downs ---------------- */
+/* Mockup .f: 32px high (30px + the 1px border), radius 8px, a faint fill, a 1px subtle border on all sides (not the underlined
+   field of web.qss), 13px text. The states repeat the attributes of the web.qss rules they override. */
+QLineEdit[a_settingsField=true], QSpinBox[a_settingsField=true], QComboBox[a_settingsField=true] {
+    min-height: 30px;
+    max-height: 30px;
+    padding: 0px 10px;
+    border: 1px solid @cTheme.transparentBg16; /* mockup --line2: white 16% */
+    border-radius: 8px;
+    background: @cTheme.transparentBg4; /* mockup --field: white 4% */
+    background-clip: padding;
+    color: @cTheme.textDefault;
+    font-size: 13px;
+}
+
+QComboBox[a_settingsField=true] {
+    padding-right: 4px; /* the arrow sits in the padding box */
+}
+
+QLineEdit[a_settingsField=true][readOnly=false]:hover,
+QSpinBox[a_settingsField=true][readOnly=false]:hover,
+QComboBox[a_settingsField=true]:hover:!open {
+    border: 1px solid @cTheme.textFieldEnabled;
+}
+
+QLineEdit[a_settingsField=true][readOnly=false]:focus,
+QSpinBox[a_settingsField=true][readOnly=false]:focus,
+QComboBox[a_settingsField=true][a_focus=true],
+QComboBox[a_settingsField=true]:open {
+    border: 1px solid @cTheme.accent;
+}
+
+QLineEdit[a_settingsField=true]:disabled,
+QSpinBox[a_settingsField=true]:disabled,
+QComboBox[a_settingsField=true]:disabled {
+    border: 1px solid @cTheme.transparentBg12;
+    background: transparent;
+    color: @cTheme.textDisabled;
+}
+
+/* ---------------- Switch ---------------- */
+/* Mockup .tg (the Cloud v-switch): a 36 x 20 pill, accent when on, a white 16px knob 2px inside (switch-on / switch-off.svg). */
+QCheckBox[a_switch=true] {
+    spacing: 0px;
+    padding: 0px;
+}
+
+QCheckBox[a_switch=true]::indicator {
+    width: 36px;
+    height: 20px;
+    border: none;
+    border-radius: 10px;
+}
+
+QCheckBox[a_switch=true]::indicator:unchecked {
+    background: @cWeb.switchTrackOff;
+    image: url("@cPath/switch-off.svg");
+}
+
+QCheckBox[a_switch=true]::indicator:checked {
+    background: @cTheme.accent;
+    image: url("@cPath/switch-on.svg");
+}
+
+QCheckBox[a_switch=true]::indicator:unchecked:disabled {
+    background: @cTheme.border;
+    image: url("@cPath/switch-off-disabled.svg");
+}
+
+QCheckBox[a_switch=true]::indicator:checked:disabled {
+    background: @cTheme.accentA60;
+    image: url("@cPath/switch-on-disabled.svg");
+}
+
+/* ---------------- Sliders ---------------- */
+/* Accent handle and filled track (not the black native slider), as the sliders of the Appearance panel. */
+QSlider[a_settingsSlider=true] {
+    min-height: 20px;
+    background: transparent;
+}
+
+QSlider[a_settingsSlider=true]::groove:horizontal {
+    height: 4px;
+    border-radius: 2px;
+    background: @cTheme.fillNeutral;
+}
+
+QSlider[a_settingsSlider=true]::sub-page:horizontal {
+    height: 4px;
+    border-radius: 2px;
+    background: @cTheme.accent;
+}
+
+QSlider[a_settingsSlider=true]::handle:horizontal {
+    width: 16px;
+    height: 16px;
+    margin: -6px 0px;
+    border-radius: 8px;
+    background: @cTheme.accent;
+}
+
+QSlider[a_settingsSlider=true]::handle:horizontal:hover {
+    background: @cTheme.accentHover;
+}
+
+QSlider[a_settingsSlider=true]::sub-page:horizontal:disabled,
+QSlider[a_settingsSlider=true]::handle:horizontal:disabled {
+    background: @cTheme.textDisabled;
+}
+
+/* ---------------- Chips ---------------- */
+/* Mockup .chip: 24px high, padding 0 10px, radius 6px, 12px text. Accent tint (Role, Modules of the license), success tint
+   (Active), error tint (Expired), neutral (a module without a license). QPushButton chips carry an icon (the check mark). */
+QLabel[a_settingsChip="accent"], QPushButton[a_settingsChip="accent"],
+QLabel[a_settingsChip="success"], QPushButton[a_settingsChip="success"],
+QLabel[a_settingsChip="error"], QPushButton[a_settingsChip="error"],
+QLabel[a_settingsChip="neutral"], QPushButton[a_settingsChip="neutral"] {
+    min-height: 24px;
+    max-height: 24px;
+    padding: 0px 10px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    qproperty-iconSize: 14px 14px;
+}
+
+QLabel[a_settingsChip="accent"], QPushButton[a_settingsChip="accent"] {
+    background: @cTheme.accentA16; /* mockup: accent 14% */
+    color: @cTheme.accent;
+}
+
+QLabel[a_settingsChip="success"], QPushButton[a_settingsChip="success"] {
+    background: @cTheme.successA12; /* mockup: green 16% */
+    color: @c.success;
+}
+
+QLabel[a_settingsChip="error"], QPushButton[a_settingsChip="error"] {
+    background: @cTheme.errorA12;
+    color: @c.error;
+}
+
+QLabel[a_settingsChip="neutral"], QPushButton[a_settingsChip="neutral"] {
+    background: @cTheme.fillNeutral;
+    color: @cTheme.textSecondary;
+}
+
+/* ---------------- Theme tiles ---------------- */
+/* Light / Dark / Ambient (WPSCAppearanceQuickButtons, 64 x 56 set by the view; mockup .tile): radius 8px, the field fill and
+   border, 12px secondary text; the selected tile - a 2px accent outline and accent text (icon: WPSCSettingsView::updateIcons). */
+WPSCSettingsView QToolButton[a_appearanceQuick=true] {
+    border: 1px solid @cTheme.transparentBg16;
+    border-radius: 8px;
+    padding: 5px 0px 3px 0px;
+    background: @cTheme.transparentBg4;
+    color: @cTheme.textSecondary;
+    font-size: 12px;
+}
+
+WPSCSettingsView QToolButton[a_appearanceQuick=true]:hover {
+    background: @cTheme.transparentBg8;
+    color: @cTheme.textDefault;
+}
+
+WPSCSettingsView QToolButton[a_appearanceQuick=true]:checked,
+WPSCSettingsView QToolButton[a_appearanceQuick=true]:checked:hover {
+    border: 2px solid @cTheme.accent;
+    padding: 4px 0px 2px 0px; /* the 1px wider border: the content stays in place */
+    background: @cTheme.transparentBg4;
+    color: @cTheme.accent;
+}

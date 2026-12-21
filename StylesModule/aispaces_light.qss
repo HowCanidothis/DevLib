@@ -190,4 +190,5 @@
 @import url("style/dock.qss");
 /* Web look overrides: last, so they win over the shared files */
 @import url("aispaces/web.qss");
+@import url("aispaces/settings.qss");
 @import url("aispaces/dialogs.qss");
