@@ -1,0 +1,134 @@
+/* Pop-ups and their button rows (tasks 04 and 08). Imported after web.qss: these rules win at equal specificity.
+   Colors and sizes are the theme tokens only (cTheme.*, cDialogBtn.* of aispaces_dark.qss / aispaces_light.qss). */
+
+/* ---------------- Windows 11 rounded pop-ups ----------------
+   WidgetsPopupDecorator (WidgetsModule/Utils) rounds the native window of dialogs, menus, combo box lists, tool tips and
+   tool windows with the DWM corner preference (Windows 11 only) and marks the window with a_nativeRounded=true. DWM clips
+   the corners and draws its own hairline edge and the shadow: a square 1px edge of our own would be cut at the corners.
+   Windows 10 and the translucent styled menus keep the rules of style.qss / web.qss. */
+QDialog[a_nativeRounded=true] {
+    border: none;
+}
+
+QMenu[a_nativeRounded=true] {
+    border: none;
+    border-radius: 0px;
+}
+
+/* The combo box list: the edge is drawn by the view inside the pop-up container (web.qss QComboBox QAbstractItemView). */
+QComboBoxPrivateContainer[a_nativeRounded=true] QAbstractItemView {
+    border: none;
+}
+
+/* ---------------- Dialog button roles ----------------
+   The dynamic property role (WidgetsPopupDecorator::SetButtonRole; QDialogButtonBox / QMessageBox buttons by their button
+   role): primary - the blue action, danger - the same button in red (delete, remove, discard), cancel - text only, a light
+   fill under the mouse. Cloud (Settings mockup .save / .cancel): 40px high, padding 0 24px, radius 10px, 15px semi-bold
+   (CSS 600 = QSS 500), no border; the letter spacing 0.5px is set in code (QSS has no letter-spacing).
+   Keyboard focus ring: 2px in the button color at 50%, around the fill. The ring band is a 2px margin (no focus) that turns
+   into a 2px border (focus): the outer size stays the same, the fill (background-clip padding under the ring) keeps its
+   place. The outer size is 44px: the button rows subtract the band from their gaps (WidgetsDialog: spacing 8 = 12 - 2 x 2).
+   A click does not focus these buttons (Qt::TabFocus, set in code), so the ring is for the keyboard only. */
+QPushButton[role="primary"],
+QPushButton[role="danger"],
+QPushButton[role="cancel"] {
+    min-height: @cDialogBtn.height;
+    max-height: @cDialogBtn.height;
+    margin: @cDialogBtn.ring;
+    padding: 0px @cDialogBtn.paddingH;
+    border: none;
+    border-radius: @cDialogBtn.radius;
+    font-size: @cDialogBtn.font;
+    font-weight: 500;
+}
+
+QPushButton[role="primary"]:focus,
+QPushButton[role="danger"]:focus,
+QPushButton[role="cancel"]:focus {
+    margin: 0px;
+    border-width: @cDialogBtn.ring;
+    border-style: solid;
+    border-radius: @cDialogBtn.radiusRing;
+    background-clip: padding;
+}
+
+/* Primary: the accent (Cloud primary). */
+QPushButton[role="primary"] {
+    color: @cTheme.onAccent;
+    background: @cTheme.accent;
+}
+
+QPushButton[role="primary"]:hover {
+    color: @cTheme.onAccent;
+    background: @cTheme.accentHover;
+}
+
+QPushButton[role="primary"]:pressed {
+    color: @cTheme.onAccent;
+    background: @cTheme.accentPressed;
+}
+
+QPushButton[role="primary"]:focus {
+    border-color: @cDialogBtn.primaryRing;
+}
+
+QPushButton[role="primary"]:disabled {
+    color: @cDialogBtn.onFilledDisabled;
+    background: @cDialogBtn.primaryDisabled;
+}
+
+/* Danger: the app danger red (cTheme.error). */
+QPushButton[role="danger"] {
+    color: @c.white;
+    background: @cTheme.error;
+}
+
+QPushButton[role="danger"]:hover {
+    color: @c.white;
+    background: @cTheme.errorHover;
+}
+
+QPushButton[role="danger"]:pressed {
+    color: @c.white;
+    background: @cTheme.errorPressed;
+}
+
+QPushButton[role="danger"]:focus {
+    border-color: @cDialogBtn.dangerRing;
+}
+
+QPushButton[role="danger"]:disabled {
+    color: @cDialogBtn.onFilledDisabled;
+    background: @cDialogBtn.dangerDisabled;
+}
+
+/* Cancel: no fill; white text in the dark modes, near-black in the light one. */
+QPushButton[role="cancel"] {
+    color: @cTheme.textDefault;
+    background: transparent;
+}
+
+QPushButton[role="cancel"]:hover {
+    color: @cTheme.textDefault;
+    background: @cDialogBtn.cancelHover;
+}
+
+QPushButton[role="cancel"]:pressed {
+    color: @cTheme.textDefault;
+    background: @cDialogBtn.cancelPressed;
+}
+
+QPushButton[role="cancel"]:focus {
+    border-color: @cDialogBtn.cancelRing;
+}
+
+QPushButton[role="cancel"]:disabled {
+    color: @cTheme.textDisabled;
+    background: transparent;
+}
+
+/* QDialogButtonBox and QMessageBox: Cancel on the left, the action on the right (the Windows order puts OK first).
+   5 = QDialogButtonBox::AndroidLayout: help / reset / apply / action, stretch, then reject, no, destructive, accept, yes. */
+QDialogButtonBox {
+    button-layout: 5;
+}

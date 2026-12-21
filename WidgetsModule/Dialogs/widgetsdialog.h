@@ -31,6 +31,7 @@ public:
     QAbstractButton* AddButton(const WidgetsDialogsManagerButtonStruct& b);
 
 private:
+    void applyButtonRoles(const QVector<QAbstractButton*>& sortedButtons);
     void paintEvent(QPaintEvent*) override;
     void keyPressEvent(QKeyEvent* e) override;
     // QDialog interface
@@ -41,6 +42,8 @@ private:
     Ui::WidgetsDialog *ui;
     QVector<QAbstractButton*> m_buttons;
     QHash<QAbstractButton*, QDialogButtonBox::ButtonRole> m_roles; // dialog role of a button: order and place in the row
+    QAbstractButton* m_cancelButton; // Esc: the first Reject / No button
+    QAbstractButton* m_defaultButton; // Enter: the blue action; a delete confirmation (red action only) - Cancel
     std::function<bool (qint32)> m_onDone;
     QWidget* m_content;
 };

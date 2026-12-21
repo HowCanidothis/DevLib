@@ -8,10 +8,13 @@
 #include <QBoxLayout>
 
 #include "WidgetsModule/Utils/widgethelpers.h"
+#include "WidgetsModule/Utils/widgetspopupdecorator.h"
 
 WidgetsDialog::WidgetsDialog(QWidget *parent) :
     Super(parent),
     ui(new Ui::WidgetsDialog),
+    m_cancelButton(nullptr),
+    m_defaultButton(nullptr),
     m_content(nullptr)
 {
     ui->setupUi(this);
@@ -53,6 +56,7 @@ void WidgetsDialog::Initialize(const std::function<bool (qint32)>& onDone, const
             ui->horizontalLayout->addWidget(button);
         }
     }
+    applyButtonRoles(sortedByRole);
     if(handler != nullptr) {
         handler(m_buttons);
     }
@@ -148,25 +152,64 @@ QAbstractButton* WidgetsDialog::AddButton(const WidgetsDialogsManagerButtonStruc
             done(index);
         });
     }
-    button->setDefault(true);
     return button;
+}
+
+void WidgetsDialog::applyButtonRoles(const QVector<QAbstractButton*>& sortedButtons)
+{
+    // Pop-up button row (styles: aispaces/dialogs.qss): Accept / Yes / Apply - the blue action, only the last
+    // (rightmost) one, other positive buttons take the Cancel style (one action per dialog); Destructive - the same button in
+    // red; Reject / No / Reset - text only. Action buttons (left edge, icon and text) keep their look.
+    using Role = WidgetsPopupDecorator::Role;
+    QAbstractButton* primary = nullptr;
+    m_cancelButton = nullptr;
+    for(auto* button : sortedButtons) {
+        const auto role = m_roles.value(button, QDialogButtonBox::AcceptRole);
+        if(WidgetsPopupDecorator::RoleFromDialogButtonRole(role) == Role::Primary) {
+            primary = button;
+        }
+        if(m_cancelButton == nullptr && (role == QDialogButtonBox::RejectRole || role == QDialogButtonBox::NoRole)) {
+            m_cancelButton = button;
+        }
+    }
+    for(auto* button : sortedButtons) {
+        auto role = WidgetsPopupDecorator::RoleFromDialogButtonRole(m_roles.value(button, QDialogButtonBox::AcceptRole));
+        if(role == Role::Primary && button != primary) {
+            role = Role::Cancel;
+        }
+        if(role != Role::None) {
+            WidgetsPopupDecorator::SetButtonRole(button, role);
+        }
+    }
+    // Enter: the blue action; a delete confirmation (red action, no blue one) - the safe Cancel
+    m_defaultButton = primary != nullptr ? primary : m_cancelButton;
+    if(m_defaultButton == nullptr && !m_buttons.isEmpty()) {
+        m_defaultButton = m_buttons.first();
+    }
+    auto* defaultButton = qobject_cast<QPushButton*>(m_defaultButton);
+    if(defaultButton != nullptr) {
+        defaultButton->setDefault(true);
+    }
 }
 
 void WidgetsDialog::keyPressEvent(QKeyEvent *e)
 {
     if (e->matches(QKeySequence::Cancel)) {
-        done(0);
+        // Esc is Cancel: the Cancel button result; a dialog without one closes with 0 as before
+        if(m_cancelButton != nullptr && m_cancelButton->isVisible() && m_cancelButton->isEnabled()) {
+            m_cancelButton->click();
+        } else {
+            done(0);
+        }
     } else if (!e->modifiers() || (e->modifiers() & Qt::KeypadModifier && e->key() == Qt::Key_Enter)) {
         switch (e->key()) {
         case Qt::Key_Enter:
         case Qt::Key_Return: {
-            for (auto* btn : m_buttons) {
-                auto pb = qobject_cast<QPushButton*>(btn);
-                if (pb->isDefault() && pb->isVisible()) {
-                    if (pb->isEnabled())
-                        pb->click();
-                    return;
+            if(m_defaultButton != nullptr && m_defaultButton->isVisible()) {
+                if(m_defaultButton->isEnabled()) {
+                    m_defaultButton->click();
                 }
+                return;
             }
         }
         break;

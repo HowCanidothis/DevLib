@@ -39,6 +39,7 @@
 #include <optional>
 
 #include "WidgetsModule/Components/componentplacer.h"
+#include "WidgetsModule/Utils/widgetspopupdecorator.h"
 
 #include "WidgetsModule/Dialogs/widgetsdebugjsondialog.h"
 
@@ -415,7 +416,9 @@ public:
                 break;
             }
             // Window flags are changed only before the native window is created, otherwise Qt recreates and hides it.
-            if(!menu->testAttribute(Qt::WA_WState_Created) && !menu->property("a_popup").toBool()) {
+            // Windows 11: menus stay opaque and get the native DWM rounding and shadow (WidgetsPopupDecorator)
+            if(!menu->testAttribute(Qt::WA_WState_Created) && !menu->property("a_popup").toBool()
+               && !WidgetsPopupDecorator::IsNativeRoundingAvailable()) {
                 menu->setWindowFlag(Qt::FramelessWindowHint, true);
                 menu->setWindowFlag(Qt::NoDropShadowWindowHint, true);
                 menu->setAttribute(Qt::WA_TranslucentBackground, true);

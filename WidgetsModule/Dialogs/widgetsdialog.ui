@@ -89,18 +89,18 @@
        <number>0</number>
       </property>
       <property name="rightMargin">
-       <number>0</number>
+       <number>10</number>
       </property>
       <property name="bottomMargin">
-       <number>0</number>
+       <number>13</number>
       </property>
       <item>
        <layout class="QHBoxLayout" name="horizontalLayout">
         <property name="spacing">
-         <number>12</number>
+         <number>8</number>
         </property>
         <property name="topMargin">
-         <number>6</number>
+         <number>14</number>
         </property>
         <item>
          <spacer name="horizontalSpacer">
