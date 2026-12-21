@@ -17,9 +17,12 @@ TreeBar[a_cloudMenu=true] QFrame#Header {
     border: none;
 }
 
-/* Peek of the collapsed menu (TreeBarPanelController, a_overlay): it lies over the work area and must stay opaque. */
-TreeBar[a_cloudMenu=true][a_overlay=true] {
-    background: @cTheme.background;
+/* Peek of the collapsed menu (TreeBarPanelController, TreeBar::SetOverlay): it lies over the work area and paints this opaque
+   surface itself - the Menus & drawers color, as the Cloud menu over the content; the sheet shadow under it is
+   WidgetsDrawerShadow. A plain TreeBar selector: the color does not wait for a selector to match again after the panel is moved
+   over the work area (WPS-3709 C3: the peek was transparent). */
+TreeBar {
+    qproperty-overlayColor: @cTheme.surfaceOverlay;
 }
 
 /* No panel edge: the splitter line between the menu and the work area goes away (the handle keeps its size to be grabbed);
