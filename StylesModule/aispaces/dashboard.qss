@@ -1,0 +1,149 @@
+/* Dashboard and widget card headers as AI Driller Cloud.
+   Imported after aispaces/web.qss: it wins over web.qss / style.qss / legacy.qss at equal specificity. No Cloud source was
+   available: the sizes are estimates from the Cloud screenshots, tokens cHeaderButton.*,
+   cCardHeader.*, cCounter.*, cDashboard.* (aispaces_dark.qss / aispaces_light.qss, the same values in both modes).
+   Font weights: Cloud 600 -> QSS 500 (SemiBold), Cloud 700 -> QSS 600 (Bold); never 700 (Titillium Black in Qt 5). */
+
+/* ---------------- 1. Header text buttons ("+ Add Widgets", "Customize", "+ Add AC Offset") ----------------
+   One shared look: the property a_headerText (WPSCHeaderTextButton::Apply, which also sets the open letter spacing and draws
+   the icon at the left of its box - the box wider than the icon is the Cloud ~12px icon -> text gap). The id selectors of the
+   Dashboard bar are listed only to outweigh the older aispaces/legacy.qss rule of those two buttons (font 14px normal), and the
+   WPSCViewHeader one the "Add AC Offset" 12px of web.qss. Background: none, the hover / open plate of the existing rules. */
+QAbstractButton[a_headerText="true"],
+WPSCViewHeader QAbstractButton[a_headerText="true"],
+WPSCDashboardBar QPushButton#BtnAddWidgets,
+WPSCDashboardBar QPushButton#BtnCustomize {
+    font-size: @cHeaderButton.fontSize;
+    font-weight: @cHeaderButton.fontWeight;
+    qproperty-iconSize: @cHeaderButton.iconBox @cHeaderButton.iconSize;
+}
+
+/* Cloud: ~36-40px between the header buttons (8px plate padding + this margin + 8px). */
+WPSCDashboardBar QPushButton#BtnCustomize {
+    margin-left: @cHeaderButton.gap;
+}
+
+/* ---------------- 2. Count chip (the badge of ButtonRole::AddIconCounter: "+ Add AC Offset 24") ----------------
+   A pill that grows with the number: one digit - a circle of the badge height (cControl.counterSize), two digits - wider; the
+   orange fill, a bold white number. The button keeps room for it in its right padding (WPSCAddItemWidget sets a_counterDigits):
+   the chip, ~8px after the text, cControl.padding from the right edge (the badge margin). */
+QAbstractButton[a_control="8"] QLabel[a_counter=true] {
+    min-width: @cCounter.minContent;
+    max-width: 64px;
+    padding: 0px @cCounter.paddingH;
+    font-weight: @cCounter.fontWeight;
+    color: @cCounter.text;
+    background: @cCounter.fill;
+}
+
+QAbstractButton[a_control="8"] {
+    padding-right: @cCounter.room1;
+}
+
+QAbstractButton[a_control="8"][a_counterDigits="2"] {
+    padding-right: @cCounter.room2;
+}
+
+/* ---------------- 3. Widget card header (WPSCViewHeader: Vertical Section, Plan View, Surveys, ... every DD widget) ----------------
+   Row 1: the title ~22px from the card edge and lower in the card (Cloud ~28px to the title), bold 20px with a tight tracking
+   (code); the info mark bold and white; row 2 ~16px under the title: the dim "Reference:" caption and the dark pills. */
+WPSCViewHeader QFrame#ViewHeaderTitleRow {
+    padding-top: @cCardHeader.top;
+}
+
+WPSCViewHeader QLabel#ViewHeaderTitle {
+    padding-left: @cCardHeader.titleLeft;
+    font-size: @cCardHeader.titleSize;
+    font-weight: @cCardHeader.titleWeight;
+}
+
+WPSCViewHeader QLabel#ViewHeaderInfo {
+    font-size: @cCardHeader.infoSize;
+    font-weight: 600;
+    color: @cCardHeader.infoColor;
+}
+
+WPSCViewHeader QFrame#ViewHeaderReferenceRow {
+    padding-top: @cCardHeader.referenceTop;
+}
+
+WPSCViewHeader QLabel#ViewHeaderFieldLabel {
+    font-size: @cCardHeader.chipFont;
+    color: @cCardHeader.caption;
+}
+
+WPSCViewHeader QLabel#ViewHeaderFieldValue {
+    min-height: @cCardHeader.chipHeight;
+    max-height: @cCardHeader.chipHeight;
+    padding: 0px @cCardHeader.chipPadding;
+    border-radius: @cCardHeader.chipRadius;
+    font-size: @cCardHeader.chipFont;
+    color: @cCardHeader.chipText;
+    background: @cCardHeader.chipFill;
+}
+
+/* The Reference / VS Azimuth selectors of row 2 keep their menus (clickable as before); the same pill. Hover / open: the hover
+   plate (the role rule of style.qss would lose to the fill below otherwise). Read-only (disabled): the same pill, readable. */
+WPSCViewHeader QFrame#ViewHeaderReferenceRow QPushButton[a_control="10"] {
+    min-height: @cCardHeader.chipHeight;
+    max-height: @cCardHeader.chipHeight;
+    padding-left: @cCardHeader.chipPadding;
+    border: none;
+    border-radius: @cCardHeader.chipRadius;
+    font-size: @cCardHeader.chipFont;
+    color: @cCardHeader.chipText;
+    background: @cCardHeader.chipFill;
+}
+
+WPSCViewHeader QFrame#ViewHeaderReferenceRow QPushButton[a_control="10"]:hover,
+WPSCViewHeader QFrame#ViewHeaderReferenceRow QPushButton[a_control="10"]:pressed,
+WPSCViewHeader QFrame#ViewHeaderReferenceRow QPushButton[a_control="10"]:open {
+    color: @cTheme.textDefault;
+    background: @cTheme.hoverBg;
+}
+
+WPSCViewHeader QFrame#ViewHeaderReferenceRow QPushButton[a_control="10"]:disabled {
+    color: @cCardHeader.chipText;
+    background: @cCardHeader.chipFill;
+}
+
+/* ---------------- 4. Widget hover toolbar (offsets, download, gear, menu) ----------------
+   Cloud: ~22px icons ~40px apart (22 + 2 x 9); the divider ~20px from its neighbours. The compact header keeps its smaller
+   buttons (web.qss WPSCViewHeader[a_compact] rules are more specific). The icons themselves are the AI Spaces ones. */
+WPSCViewHeader QPushButton[a_control="1"] {
+    padding: @cCardHeader.toolPadding;
+    qproperty-iconSize: @cCardHeader.toolIcon @cCardHeader.toolIcon;
+}
+
+WPSCViewHeader QFrame[VSeparator=true] {
+    margin: 0px @cCardHeader.dividerMargin;
+}
+
+/* ---------------- 5. Dashboard title row ("Dashboard ▾", pin, ⋮, the pinned dashboards) ----------------
+   Cloud "AC Dashboard": ~24px regular. The pinned templates (WPSCTemplateControls::CreatePinnedStrip, a_dashboardPill) are the
+   Cloud saved-dashboard pills: dark rounded, ~16px grey text, ~10 x 18 padding; the active one pressed. */
+WPSCDashboardBar QPushButton#BtnChangeViewTemplateId {
+    font-size: @cDashboard.titleSize;
+    font-weight: normal;
+}
+
+WPSCDashboardBar QPushButton[a_dashboardPill="true"] {
+    min-height: @cDashboard.pillHeight;
+    max-height: @cDashboard.pillHeight;
+    padding: 0px @cDashboard.pillPadding;
+    margin-left: 8px;
+    border: none;
+    border-radius: @cRadius.1;
+    font-size: @cHeaderButton.fontSize;
+    color: @cTheme.textSecondary;
+    background: @cDashboard.pillFill;
+}
+
+WPSCDashboardBar QPushButton[a_dashboardPill="true"]:hover {
+    color: @cTheme.textDefault;
+}
+
+WPSCDashboardBar QPushButton[a_dashboardPill="true"]:checked {
+    color: @cTheme.textDefault;
+    background: @cTheme.accentA24;
+}

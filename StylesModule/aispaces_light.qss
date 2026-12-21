@@ -159,6 +159,40 @@
 @resource.2::/aispaces/res;
 /* Cloud left menu: left menu search box border, aispaces/menu.qss */
 @cNav.searchBorder: rgba(0, 0, 0, 0.38);
+/* Cloud dashboard and widget card headers, aispaces/dashboard.qss (estimates from screenshots) */
+@cHeaderButton.fontSize: 16px;
+@cHeaderButton.fontWeight: 500;
+@cHeaderButton.iconSize: 18px;
+@cHeaderButton.iconBox: 26px;
+@cHeaderButton.gap: 20px;
+@cCounter.minContent: 8px;
+@cCounter.paddingH: 6px;
+@cCounter.fontWeight: 600;
+@cCounter.text: @c.white;
+@cCounter.fill: @cTheme.warning;
+@cCounter.room1: 36px;
+@cCounter.room2: 46px;
+@cCardHeader.top: 6px;
+@cCardHeader.titleLeft: 10px;
+@cCardHeader.titleSize: 20px;
+@cCardHeader.titleWeight: 600;
+@cCardHeader.infoSize: 18px;
+@cCardHeader.infoColor: @cTheme.textDefault;
+@cCardHeader.referenceTop: 4px;
+@cCardHeader.caption: @cTheme.textDisabled;
+@cCardHeader.chipHeight: 28px;
+@cCardHeader.chipPadding: 12px;
+@cCardHeader.chipRadius: 14px;
+@cCardHeader.chipFont: 14px;
+@cCardHeader.chipText: @cTheme.textSecondary;
+@cCardHeader.chipFill: @cTheme.transparentBg8;
+@cCardHeader.toolIcon: 22px;
+@cCardHeader.toolPadding: 9px;
+@cCardHeader.dividerMargin: 12px;
+@cDashboard.titleSize: 24px;
+@cDashboard.pillHeight: 36px;
+@cDashboard.pillPadding: 18px;
+@cDashboard.pillFill: @cTheme.fillNeutral;
 /* Pop-up button row (aispaces/dialogs.qss): Cloud .save / .cancel of the Settings mockup */
 @cDialogBtn.height: 40px; /* the fill height (content, no vertical padding) */
 @cDialogBtn.paddingH: 24px;
@@ -194,4 +228,5 @@
 @import url("aispaces/web.qss");
 @import url("aispaces/menu.qss");
 @import url("aispaces/settings.qss");
+@import url("aispaces/dashboard.qss");
 @import url("aispaces/dialogs.qss");

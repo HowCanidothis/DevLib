@@ -42,6 +42,7 @@
         <file>aispaces/web.qss</file>
         <file>aispaces/menu.qss</file>
         <file>aispaces/settings.qss</file>
+        <file>aispaces/dashboard.qss</file>
         <file>aispaces/dialogs.qss</file>
         <file>aispaces/res/logo.svg</file>
         <file>aispaces_dark.qss</file>

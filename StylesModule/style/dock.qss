@@ -78,6 +78,7 @@ DockTabBar {
     qproperty-labelPadding: 12;
     qproperty-iconSpacing: 6;
     qproperty-labelTopMargin: 4;
+    qproperty-firstTabMargin: 6; /* = DockTabBar::tab:top:first margin-left below: full tab names */
 }
 
 /* Tabs of a dock area (Figma "Projections | Survey | Plan"): height cDock.tabHeight, padding cDock.tabPaddingLeft / cControl.spacing,
