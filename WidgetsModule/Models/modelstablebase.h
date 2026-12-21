@@ -510,8 +510,11 @@ public:
                     }
                 }
                 switch(role) {
-                // Placeholder of an empty input cell of the append row: a dimmed dash in the middle of the cell, on the row
-                // background (no cell tint: the row stays quiet, Cloud has no placeholder row; it is still editable).
+                // Placeholder of an empty input cell of the append row: a dimmed dash in the middle of the cell. The cell has the
+                // tint of an editable cell (as the append row of Surveys, WPSModel): every input table marks its input cells the
+                // same way.
+                case Qt::BackgroundRole: return SharedSettings::GetInstance().StyleSettings.EnabledTableCellColor.Native();
+                case BackgroundAltRole: return SharedSettings::GetInstance().StyleSettings.EnabledTableCellAltColor.Native();
                 case Qt::DisplayRole: return DASH;
                 case Qt::TextAlignmentRole: return Qt::AlignCenter;
                 case Qt::ForegroundRole: return ModelsAppendRowPlaceholderColor();
