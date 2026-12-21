@@ -149,9 +149,6 @@
      </item>
      <item>
       <widget class="QPushButton" name="BtnClear">
-       <property name="a_control" stdset="0">
-        <number>1</number>
-       </property>
        <property name="toolTip">
         <string>Clear Resolved</string>
        </property>
