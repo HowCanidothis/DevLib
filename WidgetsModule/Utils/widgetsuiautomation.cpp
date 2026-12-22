@@ -3,7 +3,8 @@
 #include <QCoreApplication>
 #include <QWidget>
 
-// A build can drop the server entirely with DEFINES += WIDGETS_NO_UI_AUTOMATION (e.g. shipped release builds).
+// A build drops the server entirely with DEFINES += WIDGETS_NO_UI_AUTOMATION: WidgetsModule.pri sets it for release builds
+// (R1-62: only debug and profile builds have it).
 #if defined(QT_NETWORK_LIB) && __has_include(<qpa/qwindowsysteminterface.h>) && !defined(WIDGETS_NO_UI_AUTOMATION)
 #define WIDGETS_UI_AUTOMATION_ENABLED
 #endif
