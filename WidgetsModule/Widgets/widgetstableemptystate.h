@@ -25,6 +25,7 @@ struct WidgetsEmptyStateContent
     // The button runs action; plusIcon: "+ Add ..." (the plus icon of ButtonRole::AddIconAccented), else ButtonRole::Save.
     WidgetsEmptyStateContent& SetButton(const FTranslationHandler& text, const FAction& action, bool plusIcon = false);
     // "+ <text>": the same action as the Add button of the view header (a click on it) and enabled with it (lock, read-only).
+    // A header button with a menu (QPushButton / QToolButton::setMenu) shows that menu under the header button (showMenu).
     WidgetsEmptyStateContent& SetAddButton(const FTranslationHandler& text, QAbstractButton* headerButton);
     // The button is enabled while this one is (the header button it repeats); nullptr - always enabled.
     WidgetsEmptyStateContent& SetEnabledFrom(QAbstractButton* button);

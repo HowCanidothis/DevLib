@@ -6,6 +6,8 @@
 #include <QEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <QToolButton>
+#include <QMenu>
 #include <QApplication>
 #include <QMouseEvent>
 
@@ -56,9 +58,24 @@ WidgetsEmptyStateContent& WidgetsEmptyStateContent::SetAddButton(const FTranslat
     Q_ASSERT(headerButton != nullptr);
     QPointer<QAbstractButton> guarded(headerButton);
     SetButton(text, [guarded]{
-        if(!guarded.isNull()) {
-            guarded->click(); // the header action (a disabled button does nothing)
+        if(guarded.isNull() || !guarded->isEnabled()) {
+            return; // a disabled header button does nothing
         }
+        // A drop-down header button (setMenu: Well Design "+ Add Section") opens its own menu under the HEADER button, as a
+        // click on it does (BHA / Casing "+ Add Item": the click connector pops the popup under the header button); the empty
+        // state never pops a copy of the menu under its own button.
+        if(auto* pushButton = qobject_cast<QPushButton*>(guarded.data())) {
+            if(pushButton->menu() != nullptr) {
+                pushButton->showMenu();
+                return;
+            }
+        } else if(auto* toolButton = qobject_cast<QToolButton*>(guarded.data())) {
+            if(toolButton->menu() != nullptr) {
+                toolButton->showMenu();
+                return;
+            }
+        }
+        guarded->click(); // the header action
     }, true);
     return SetEnabledFrom(headerButton);
 }
