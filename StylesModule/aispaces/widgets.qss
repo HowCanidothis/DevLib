@@ -176,3 +176,43 @@ QLabel#TableEmptyStateAction {
     color: @cTheme.accent;
     background: transparent;
 }
+
+/* ---------------- View mode tabs ---------------- */
+/* R1-20: the mode tabs of the AC Report / Boundary Proximity windows (QPushButton#ViewModeTab in ModeStrip:
+   WPSCAnticollisionReportView, WPSCBoundaryProximityView), as the tabs of the Cloud Anti-Collision page: text tabs (v-tab 28px,
+   px-3, 12px), the shown one primary-tonal (primary 24%, accent text, as the tonal chips), no grey segment buttons. */
+QPushButton#ViewModeTab {
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    min-height: 28px;
+    max-height: 28px;
+    padding: 0px 12px;
+    font-size: 12px;
+    color: @cTheme.textSecondary;
+}
+
+QPushButton#ViewModeTab:hover {
+    background: @cTheme.hoverBg;
+}
+
+QPushButton#ViewModeTab:checked,
+QPushButton#ViewModeTab:checked:hover {
+    background: @cWeb.primary24;
+    color: @cTheme.accent;
+}
+
+/* R1-20 (22.12.2026): the view tabs of the DD page header (2D / 3D View; the Anti-Collision / Boundary Proximity modes) - the
+   shown one primary-tonal, as the Cloud page tabs (the same look as ViewModeTab). The #DDPageTabs id makes the rule more
+   specific than the web.qss one, which is imported later. */
+WPSCDDPageHeader QWidget#DDPageTabs QPushButton#DDPageTab:checked,
+WPSCDDPageHeader QWidget#DDPageTabs QPushButton#DDPageTab:checked:hover {
+    background: @cWeb.primary24;
+    color: @cTheme.accent;
+}
+
+/* R1-20 / WP-14: the calculation line at the top of a card (WPSCCardProgressLine; Cloud v-progress-linear color="primary",
+   the track is the same colour at 24%). */
+WPSCCardProgressLine {
+    qproperty-color: @cTheme.accent;
+}
