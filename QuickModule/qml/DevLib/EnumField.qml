@@ -25,6 +25,9 @@ ColumnLayout {
     // false - read-only (a locked form, Cloud readonly): the value is shown, the list does not open; unlike enabled: false
     // (an inactive field: dimmed) a read-only tile keeps the normal contrast without the hover fill and the focus border
     property bool editable: true
+    // R1-82: the hint over a field made read-only by the padlock of its form (editable: false on an enabled field; the computed fields
+    // are enabled: false and get none). Set it empty for a field read-only for another reason.
+    property string lockedToolTip: qsTr("Locked %1 click the padlock to edit").arg("\u2014")
 
     readonly property bool bound: !!field
 
@@ -82,6 +85,10 @@ ColumnLayout {
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontText
         focusPolicy: root.editable ? Qt.StrongFocus : Qt.NoFocus
+        // R1-82: the padlock hint while the form is locked (lockedToolTip)
+        ToolTip.visible: hovered && !root.editable && enabled && root.lockedToolTip !== ""
+        ToolTip.text: root.lockedToolTip
+        ToolTip.delay: 500
         // Disabled tile: one dimming of the whole tile (fill, caption, value, arrow), as the Widgets tile
         opacity: root.filled && !enabled ? Theme.disabledOpacity : 1.0
         // Read-only: the keys do not change the item
