@@ -75,8 +75,10 @@ WPSCSpaceStyleTreeView {
     qproperty-arrowMarginRight: @cControl.iconPaddingN;
 }
 
-/* "+ Add Widgets" popup inside its rounded menu (WPSCDDAddWidgetsPopup): no square fill over the menu corners (SD3-06) */
-QWidget#AddWidgetsPopup {
+/* "+ Add Widgets" popup inside its rounded menu (WPSCDDAddWidgetsPopup) and the "+ Add Item" list (WidgetsSearchPopup): no square
+   fill over the menu corners (SD3-06) */
+QWidget#AddWidgetsPopup,
+QWidget#SearchPopup {
     background: transparent;
 }
 
