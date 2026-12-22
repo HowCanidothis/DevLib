@@ -1049,8 +1049,11 @@ QFrame#WellPlanningPathRow QPushButton#BtnWellPlanningTree {
 }
 
 /* Coordinator merge (16.12.2026) of the agents' notes F and C. */
-/* The web button-square of the trajectory toolbars (WPSCToolProgramButtons, the gear, Wellplaning, Thread Targets): a tonal
-   36px icon button. */
+/* The web button-square of the trajectory toolbars (WPSCToolProgramButtons, the gear, Wellplaning, Thread Targets): a 36px icon
+   button with no fill of its own (22.12.2026: the surface fill read as a dark box on the card sheen of the header). Cloud: the
+   buttons sit in the BaseWrapper v-toolbar (BaseWrapper.vue:52-57, 140), whose defaults make every v-btn variant="text" (vuetify
+   3.13.8 VToolbar.js:94-98) - transparent (VBtn.css:119-122) over the transparent toolbar (BaseWrapper.vue:540-545); hover is
+   the currentColor overlay at hover-opacity 0.04 (VBtn.css:94-95, theme.js:43/80); radius 8px (ai-global.scss:102-104). */
 QPushButton[a_tonal=true] {
     min-width: 36px;
     max-width: 36px;
@@ -1058,11 +1061,11 @@ QPushButton[a_tonal=true] {
     max-height: 36px;
     padding: 0px;
     border: none;
-    border-radius: 4px;
-    background: @cTheme.surface;
+    border-radius: 8px;
+    background: transparent;
 }
 QPushButton[a_tonal=true]:hover {
-    background: @cTheme.surfaceHover;
+    background: @cTheme.transparentBg4;
 }
 QPushButton[a_tonal=true]:checked {
     background: @cTheme.accentA24; /* the web selected button: primary 24% */
