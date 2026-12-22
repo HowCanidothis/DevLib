@@ -37,7 +37,7 @@ MainProgressBar::MainProgressBar(const QSet<Name>& processIds, QWidget* parent, 
             return;
         }
         if(value.IsShouldStayVisible()) {
-            m_activeProcesses.insert(process);
+            m_activeProcesses.insert(process, value.Id);
         } else {
             m_activeProcesses.remove(process);
         }
@@ -82,4 +82,18 @@ MainProgressBar::~MainProgressBar()
 void MainProgressBar::SetProcessIds(const QSet<Name>& processIds)
 {
     m_processIds = processIds;
+    // The processes of the former ids are not shown any more: their end comes under an id this bar no longer listens to, so
+    // kept in the count they held the spinner forever (a view rebound to another source while that source was calculating).
+    bool removed = false;
+    for(auto it = m_activeProcesses.begin(); it != m_activeProcesses.end();) {
+        if(m_processIds.contains(it.value())) {
+            ++it;
+        } else {
+            it = m_activeProcesses.erase(it);
+            removed = true;
+        }
+    }
+    if(removed) {
+        setVisible(!m_activeProcesses.isEmpty());
+    }
 }
