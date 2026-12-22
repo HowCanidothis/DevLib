@@ -2,8 +2,9 @@
    Imported after web.qss. Scope: TreeBar[a_cloudMenu=true] - TreeBar sets the property in Drilling Intelligence (DD Space) and
    Engineering only, so the Well Planning tree card (TreeBar[a_wellPlanning=true], web.qss) keeps its look. The rail of the
    collapsed DD Space menu (QFrame#TreeBarRail) follows the tree rows so its icons stay where the tree icons are.
-   Sizes are Cloud measured on screenshots at the same scale (estimates): Cloud row pitch 1.32x and text 1.25x of the old
-   40px rows with 14px text. Comments in English only, without the at sign. */
+   Sizes come from the Cloud source (aid-web-vision-app: components/AppSidebarLeft/appSidebarLeft.vue,
+   components/TreeMenu/TreeMenu.vue, sass/vuetify-settings.scss, plugins/vuetify.ts) and the Vuetify 3.13.8 defaults they keep.
+   Comments in English only, without the at sign. */
 
 /* ---------------- Panel: no fill, the window background (and the Ambient glow) shows through ---------------- */
 TreeBar[a_cloudMenu=true],
@@ -32,14 +33,21 @@ QSplitter[a_cloudMenu=true]::handle:horizontal {
 }
 
 /* ---------------- Search: one outlined box with the magnifier inside (Cloud "Search Menu") ---------------- */
-/* Same width as the rows (TreeBar: the row inset on the left, the view padding on the right); 40px high as before. */
+/* Same width as the rows (TreeBar: the row inset on the left, the view padding on the right). Cloud v-text-field outlined
+   compact: 34px high (appSidebarLeft.vue:234; QSS min-height is the contents height, plus the 1px borders), radius 8
+   (Vuetify $field-border-radius = $border-radius-root 8px, vuetify-settings.scss:5), text 1rem = 14px (appSidebarLeft.vue:241),
+   magnifier 1.5rem = 21px (:248) 8px from the field edge (:239), text 8px after it (:245) - 37px from the edge.
+   Qt puts the leading action at iconSize / 4 in a box of iconSize + 6 (icon at 5 + 3 = 8) and the text 2px after that box:
+   border 1 + padding 2 + 32 + 2 = 37. */
 TreeBar[a_cloudMenu=true] QLineEdit#SearchEdit {
+    min-height: 32px;
+    max-height: 32px;
     border: 1px solid @cNav.searchBorder;
-    border-radius: @cRadius.1; /* Cloud: about 8px */
+    border-radius: @cRadius.1;
     background: transparent;
-    padding-left: 6px;
-    font-size: 17px; /* the row text size */
-    icon-size: 24px; /* Cloud magnifier */
+    padding-left: 2px;
+    font-size: @cFont.text;
+    icon-size: 21px;
 }
 
 TreeBar[a_cloudMenu=true] QLineEdit#SearchEdit:hover {
@@ -51,36 +59,58 @@ TreeBar[a_cloudMenu=true] QLineEdit#SearchEdit:focus {
 }
 
 /* ---------------- Rows (WPSCSpaceTreeDelegate) ---------------- */
-/* Row 52 = highlight 48 (Cloud: the selected Dashboards plate) + highlightSpacing 4; the icon is centered in a square of the
-   highlight height, so the icon column moves with it; the rail is rowInset 8 + 48 + view padding 8 = 64 wide.
-   Selected: selectionBg (Cloud #24435E in dark: accent 30% over the background), radius cRadius.1n - as before.
-   Dividers: a tint of the background (white / black 12%), so they read on Ambient too. */
+/* Cloud v-list density compact (TreeMenu.vue:138): the item plate is 40 high (Vuetify $list-item-one-line-min-height 48 +
+   compact -2 * $spacer 4), plates 4px apart (TreeMenu.vue:285): row 44 = highlight 40 + highlightSpacing 4. Plate radius 8
+   (VListItem rounded, plugins/vuetify.ts:70-71; $border-radius-root 8px, vuetify-settings.scss:5) = cRadius.1n of style.qss.
+   Icon 20 (Vuetify default icon size, vuetify-settings.scss:35) in the middle of the plate square: 10px from the plate edge as
+   Cloud padding-left 10 (appSidebarLeft.vue:180). Text 1rem = 14px (Vuetify list-item-title = body-1 1rem, font-size-root
+   14px vuetify-settings.scss:6); the weight stays normal: Cloud asks 500 (appSidebarLeft.vue:190) but loads only the Regular
+   face (assets/fonts/fonts.scss:1-9), so the browser draws Regular, and Qt 5 would map 500 to SemiBold.
+   The rail is rowInset 8 + 40 + view padding 8 = 56: Vuetify rail width 56 (no rail-width in appSidebarLeft.vue:2-11), the
+   plates 8px from the drawer edges (appSidebarLeft.vue:179).
+   Selected: selectionBg (Cloud #24435E in dark: accent 30% over the background).
+   Dividers: a tint of the background (white / black 12%: v-divider border opacity .12), so they read on Ambient too. */
 TreeBar[a_cloudMenu=true] WPSCSpaceStyleTreeView,
 QFrame#TreeBarRail WPSCSpaceStyleTreeView {
     background: transparent;
     border: none;
-    font-size: 17px;
-    qproperty-rowHeight: 52;
+    font-size: @cFont.text;
+    qproperty-rowHeight: 44;
     qproperty-highlightSpacing: 4;
-    qproperty-iconSize: 24px 24px;
+    qproperty-iconSize: @cControl.iconSize @cControl.iconSize;
+    /* Sub-items: the plate 24px right of the parent plate (.v-list-group__items padding-left 24, appSidebarLeft.vue:172-173);
+       no QTreeView indentation, the whole indent is the child highlight inset (the icon 10px into the plate, Cloud 8 + 3:
+       vuetify-settings.scss:14, appSidebarLeft.vue:198). */
+    qproperty-indentation: 0;
+    qproperty-childHighlightInset: 24;
     qproperty-separatorColor: @cTheme.transparentBg12;
-    qproperty-separatorSpacing: 10; /* Cloud: about 10px from the line to the plates above and below */
-    /* Folder chevron and the pin button in one column: centers 22px from the row edge (chevron 11 + 22 / 2; pin button
-       6 + 32 / 2, its 20px icon inset by cControl.iconPadding) */
-    qproperty-arrowSize: 22;
-    qproperty-arrowMarginRight: 11;
-    qproperty-rowButtonsMargin: 6;
+    qproperty-separatorSpacing: 12; /* v-divider my-2 (TreeMenu.vue:3) + the 4px gap of the next item (TreeMenu.vue:285) */
+    /* Folder chevron: the Vuetify append icon 20px at the item padding-right 8 ($list-item-padding, vuetify-settings.scss:14);
+       the bookmark button 28 (TreeMenu.vue:82) at the same padding. */
+    qproperty-arrowSize: 20;
+    qproperty-arrowMarginRight: 8;
+    qproperty-rowButtonsMargin: 8;
+    /* Bookmarks: the 2px line (TreeMenu.vue:296); on hover the plate padding goes (pl-0, TreeMenu.vue:59) and the 16px drag
+       handle (TreeMenu.vue:33) stands at the plate edge before the icon: the icon 16 instead of 10 from the plate edge. */
+    qproperty-pinnedLineWidth: 2;
+    qproperty-bookmarkGripLeft: 8;
+    qproperty-bookmarkContentShift: 6;
 }
 
 QFrame#TreeBarRail {
-    min-width: 64px;
-    max-width: 64px;
+    min-width: 56px;
+    max-width: 56px;
 }
 
-/* Pin button of a page row (WPSCDDSpaceView): Cloud bookmark icon 20px; the delegate draws the pinned icon at the same size
-   (QAbstractButton::iconSize) when the button is hidden. */
+/* Pin button of a page row (WPSCDDSpaceView): Cloud v-btn size 28 with a 16px bookmark icon (TreeMenu.vue:82, :88) - the
+   icon button of style.qss (icon + 2 * cControl.iconPadding 6) with a 16px icon; the delegate draws the pinned icon at the
+   same size (QAbstractButton::iconSize) when the button is hidden. */
 QFrame#WPSCDDSpaceViewFavoritePane QPushButton#BtnFavorite {
-    qproperty-iconSize: 20px 20px;
+    qproperty-iconSize: 16px 16px;
+    min-width: 16px;
+    min-height: 16px;
+    max-width: 16px;
+    max-height: 16px;
 }
 
 /* ---------------- Top bar ---------------- */
