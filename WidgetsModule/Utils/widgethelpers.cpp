@@ -2121,6 +2121,9 @@ private:
         if(!lineEdit->isClearButtonEnabled() || lineEdit->isReadOnly() || !lineEdit->isEnabled() || lineEdit->text().isEmpty()) {
             return false;
         }
+        if(lineEdit->echoMode() != QLineEdit::Normal) {
+            return false; // password fields: Esc must not wipe a typed password
+        }
         auto* completer = lineEdit->completer();
         if(completer != nullptr && completer->popup() != nullptr && completer->popup()->isVisible()) {
             return false; // Esc closes the popup first

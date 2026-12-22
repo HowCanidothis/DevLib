@@ -95,6 +95,16 @@ WidgetsProjectsTreeView {
     selection-background-color: transparent;
 }
 
+/* Folder arrow of the selected row in the selection text color, as the icon and the title of the row (R1-47: the gray
+   arrow was hard to see on the filled light selection). */
+WidgetsProjectsTreeView::branch:has-children:closed:selected {
+    image: url("@cPath/arrow-right-selected.svg");
+}
+
+WidgetsProjectsTreeView::branch:has-children:open:selected {
+    image: url("@cPath/arrow-down-selected.svg");
+}
+
 /* ---------------- Empty state (WPSCEmptyState) ---------------- */
 /* Placeholder over an empty area: the work area without data (MainWindow), Dashboard without a template.
    Illustration lines take the title color. */
