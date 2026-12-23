@@ -495,8 +495,8 @@ WidgetsColumnLayoutResult WidgetsColumnLayout::ComputeWidths(const QVector<Widge
         if(freeWidth <= 0) {
             return;
         }
-        if(noRecords) {
-            // c) Titles only (DR3-07): evenly over every non-control column, the rounding remainder to the first
+        if(noRecords || mode == WidgetsColumnLayoutMode::Fill) {
+            // c) Titles only (DR3-07) or Fill: evenly over every non-control column, the rounding remainder to the first
             QVector<qint32> receivers;
             for(const qint32 i : visualOrder) {
                 if(!columns.at(i).Fixed && columns.at(i).Kind != WidgetsColumnKind::Control) {
@@ -913,6 +913,8 @@ QStringList WidgetsColumnLayout::SelfTest()
         QVector<WidgetsColumnLayoutInput> columns{ number(0, 80, 60, 80), number(1, 300, 60, 80) };
         const auto r = ComputeWidths(columns, 1000, 0, false);
         check(r.Widths.at(0) == 120 && r.Widths.at(1) == 396, QString("6: number growth %1 %2").arg(r.Widths.at(0)).arg(r.Widths.at(1)));
+        const auto fill = ComputeWidths(columns, 1000, 0, false, WidgetsColumnLayoutMode::Fill);
+        check(fill.Widths.at(0) == 390 && fill.Widths.at(1) == 610, QString("6: fill %1 %2").arg(fill.Widths.at(0)).arg(fill.Widths.at(1)));
     }
     // 7. Text growth stops at Max, the rest goes to the numbers
     {
@@ -1002,7 +1004,7 @@ WidgetsColumnLayoutMode WidgetsColumnLayout::GetMode() const
     if(model != nullptr && model->property(WidgetProperties::InvertedModel).toBool()) {
         return WidgetsColumnLayoutMode::Transposed;
     }
-    return WidgetsColumnLayoutMode::Content;
+    return m_params.LayoutMode;
 }
 
 void WidgetsColumnLayout::SetRowPaneReserve(qint32 reserve)
@@ -1661,7 +1663,7 @@ void WidgetsColumnLayout::runPass()
         qint32 minimum;
         qint32 maximum;
         qint32 natural; // the narrowest a column of this kind may become by the layout (Number: values whole)
-        if(kind.Kind == WidgetsColumnKind::Text && mode == WidgetsColumnLayoutMode::Content) {
+        if(kind.Kind == WidgetsColumnKind::Text && mode != WidgetsColumnLayoutMode::Transposed) {
             const qint32 textValues = qMin(values, TextValueCap);
             minimum = minWidth > 0 ? minWidth : TextMin;
             maximum = maxWidth > 0 ? maxWidth : TextMax;

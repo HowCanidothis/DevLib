@@ -46,7 +46,8 @@ QAbstractButton[a_control="8"][a_counterDigits="2"] {
 
 /* ---------------- 3. Widget card header (WPSCViewHeader: Vertical Section, Plan View, Surveys, ... every DD widget) ----------------
    Row 1: the title ~22px from the card edge and lower in the card (Cloud ~28px to the title), bold 20px with a tight tracking
-   (code); the info mark bold and white; row 2 ~16px under the title: the dim "Reference:" caption and the dark pills. */
+   (code); the info mark: the web icon on the baseline of the title (web.qss); row 2 ~16px under the
+   title: the dim "Reference:" caption and the dark pills. */
 WPSCViewHeader QFrame#ViewHeaderTitleRow {
     padding-top: @cCardHeader.top;
 }
@@ -55,12 +56,6 @@ WPSCViewHeader QLabel#ViewHeaderTitle {
     padding-left: @cCardHeader.titleLeft;
     font-size: @cCardHeader.titleSize;
     font-weight: @cCardHeader.titleWeight;
-}
-
-WPSCViewHeader QLabel#ViewHeaderInfo {
-    font-size: @cCardHeader.infoSize;
-    font-weight: 600;
-    color: @cCardHeader.infoColor;
 }
 
 WPSCViewHeader QFrame#ViewHeaderReferenceRow {
@@ -108,11 +103,29 @@ WPSCViewHeader QFrame#ViewHeaderReferenceRow QPushButton[a_control="10"]:disable
 }
 
 /* ---------------- 4. Widget hover toolbar (offsets, download, gear, menu) ----------------
-   Cloud: ~22px icons ~40px apart (22 + 2 x 9); the divider ~20px from its neighbours. The compact header keeps its smaller
+   The buttons ~40px apart (the content box of the role + 2 x 9), the icons cCardHeader.toolIcon. The compact header keeps its smaller
    buttons (web.qss WPSCViewHeader[a_compact] rules are more specific). The icons themselves are the AI Spaces ones. */
 WPSCViewHeader QPushButton[a_control="1"] {
     padding: @cCardHeader.toolPadding;
+}
+
+/* One icon size for the header row of every card: the widget card header and the title rows of the forms without it
+   (WidgetsHeaderLayout / WPSCPageSectionHeader and the gear and the burger of the actions bar). The button size is not changed. */
+WPSCViewHeader QPushButton[a_control="1"],
+WPSCPageSectionHeader QPushButton[a_control="1"],
+WPSCImportExportReportBar QPushButton[a_control="1"] {
     qproperty-iconSize: @cCardHeader.toolIcon @cCardHeader.toolIcon;
+}
+
+/* The lock is an image drawn over the content box (style/widgets.qss): the box is the icon, the padding keeps the button. */
+WPSCViewHeader QPushButton#BtnLocked[a_control="1"],
+WPSCPageSectionHeader QPushButton#BtnLocked[a_control="1"],
+WidgetsHeaderLayout QPushButton#BtnLocked[a_control="1"] {
+    min-width: @cCardHeader.toolIcon;
+    max-width: @cCardHeader.toolIcon;
+    min-height: @cCardHeader.toolIcon;
+    max-height: @cCardHeader.toolIcon;
+    padding: @cCardHeader.lockPadding;
 }
 
 WPSCViewHeader QFrame[VSeparator=true] {

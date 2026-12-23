@@ -733,13 +733,14 @@ WPSCViewHeader QLabel#ViewHeaderTitle {
     font-weight: @cCardHeader.titleWeight;
 }
 
-/* The info mark close to the title as on the web card (~20px from the text). */
+/* The info mark close to the title as on the web card (~20px from the text): the 16px icon in a 28x36 hover block, 1px under the
+   middle - its circle stands on the baseline of the title. */
 WPSCViewHeader QLabel#ViewHeaderInfo {
-    min-width: 28px;
-    max-width: 28px;
-    min-height: 36px;
-    max-height: 36px;
-    padding: 0px;
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 16px;
+    max-height: 16px;
+    padding: 11px 6px 9px 6px;
     qproperty-alignment: AlignCenter;
 }
 
