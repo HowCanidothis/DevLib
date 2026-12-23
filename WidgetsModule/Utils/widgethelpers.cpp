@@ -1722,15 +1722,12 @@ const WidgetWrapper& WidgetWrapper::FixUp() const
     });
 
     ForeachChildWidget([](QWidget* sw){
-        auto* w = qobject_cast<QAbstractItemView*>(sw);
-        if(w == nullptr) {
-            if(!qobject_cast<QAbstractSpinBox*>(sw) && !qobject_cast<QComboBox*>(sw)) {
-                sw = nullptr;
-            }
-        } else {
-            sw = w->viewport();
+        if(auto* view = qobject_cast<QAbstractItemView*>(sw)) {
+            view->viewport()->setFocusPolicy(Qt::StrongFocus); // a table or list scrolls under the cursor without the focus
+            return;
         }
-        if(sw != nullptr) {
+        // The value of a field does not change by the wheel until the field is clicked
+        if(qobject_cast<QAbstractSpinBox*>(sw) != nullptr || qobject_cast<QComboBox*>(sw) != nullptr) {
             WidgetWrapper(sw).AddEventFilter([](QObject* watched, QEvent* event) {
                 if(event->type() == QEvent::Wheel) {
                     auto* widget = qobject_cast<QWidget*>(watched);

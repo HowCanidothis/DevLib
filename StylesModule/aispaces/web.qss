@@ -113,7 +113,7 @@ QToolTip {
     font-size: @cFont.small;
 }
 
-/* "Ctrl + wheel to zoom" capsule over a chart on a scrolling page (DockModule DockArea.cpp DockWheelHint, spec C 2.2): the tool
+/* "Ctrl + wheel to scroll the page" capsule over a card of a scrolling page (DockModule DockArea.cpp DockWheelHint, spec C 2.2): the tool
    tip colors through its palette roles (ToolTipBase / ToolTipText: background-color / color of this rule); the widget paints
    the capsule itself. A plain QWidget (no Q_OBJECT) also gets the style sheet background painted under it: the same capsule,
    26px high as the Cloud ResetZoomBtn, radius 13px (a larger font would have made the widget taller than the radius). */
