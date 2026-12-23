@@ -485,12 +485,21 @@ void WidgetsDialogsManager::MakeFrameless(QWidget* widget, bool attachMovePane, 
     widget->window()->setWindowFlag(Qt::FramelessWindowHint);
 //    widget->window()->setAttribute(Qt::WA_TranslucentBackground);
 
+    // QLayout::SetFixedSize: the dialog follows the size of its content while it is shown. The constraint sizes the widget of its
+    // layout, so it moves to the new layout of the dialog; the minimum size below does not hold such a dialog.
+    const bool followsContent = layout->sizeConstraint() == QLayout::SetFixedSize;
+    if(followsContent) {
+        layout->setSizeConstraint(QLayout::SetDefaultConstraint);
+    }
     contentWidget->setLayout(layout);
 
 //    AttachShadow(contentWithPaneWidget, false);
 
     auto* mainLayout = createNullLayout();
     mainLayout->addWidget(contentWithPaneWidget);
+    if(followsContent) {
+        mainLayout->setSizeConstraint(QLayout::SetFixedSize);
+    }
     widget->setLayout(mainLayout);
     widget->setMinimumSize(size + QSize(20,20));
 
