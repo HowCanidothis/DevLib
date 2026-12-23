@@ -2,11 +2,11 @@ WidgetsStyleSettings {
     qproperty-warningColor: @c.warning;
     qproperty-errorColor: @c.error;
     qproperty-normalColor: @cTheme.textSecondary;
-    qproperty-disabledColor: @cTheme.textDisabled;
+    qproperty-disabledColor: @cTheme.textDisabledOpaque; /* opaque: the icons are filled with color.name(), it drops the alpha */
     qproperty-selectionColor: @cTheme.textDefault;
     qproperty-secondaryColor: @cTheme.textSecondary;
     qproperty-secondarySelectionColor: @cTheme.accent;
-    qproperty-secondaryDisabledColor: @cTheme.textDisabled;
+    qproperty-secondaryDisabledColor: @cTheme.textDisabledOpaque;
     /* Cloud tables (AgTable .editable-cell): editable cells get a light primary tint (5% light / 10% dark), no stripes;
        read-only cells no tint; one text color, editable or not */
     qproperty-enabledTableColor: @cWeb.editableCell;

@@ -16,6 +16,7 @@
 #include <QApplication>
 #include <QLineEdit>
 #include <QComboBox>
+#include <QCursor>
 #include <QKeyEvent>
 #include <QScrollBar>
 #include <QAction>
@@ -396,12 +397,48 @@ public:
         }
     }
 
+    // While a popup is open Qt drops the Leave of the widgets below it: the button of the menu and its parents keep
+    // WA_UnderMouse after the popup closes (the hover fill of the button, the card tools shown on hover). Once the last popup is
+    // closed, the widgets the cursor is not over get the missed Leave.
+    static void SendMissedLeave()
+    {
+        if(QApplication::activePopupWidget() != nullptr) {
+            return; // a submenu closed, its root menu is still open
+        }
+        const QWidget* under = QApplication::widgetAt(QCursor::pos());
+        QVector<QPointer<QWidget>> left; // a handler of Leave may delete widgets
+        for(auto* widget : QApplication::allWidgets()) {
+            if(widget->testAttribute(Qt::WA_UnderMouse) && widget != under && !widget->isAncestorOf(under)) {
+                left.append(widget);
+            }
+        }
+        for(const auto& widget : left) {
+            if(widget.isNull()) {
+                continue;
+            }
+            widget->setAttribute(Qt::WA_UnderMouse, false);
+            if(widget->testAttribute(Qt::WA_Hover)) {
+                QHoverEvent hoverLeave(QEvent::HoverLeave, QPointF(-1, -1), QPointF(-1, -1));
+                QCoreApplication::sendEvent(widget, &hoverLeave);
+            }
+            if(!widget.isNull()) {
+                QEvent leave(QEvent::Leave);
+                QCoreApplication::sendEvent(widget, &leave);
+            }
+        }
+    }
+
     bool eventFilter(QObject* o, QEvent* e) override
     {
         switch(e->type()) {
         case QEvent::MouseButtonPress:
             if(qobject_cast<QMenu*>(o) != nullptr) {
                 SetNoMouseReplay();
+            }
+            break;
+        case QEvent::Hide:
+            if(qobject_cast<QMenu*>(o) != nullptr) {
+                QTimer::singleShot(0, this, []{ SendMissedLeave(); }); // the menu is still the active popup here
             }
             break;
         case QEvent::ActionAdded:
