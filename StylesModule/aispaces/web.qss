@@ -644,6 +644,15 @@ QLineEdit[a_variant="outlined"], QComboBox[a_variant="outlined"], QDateTimeEdit[
     padding: 0px 6px;
 }
 
+/* Editable (the "+ Add Widgets" search): the box stays on hover and focus instead of the underline of QLineEdit[readOnly=false]. */
+QLineEdit[a_variant="outlined"][readOnly=false]:hover {
+    border: 1px solid @cTheme.textDefault;
+}
+
+QLineEdit[a_variant="outlined"][readOnly=false]:focus {
+    border: 1px solid @cTheme.accent;
+}
+
 QLineEdit[a_variant="outlined"]:disabled {
     border: 1px solid @cTheme.border;
     color: @cTheme.textDisabled;
