@@ -218,6 +218,23 @@ WidgetsTableViewBase::WidgetsTableViewBase(QWidget* parent)
             QVariant cellToolTip = index.isValid() ? index.data(Qt::ToolTipRole) : QVariant();
 
             if (!cellToolTip.isValid() || cellToolTip.toString().trimmed().isEmpty()) {
+                // R1-88: an elided value shows in full on hover (the cell text inset: left 8 + 1 + 3, right 4 + 1 + 3 of style.qss
+                // QTableView::item and the style text margin)
+                if(index.isValid()) {
+                    // Text values only: a number is laid out whole, and its raw variant is not the formatted text of the delegate
+                    const QVariant display = index.data(Qt::DisplayRole);
+                    const QString text = display.userType() == QMetaType::QString ? display.toString() : QString();
+                    if(!text.isEmpty() && !text.contains(QLatin1Char('\n'))) {
+                        const QVariant fontData = index.data(Qt::FontRole);
+                        const QFontMetrics metrics(fontData.canConvert<QFont>() ? fontData.value<QFont>() : font());
+                        const QRect cell = visualRect(index);
+                        if(metrics.horizontalAdvance(text) > cell.width() - 20) {
+                            QToolTip::showText(helpEvent->globalPos(), text, viewport(), cell);
+                            event->accept();
+                            return true;
+                        }
+                    }
+                }
                 QString tableToolTip = toolTip();
 
                 if (!tableToolTip.isEmpty()) {

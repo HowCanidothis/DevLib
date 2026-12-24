@@ -106,9 +106,12 @@ QLineEdit {
 /* The icon buttons of a field (QLineEdit::addAction: the magnify / warning / eye icons, the clear button of
    setClearButtonEnabled) are QToolButton children of QLineEdit that paint only their icon: the generic QToolButton box
    (min-height cControl.height, padding, border) must not reach them. QLineEdit places them icon-size + 2 high in the
-   middle of the field; a taller minimum height grew them downwards and the icons hung below the text. */
+   middle of the field; a taller minimum height grew them downwards and the icons hung below the text.
+   max-height = cControl.imageSize + 2 (QLineEdit's side widget height): a button grown to the generic 32px while a style sheet
+   was being applied stays that tall until the field is resized, its icon 5px low in the 28px search pills (R1-48). */
 QLineEdit QToolButton {
     min-height: 0px;
+    max-height: 22px;
     padding: 0px;
     border: none;
     background: transparent;
@@ -604,11 +607,16 @@ QMenu::indicator {
     height: 0px;
 }
 
+/* Submenu arrow at the right edge of the item (R1-37, Cloud: the chevron in the right padding). The default origin is the item
+   padding rect: with the room the main menu keeps for the arrow (cMenu.itemPaddingRightSubmenu) it hung in the middle of the menu. */
 QMenu::right-arrow {
     image: url("@cPath/arrow-right.svg");
     width: @cControl.iconSize;
     height: @cControl.iconSize;
     margin: @cControl.spacing;
+    subcontrol-origin: border;
+    subcontrol-position: right center;
+    right: @cControl.spacing;
 }
 
 QWidget[ActionWidget=true] {
@@ -1059,4 +1067,16 @@ QFrame[a_ringFrame=true][a_ring="dirty"] {
     border: 2px solid @c.warning;
     border-radius: @cAppearance.radius;
     background: transparent;
+}
+
+/* R1-23: the notifications popover under the bell (Cloud: notifications menu on surface-overlay with the hairline edge).
+   Square: a top-level Qt::Popup is not clipped by border-radius. On Windows 11 WidgetsPopupDecorator rounds the window (DWM)
+   and DWM draws the edge: no square edge of our own there (it would be cut at the corners, as dialogs.qss for QMenu). */
+QFrame#NotificationsPopover {
+    background: @cTheme.surfaceOverlay;
+    border: 1px solid @cTheme.sheetBorder;
+}
+
+QFrame#NotificationsPopover[a_nativeRounded=true] {
+    border: none;
 }

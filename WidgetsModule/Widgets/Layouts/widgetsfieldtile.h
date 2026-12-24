@@ -175,7 +175,12 @@ private:
     void layoutFilled(const QRect& box);
     QSize filledSizeHint() const;
     QSize filledMinimumSize() const;
-    qint32 filledHeight() const;
+    qint32 filledHeight() const;    // the box and, in the error state, the message line under it
+    qint32 filledBoxHeight() const; // the box alone
+    // The error message line (spec A 2.2.5, Cloud v-messages): 0 unless a Filled tile in the error state has a message
+    qint32 errorLineHeight() const;
+    QFont errorFont() const;
+    void refreshErrorMessage(); // the message from the tool tip of the editor in the error state (TopNotifierFrameErrorsFocusComponent)
     qint32 appendWidth(const WidgetsTileMetrics& metrics) const;
     qint32 editorTextInset() const;
     void alignEditorTextLine(bool labelled); // the QLineEdit value line as the QML TextInput of the tile (text margins)
@@ -230,6 +235,7 @@ private:
     bool m_captionMinSet = false;       // Filled: the caption may shrink below its text (elided) in the caption line / switch column
     QVector<QPair<QSpacerItem*, QSize>> m_captionSpacers; // SwitchRow: the caption row spacers without width (their .ui size)
     TileStates m_state;
+    QString m_errorMessage;             // painted under the box in the error state (plain text, one line, elided)
     QVariant m_focusValue;              // the editor value on focus in (Esc)
     bool m_focusValueValid = false;
 };

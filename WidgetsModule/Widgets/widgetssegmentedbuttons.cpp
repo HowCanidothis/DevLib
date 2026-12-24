@@ -33,7 +33,7 @@ QButtonGroup* WidgetsSegmentedButtons::Create(QBoxLayout* layout, const QStringL
         button->setCheckable(true);
         button->setCursor(Qt::PointingHandCursor);
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed); // the items share the width (flex-grow-1)
-        WidgetWrapper(button).SetLetterSpacing(0.9); // the tracking of the web button text
+        // No extra tracking (R1-53): the Cloud segment tabs use letter-spacing normal; 0.9px read as spaced-out letters.
         row->addWidget(button, 1);
         group->addButton(button, id++);
     }

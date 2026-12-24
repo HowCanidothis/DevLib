@@ -16,6 +16,7 @@
 #include <QApplication>
 #include <QLineEdit>
 #include <QComboBox>
+#include <QCursor>
 #include <QKeyEvent>
 #include <QScrollBar>
 #include <QAction>
@@ -396,12 +397,48 @@ public:
         }
     }
 
+    // While a popup is open Qt drops the Leave of the widgets below it: the button of the menu and its parents keep
+    // WA_UnderMouse after the popup closes (the hover fill of the button, the card tools shown on hover). Once the last popup is
+    // closed, the widgets the cursor is not over get the missed Leave.
+    static void SendMissedLeave()
+    {
+        if(QApplication::activePopupWidget() != nullptr) {
+            return; // a submenu closed, its root menu is still open
+        }
+        const QWidget* under = QApplication::widgetAt(QCursor::pos());
+        QVector<QPointer<QWidget>> left; // a handler of Leave may delete widgets
+        for(auto* widget : QApplication::allWidgets()) {
+            if(widget->testAttribute(Qt::WA_UnderMouse) && widget != under && !widget->isAncestorOf(under)) {
+                left.append(widget);
+            }
+        }
+        for(const auto& widget : left) {
+            if(widget.isNull()) {
+                continue;
+            }
+            widget->setAttribute(Qt::WA_UnderMouse, false);
+            if(widget->testAttribute(Qt::WA_Hover)) {
+                QHoverEvent hoverLeave(QEvent::HoverLeave, QPointF(-1, -1), QPointF(-1, -1));
+                QCoreApplication::sendEvent(widget, &hoverLeave);
+            }
+            if(!widget.isNull()) {
+                QEvent leave(QEvent::Leave);
+                QCoreApplication::sendEvent(widget, &leave);
+            }
+        }
+    }
+
     bool eventFilter(QObject* o, QEvent* e) override
     {
         switch(e->type()) {
         case QEvent::MouseButtonPress:
             if(qobject_cast<QMenu*>(o) != nullptr) {
                 SetNoMouseReplay();
+            }
+            break;
+        case QEvent::Hide:
+            if(qobject_cast<QMenu*>(o) != nullptr) {
+                QTimer::singleShot(0, this, []{ SendMissedLeave(); }); // the menu is still the active popup here
             }
             break;
         case QEvent::ActionAdded:
@@ -1685,15 +1722,12 @@ const WidgetWrapper& WidgetWrapper::FixUp() const
     });
 
     ForeachChildWidget([](QWidget* sw){
-        auto* w = qobject_cast<QAbstractItemView*>(sw);
-        if(w == nullptr) {
-            if(!qobject_cast<QAbstractSpinBox*>(sw) && !qobject_cast<QComboBox*>(sw)) {
-                sw = nullptr;
-            }
-        } else {
-            sw = w->viewport();
+        if(auto* view = qobject_cast<QAbstractItemView*>(sw)) {
+            view->viewport()->setFocusPolicy(Qt::StrongFocus); // a table or list scrolls under the cursor without the focus
+            return;
         }
-        if(sw != nullptr) {
+        // The value of a field does not change by the wheel until the field is clicked
+        if(qobject_cast<QAbstractSpinBox*>(sw) != nullptr || qobject_cast<QComboBox*>(sw) != nullptr) {
             WidgetWrapper(sw).AddEventFilter([](QObject* watched, QEvent* event) {
                 if(event->type() == QEvent::Wheel) {
                     auto* widget = qobject_cast<QWidget*>(watched);
@@ -2120,6 +2154,9 @@ private:
     {
         if(!lineEdit->isClearButtonEnabled() || lineEdit->isReadOnly() || !lineEdit->isEnabled() || lineEdit->text().isEmpty()) {
             return false;
+        }
+        if(lineEdit->echoMode() != QLineEdit::Normal) {
+            return false; // password fields: Esc must not wipe a typed password
         }
         auto* completer = lineEdit->completer();
         if(completer != nullptr && completer->popup() != nullptr && completer->popup()->isVisible()) {

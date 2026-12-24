@@ -83,6 +83,7 @@ enum class WidgetsColumnControl
 enum class WidgetsColumnLayoutMode
 {
     Content,   // widths from the titles and values (B_columns.md 2.4)
+    Fill,      // Content, the free width evenly over all the columns: a short table of numbers in a dialog (Cloud flex: 1)
     Transposed // columns are records (Run Summary, AC Risk): one width for all, max(Want) up to 240
 };
 

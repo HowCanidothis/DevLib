@@ -10,6 +10,8 @@
         <file>style/drawer.qss</file>
         <file>style/res/arrow-down.svg</file>
         <file>style/res/arrow-right.svg</file>
+        <file>style/res/arrow-right-selected.svg</file>
+        <file>style/res/arrow-down-selected.svg</file>
         <file>style/res/arrow-up.svg</file>
         <file>style/res/arrow-up-active.svg</file>
         <file>style/res/burger.svg</file>

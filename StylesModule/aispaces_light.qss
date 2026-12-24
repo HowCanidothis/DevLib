@@ -176,8 +176,6 @@
 @cCardHeader.titleLeft: 10px;
 @cCardHeader.titleSize: 20px;
 @cCardHeader.titleWeight: 600;
-@cCardHeader.infoSize: 18px;
-@cCardHeader.infoColor: @cTheme.textDefault;
 @cCardHeader.referenceTop: 4px;
 @cCardHeader.caption: @cTheme.textDisabled;
 @cCardHeader.chipHeight: 28px;
@@ -186,7 +184,8 @@
 @cCardHeader.chipFont: 14px;
 @cCardHeader.chipText: @cTheme.textSecondary;
 @cCardHeader.chipFill: @cTheme.transparentBg8;
-@cCardHeader.toolIcon: 22px;
+@cCardHeader.toolIcon: 16px; /* the only size of the card header icons: gear, burger, lock, programs (dashboard.qss) */
+@cCardHeader.lockPadding: 8px; /* (32 - toolIcon) / 2: the lock button stays 32px */
 @cCardHeader.toolPadding: 9px;
 @cCardHeader.dividerMargin: 12px;
 @cDashboard.titleSize: 24px;

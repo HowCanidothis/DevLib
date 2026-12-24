@@ -22,6 +22,9 @@ ColumnLayout {
     property string label
     property var field
     property bool editable: true
+    // R1-82: the hint over a field made read-only by the padlock of its form (editable: false on an enabled field; the computed fields
+    // are enabled: false and get none). Set it empty for a field read-only for another reason.
+    property string lockedToolTip: qsTr("Locked %1 click the padlock to edit").arg("\u2014")
 
     readonly property bool bound: !!field
     readonly property string displayText: bound ? format(field.value, field.precision) : ""
@@ -92,6 +95,10 @@ ColumnLayout {
         text: root.displayText
         readOnly: !root.editable
         selectByMouse: true
+        // R1-82: the padlock hint while the form is locked (lockedToolTip)
+        ToolTip.visible: hovered && !root.editable && enabled && root.lockedToolTip !== ""
+        ToolTip.text: root.lockedToolTip
+        ToolTip.delay: 500
         // The tile: the value rect of the Widgets tile, see StringField
         leftPadding: root.filled ? Theme.filledTextLeft : 0
         // the value ends before the suffix (the append rect of the Widgets tile), otherwise at the padding

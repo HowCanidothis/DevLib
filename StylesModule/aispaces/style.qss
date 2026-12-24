@@ -82,6 +82,22 @@ QWidget#SearchPopup {
     background: transparent;
 }
 
+/* The "+ Add Widgets" list as Cloud (components/MenuWithSearch/Desktop.vue): a line under the Search field, group captions in the
+   secondary text with a line below, two-line items (the title and its group name, .875rem) in one column with the captions. */
+QWidget#AddWidgetsPopup WPSCSpaceStyleTreeView {
+    background: transparent;
+    border: none;
+    border-top: 1px solid @cTheme.border;
+    padding: 0px;
+    qproperty-rowHeight: 52; /* v-list-item: 12px padding above and below the two lines */
+    qproperty-rowInset: 0;
+    qproperty-indentation: 0;
+    qproperty-childHighlightInset: 0;
+    qproperty-sectionTextOffset: -6; /* minus the item padding-left (cControl.iconPadding), as the templates popup */
+    qproperty-separatorSpacing: 4; /* half of highlightSpacing: the line right under the caption row */
+    qproperty-subtitleFontSize: 12;
+}
+
 /* ---------------- Data trees (WPSCTreeViewBase) ---------------- */
 /* Item text color comes from the model (ForegroundRole), not from the style. */
 WPSCTreeViewBase::item {
@@ -93,6 +109,16 @@ WPSCTreeViewBase::item {
    the indent became a bright tab left of a muted row; the style sheet backgrounds alone draw the selection. */
 WidgetsProjectsTreeView {
     selection-background-color: transparent;
+}
+
+/* Folder arrow of the selected row in the selection text color, as the icon and the title of the row (R1-47: the gray
+   arrow was hard to see on the filled light selection). */
+WidgetsProjectsTreeView::branch:has-children:closed:selected {
+    image: url("@cPath/arrow-right-selected.svg");
+}
+
+WidgetsProjectsTreeView::branch:has-children:open:selected {
+    image: url("@cPath/arrow-down-selected.svg");
 }
 
 /* ---------------- Empty state (WPSCEmptyState) ---------------- */

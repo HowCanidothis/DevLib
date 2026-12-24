@@ -113,7 +113,7 @@ QToolTip {
     font-size: @cFont.small;
 }
 
-/* "Ctrl + wheel to zoom" capsule over a chart on a scrolling page (DockModule DockArea.cpp DockWheelHint, spec C 2.2): the tool
+/* "Ctrl + wheel to scroll the page" capsule over a card of a scrolling page (DockModule DockArea.cpp DockWheelHint, spec C 2.2): the tool
    tip colors through its palette roles (ToolTipBase / ToolTipText: background-color / color of this rule); the widget paints
    the capsule itself. A plain QWidget (no Q_OBJECT) also gets the style sheet background painted under it: the same capsule,
    26px high as the Cloud ResetZoomBtn, radius 13px (a larger font would have made the widget taller than the radius). */
@@ -152,6 +152,14 @@ QHeaderView::section {
 QHeaderView::section:horizontal {
     font-size: @cWeb.headerFont;
     font-weight: 500;
+}
+
+/* Row numbers on the text line of their row (R1-44): with the equal 8/8 paddings of style.qss the numbers were drawn 2px above
+   the values (fix9 Surveys: ink 208-216 vs 210-218 in a 41px row; the item view text sits 1px under the row middle, the header
+   text 1px over it because of its 1px bottom line). 2px of the top padding moves from the bottom to the top. */
+QHeaderView::section:vertical {
+    padding-top: 10px;
+    padding-bottom: 6px;
 }
 
 /* The same title font on the header widget of the tables (B_columns.md 2.2): WidgetsColumnLayout measures the titles with
@@ -460,6 +468,15 @@ WPSCViewHeader QLabel#ViewHeaderFieldValue {
     color: @cTheme.textSecondary; /* DR3-09: readable on the light chip (the disabled color was 2.5:1) */
 }
 
+/* Reference Design chips (WPSCDDToolboxManager::createCopyReferenceSelector / createCopyProjectionSelector, Cloud
+   AcReferenceDesignSelector): the dash and the name start at the left padding, as the Cloud chip. Centered, QCommonStyle left
+   about 28px empty before the dash (R1-10). The width is measured in code (updateSelectorWidth: label + arrow + padding),
+   so the label always has its room - the round 2 'no text' chip came from the size hint, not from the alignment. */
+QPushButton#ReferenceSelector,
+QPushButton#ProjectionSelector {
+    text-align: left;
+}
+
 /* The header row of a Well Planning page card (WPSCWellPlanningHeader::pageHeaderRow, WP1 20.12.2026): the web TemplateWrapper
    toolbar (48px: the name, the divider, the tabs; the page actions on the right). The hairline under it is a separate frame over
    the whole card width (QFrame#WellPlanningTitleLine: the web bg-wrapper toolbar border-bottom, card-border). */
@@ -521,6 +538,13 @@ WPSCDDPageHeader {
     background: transparent; /* the page background (CFramelessWindow, aispaces/style.qss): Ambient mode shows through */
     /* against the web page (pa-2, the title row 36px, pb-2): the title text in the column of the cards */
     padding: 6px @cContainer.padding 0px 0px; /* measured: the title cap 19px, the cards 52px under the page top */
+}
+
+/* A window page (Anti-Collision, Boundary Proximity: WPSCDDPageHeader a_underPath, 22.12.2026) lies under the path, whose bottom
+   padding already separates them: no top offset, path -> title as path -> card on an object page (Targets); title -> card as
+   on the group pages (the same header bottom). */
+WPSCDDPageHeader[a_underPath="true"] {
+    padding: 0px @cContainer.padding 0px 0px;
 }
 
 WPSCDDPageHeader QLabel#DDPageTitle {
@@ -620,6 +644,15 @@ QLineEdit[a_variant="outlined"], QComboBox[a_variant="outlined"], QDateTimeEdit[
     padding: 0px 6px;
 }
 
+/* Editable (the "+ Add Widgets" search): the box stays on hover and focus instead of the underline of QLineEdit[readOnly=false]. */
+QLineEdit[a_variant="outlined"][readOnly=false]:hover {
+    border: 1px solid @cTheme.textDefault;
+}
+
+QLineEdit[a_variant="outlined"][readOnly=false]:focus {
+    border: 1px solid @cTheme.accent;
+}
+
 QLineEdit[a_variant="outlined"]:disabled {
     border: 1px solid @cTheme.border;
     color: @cTheme.textDisabled;
@@ -700,13 +733,14 @@ WPSCViewHeader QLabel#ViewHeaderTitle {
     font-weight: @cCardHeader.titleWeight;
 }
 
-/* The info mark close to the title as on the web card (~20px from the text). */
+/* The info mark close to the title as on the web card (~20px from the text): the 16px icon in a 28x36 hover block, 1px under the
+   middle - its circle stands on the baseline of the title. */
 WPSCViewHeader QLabel#ViewHeaderInfo {
-    min-width: 28px;
-    max-width: 28px;
-    min-height: 36px;
-    max-height: 36px;
-    padding: 0px;
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 16px;
+    max-height: 16px;
+    padding: 11px 6px 9px 6px;
     qproperty-alignment: AlignCenter;
 }
 
@@ -1182,6 +1216,12 @@ QLabel#label[a_tileCaption="switch"][a_tileCaption="switch"][a_tileCaption="swit
     font-size: 14px;
     font-weight: 400;
     color: @cTheme.textDefault;
+}
+
+/* R5-14 (spec A 2.2.5): the caption of an error tile in the error color, as Cloud v-field--error (the box border and the message
+   under the box are painted by WidgetsFieldTileBase). Before the disabled rule: a dimmed tile keeps its disabled caption. */
+QLabel#label[a_tileCaptionError=true][a_tileCaptionError=true][a_tileCaptionError=true][a_tileCaptionError=true] {
+    color: @cTheme.error;
 }
 
 QLabel#label[a_tileCaptionDisabled=true][a_tileCaptionDisabled=true][a_tileCaptionDisabled=true][a_tileCaptionDisabled=true] {

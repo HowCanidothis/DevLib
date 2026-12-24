@@ -70,7 +70,9 @@ GtShaderProgram::GtShaderProgram(GtRenderer* renderer)
     , m_mutex(::make_shared<QMutex>())
     , m_isValid(false)
 {
-    OnUpdated.SetAutoThreadSafe(m_mutex);
+    // Its own mutex, not the one of Bind() / Release(): materials subscribe on the main thread and unsubscribe on the render threads,
+    // the shared mutex could stay locked after that and every renderer waited in Bind() for good (black charts).
+    OnUpdated.SetAutoThreadSafe();
 }
 
 GtShaderProgram& GtShaderProgram::AddShader(ShaderType type, const QString& file)

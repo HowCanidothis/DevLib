@@ -25,6 +25,9 @@ ColumnLayout {
     property string label
     property string date
     property bool editable: true
+    // R1-82: the hint over a field made read-only by the padlock of its form (editable: false on an enabled field; the computed fields
+    // are enabled: false and get none). Set it empty for a field read-only for another reason.
+    property string lockedToolTip: qsTr("Locked %1 click the padlock to edit").arg("\u2014")
     property bool clearable: true
     property string displayFormat
 
@@ -193,6 +196,10 @@ ColumnLayout {
             implicitHeight: root.filled ? Theme.filledHeight : Theme.controlHeight
             hoverEnabled: true
             focusPolicy: root.editable ? Qt.StrongFocus : Qt.NoFocus
+            // R1-82: the padlock hint while the form is locked (lockedToolTip)
+            ToolTip.visible: hovered && !root.editable && enabled && root.lockedToolTip !== ""
+            ToolTip.text: root.lockedToolTip
+            ToolTip.delay: 500
             // the value starts under the caption, as on the web; in the tile after the calendar icon (the value rect of the
             // Widgets tile with a prepend icon; Cloud .ai-filled-form prepend icon: --v-field-padding-start 42px)
             // read-only: no calendar in the tile, the value and the caption start at the tile padding (WP3-06)

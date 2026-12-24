@@ -14,10 +14,9 @@ DockArea {
     qproperty-cellSpacing: @cAppearance.widgetGapN; /* Cloud Appearance: the gap between widget cards */
     qproperty-gridTopMargin: 0;
     qproperty-borderHandleWidth: 6;
-    qproperty-containerRadius: @cAppearance.radiusN; /* = the card radius (DockWidgetsContainer > QStackedWidget below): the entered-card frame (DockArea overlay, 2px) follows the card corners */
+    qproperty-containerRadius: @cAppearance.radiusN; /* = the card radius (DockWidgetsContainer > QStackedWidget below): the drag preview (DockArea overlay) follows the card corners */
     qproperty-containerBorderColor: transparent;
     qproperty-canvasColor: transparent; /* the page background of the main window shows through (Ambient mode, aispaces/style.qss) */
-    qproperty-currentFrameColor: @cTheme.cardBorder; /* the hovered card (wheel target): not the system Highlight (#0078D7 in dark); Cloud cards have no accent frame */
 }
 
 /* The window card around a view (dev-stand: card-text pa-0 px-2 pb-2): 8px left, right and bottom, the header row on top.

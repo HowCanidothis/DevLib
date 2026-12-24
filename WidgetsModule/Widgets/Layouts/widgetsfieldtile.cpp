@@ -22,7 +22,9 @@
 #include <QStyleOption>
 #include <QStylePainter>
 #include <QTextDocument>
+#include <QTextDocumentFragment>
 #include <QTextEdit>
+#include <QToolTip>
 #include <QtMath>
 
 #include "WidgetsModule/Managers/widgetsthememanager.h"
@@ -43,6 +45,10 @@ QColor tileToken(const char* name)
 {
     return WidgetsThemeManager::GetInstance().Token(QString::fromLatin1(name));
 }
+
+// The error message under an error tile (spec A 2.2.5: 11px, from the value x 9; Cloud v-messages under the field)
+const qint32 ErrorFontSize = 11;
+const qint32 ErrorMessageGap = 4; // between the box and the message line
 
 bool layoutContains(QLayout* layout, const QWidget* widget)
 {
@@ -731,6 +737,68 @@ QLayoutItem* WidgetsFieldTileBase::valueItem() const
 
 qint32 WidgetsFieldTileBase::filledHeight() const
 {
+    return filledBoxHeight() + errorLineHeight();
+}
+
+QFont WidgetsFieldTileBase::errorFont() const
+{
+    QFont result = font();
+    result.setPixelSize(ErrorFontSize);
+    return result;
+}
+
+qint32 WidgetsFieldTileBase::errorLineHeight() const
+{
+    // The switch row centers its compact box on the switch: no line under it (its switch caption carries the row)
+    if(m_errorMessage.isEmpty() || m_resolvedVariant != Variant::Filled || resolvedPresentation() == Presentation::SwitchRow) {
+        return 0;
+    }
+    return ErrorMessageGap + QFontMetrics(errorFont()).height();
+}
+
+void WidgetsFieldTileBase::refreshErrorMessage()
+{
+    // The errors component (TopNotifierFrameErrorsFocusComponent) sets Highlighted = Critical and the messages as the tool tip
+    // ("<li>..</li>") of the same widget: the tile shows them under the box, joined in one line
+    QString message;
+    const QWidget* source = m_stateSource != nullptr ? m_stateSource.data() : m_editor.data();
+    if(source != nullptr && (tileState() & Error)) {
+        QString tip = source->toolTip();
+        if(!tip.isEmpty() && tip == source->property("w_elideToolTip").toString()) {
+            tip.clear(); // the full value of an elided combo box (updateElideToolTip), not a message
+        }
+        if(tip.isEmpty() && m_editor != nullptr) {
+            tip = m_editor->toolTip();
+        }
+        if(tip.isEmpty()) {
+            tip = toolTip();
+        }
+        if(Qt::mightBeRichText(tip)) {
+            tip = QTextDocumentFragment::fromHtml(tip).toPlainText();
+        }
+        QStringList lines;
+        for(const QString& line : tip.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+            const QString trimmed = line.trimmed();
+            if(!trimmed.isEmpty()) {
+                lines.append(trimmed);
+            }
+        }
+        message = lines.join(QStringLiteral("; "));
+    }
+    if(message == m_errorMessage) {
+        return;
+    }
+    const bool lineChanged = message.isEmpty() != m_errorMessage.isEmpty();
+    m_errorMessage = message;
+    if(lineChanged && m_layout != nullptr && m_resolvedVariant == Variant::Filled) {
+        m_layout->invalidate(); // the tile grows / shrinks by the message line
+        updateGeometry();
+    }
+    update();
+}
+
+qint32 WidgetsFieldTileBase::filledBoxHeight() const
+{
     const auto& metrics = tileMetrics();
     switch(resolvedPresentation()) {
     case Presentation::Compact: return metrics.CompactHeight;
@@ -771,25 +839,33 @@ QSize WidgetsFieldTileBase::filledMinimumSize() const
 {
     const auto& metrics = tileMetrics();
     switch(resolvedPresentation()) {
-    case Presentation::Compact: return QSize(metrics.MinCompactWidth, metrics.CompactHeight);
+    case Presentation::Compact: return QSize(metrics.MinCompactWidth, metrics.CompactHeight + errorLineHeight());
     case Presentation::SwitchRow: return QSize(2 * metrics.MinCompactWidth, metrics.SwitchControl);
     case Presentation::Multiline: {
         const qint32 line = (m_editor != nullptr ? m_editor->fontMetrics() : fontMetrics()).lineSpacing();
-        return QSize(metrics.MinLabelledWidth, metrics.MultilineTextTop + 2 * line + 6);
+        return QSize(metrics.MinLabelledWidth, metrics.MultilineTextTop + 2 * line + 6 + errorLineHeight());
     }
     default: break;
     }
-    return QSize(metrics.MinLabelledWidth, metrics.Height);
+    return QSize(metrics.MinLabelledWidth, metrics.Height + errorLineHeight());
 }
 
-WidgetsFieldTileBase::Geometry WidgetsFieldTileBase::tileGeometry(const QRect& box) const
+WidgetsFieldTileBase::Geometry WidgetsFieldTileBase::tileGeometry(const QRect& area) const
 {
     Geometry result;
-    if(!filledGeometry() || box.isEmpty()) {
+    if(!filledGeometry() || area.isEmpty()) {
         return result;
     }
     const auto& metrics = tileMetrics();
     auto presentation = resolvedPresentation();
+    // The error message line lies under the box (spec A 2.2.5): the box is the area without it, a one-line box keeps its height
+    // while the layout has not grown the tile yet
+    QRect box = area;
+    const qint32 errorLine = errorLineHeight();
+    if(errorLine > 0) {
+        const qint32 boxHeight = presentation == Presentation::Multiline ? area.height() - errorLine : qMin(area.height(), filledBoxHeight());
+        box.setHeight(qMax(1, boxHeight));
+    }
     QRect switchCaption;
     if(presentation == Presentation::SwitchRow) {
         // [switch + caption] floor(W * 0.48) | [compact tile] floor(W * 0.48) at the right edge; the tile keeps its 64px first,
@@ -1100,8 +1176,10 @@ void WidgetsFieldTileBase::updateCaptionStyle()
     }
     QString style;
     bool disabled = false;
+    bool error = false;
     if(m_resolvedVariant == Variant::Filled) {
         const TileStates state = tileState();
+        error = (state & Error) && resolvedPresentation() != Presentation::SwitchRow; // Cloud v-field--error: the label in the error color
         switch(resolvedPresentation()) {
         case Presentation::SwitchRow:
             style = QStringLiteral("switch"); // the switch label: 14px, the text color (as a plain drawer switch: not accented)
@@ -1117,11 +1195,13 @@ void WidgetsFieldTileBase::updateCaptionStyle()
             break;
         }
     }
-    if(m_caption->property("a_tileCaption").toString() == style && m_caption->property("a_tileCaptionDisabled").toBool() == disabled) {
+    if(m_caption->property("a_tileCaption").toString() == style && m_caption->property("a_tileCaptionDisabled").toBool() == disabled
+       && m_caption->property("a_tileCaptionError").toBool() == error) {
         return;
     }
     m_caption->setProperty("a_tileCaption", style);
     m_caption->setProperty("a_tileCaptionDisabled", disabled);
+    m_caption->setProperty("a_tileCaptionError", error);
     if(m_caption->testAttribute(Qt::WA_WState_Polished)) {
         WidgetWrapper(m_caption.data()).UpdateStyle();
     }
@@ -1147,7 +1227,10 @@ void WidgetsFieldTileBase::refreshState()
     }
     const TileStates changed = state ^ m_state;
     m_state = state;
-    if(changed & (Disabled | Empty | Focus)) {
+    if(changed & Error) {
+        refreshErrorMessage();
+    }
+    if(changed & (Disabled | Empty | Focus | Error)) {
         updateCaptionStyle(); // only the caption, only on a change of its state
     }
     if((changed & (Locked | Empty | Focus)) && m_layout != nullptr && m_resolvedVariant == Variant::Filled) {
@@ -1269,7 +1352,7 @@ void WidgetsFieldTileBase::placePopup()
     if(m_popup == nullptr || !isVisible()) {
         return;
     }
-    const QRect box = contentsRect();
+    const QRect box = m_resolvedVariant == Variant::Filled && !boxRect().isEmpty() ? boxRect() : contentsRect();
     const QPoint below = mapToGlobal(QPoint(box.left(), box.top() + box.height() + 4));
     const QPoint above = mapToGlobal(QPoint(box.left(), box.top() - 4));
     QRect geometry = m_popup->geometry();
@@ -1310,6 +1393,16 @@ bool WidgetsFieldTileBase::event(QEvent* event)
     case QEvent::EnabledChange:
         refreshState();
         break;
+    case QEvent::ToolTip: {
+        // R1-82: a field locked by the padlock of its form (ForceDisabled of the connectors; not a field read-only for another reason,
+        // not a disabled one) explains how to edit it. The tool tip event comes here from the editor and the caption when they have no
+        // tip of their own (an error message, an elided value keep theirs); no tool tip property is set (the error line reads them).
+        const QWidget* source = m_stateSource != nullptr ? m_stateSource.data() : m_editor.data();
+        if(toolTip().isEmpty() && source != nullptr && source->isEnabled() && source->property("ForceDisabled").toBool()) {
+            QToolTip::showText(static_cast<QHelpEvent*>(event)->globalPos(), tr("Locked %1 click the padlock to edit").arg(QChar(0x2014)), this);
+            return true;
+        }
+    } break;
     default:
         if(event->type() == WidgetsFilledForm::ContainerChanged()) {
             refreshVariant();
@@ -1365,6 +1458,9 @@ bool WidgetsFieldTileBase::eventFilter(QObject* watched, QEvent* event)
     case QEvent::ReadOnlyChange:
     case QEvent::EnabledChange:
         refreshState();
+        break;
+    case QEvent::ToolTipChange: // the error messages come as the tool tip, after Highlighted
+        refreshErrorMessage();
         break;
     case QEvent::FontChange:
         if(watched == m_editor && m_layout != nullptr && m_resolvedVariant == Variant::Filled) {
@@ -1425,6 +1521,17 @@ void WidgetsFieldTileBase::paintEvent(QPaintEvent* event)
     painter.setPen(QPen(border, metrics.Border));
     painter.setBrush(fill);
     painter.drawRoundedRect(box, radius, radius);
+    if(errorLineHeight() > 0) {
+        // The error message (spec A 2.2.5, Cloud v-messages): under the box from the value x, 11px in the error color, one line elided
+        painter.save();
+        painter.setFont(errorFont());
+        painter.setPen(tileToken("error"));
+        const QFontMetrics errorMetrics(painter.font());
+        const QRect line(rects.Box.left() + metrics.TextLeft, rects.Box.top() + rects.Box.height() + ErrorMessageGap,
+                         qMax(0, rects.Box.width() - 2 * metrics.TextLeft), errorMetrics.height());
+        painter.drawText(line, Qt::AlignLeft | Qt::AlignVCenter, errorMetrics.elidedText(m_errorMessage, Qt::ElideRight, line.width()));
+        painter.restore();
+    }
 
     const QColor icon = tileToken("textSecondary");
     if(!rects.Arrow.isEmpty()) {
