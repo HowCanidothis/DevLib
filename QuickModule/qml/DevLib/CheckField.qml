@@ -20,15 +20,10 @@ CheckBox {
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontText
     focusPolicy: editable ? Qt.StrongFocus : Qt.NoFocus
-    // Read-only: the state does not move (no toggled(), so the view does not write the model); otherwise the default order
-    nextCheckState: function() {
-        if(!editable) {
-            return checkState
-        }
-        if(tristate) {
-            return (checkState + 1) % 3
-        }
-        return checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
+    // Read-only: the space key does not toggle the box that got the focus before it was locked (the clicks: MouseArea below).
+    // Not by nextCheckState: with it a CheckBox changes its state without toggled(), so the user input never got to the model.
+    Keys.onPressed: function(event) {
+        event.accepted = !editable && event.key === Qt.Key_Space
     }
 
     readonly property color indicatorColor: !enabled ? Theme.textDisabled : checked ? Theme.accent : Theme.icon
