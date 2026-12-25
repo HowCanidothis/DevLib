@@ -417,9 +417,10 @@ void WidgetsDualListSelector::AddFilterCard(const FTranslationHandler& title, QW
     body->addWidget(view);
 }
 
-void WidgetsDualListSelector::SetSourceModel(QAbstractItemModel* treeModel)
+void WidgetsDualListSelector::SetSourceModel(QAbstractItemModel* treeModel, QAbstractItemModel* selectedModel)
 {
     m_source = treeModel;
+    m_selectedSource = selectedModel != nullptr ? selectedModel : treeModel;
     m_proxy->setSourceModel(treeModel);
     connectSource();
     m_tree->expandAll(); // open-all of the web tree
@@ -444,17 +445,26 @@ void WidgetsDualListSelector::connectSource()
         m_tree->expandAll();
         changed();
     };
-    m_sourceConnections.append(connect(m_source.data(), &QAbstractItemModel::dataChanged, this,
-                                       [changed](const QModelIndex&, const QModelIndex&, const QVector<int>& roles) {
+    auto dataChanged = [changed](const QModelIndex&, const QModelIndex&, const QVector<int>& roles) {
         if(roles.isEmpty() || roles.contains(Qt::CheckStateRole) || roles.contains(Qt::DisplayRole)) {
             changed();
         }
-    }));
+    };
+    m_sourceConnections.append(connect(m_source.data(), &QAbstractItemModel::dataChanged, this, dataChanged));
     m_sourceConnections.append(connect(m_source.data(), &QAbstractItemModel::rowsInserted, this, structureChanged));
     m_sourceConnections.append(connect(m_source.data(), &QAbstractItemModel::rowsRemoved, this, changed));
     m_sourceConnections.append(connect(m_source.data(), &QAbstractItemModel::rowsMoved, this, changed));
     m_sourceConnections.append(connect(m_source.data(), &QAbstractItemModel::modelReset, this, structureChanged));
     m_sourceConnections.append(connect(m_source.data(), &QAbstractItemModel::layoutChanged, this, changed));
+    if(m_selectedSource.isNull() || m_selectedSource == m_source) {
+        return;
+    }
+    m_sourceConnections.append(connect(m_selectedSource.data(), &QAbstractItemModel::dataChanged, this, dataChanged));
+    m_sourceConnections.append(connect(m_selectedSource.data(), &QAbstractItemModel::rowsInserted, this, changed));
+    m_sourceConnections.append(connect(m_selectedSource.data(), &QAbstractItemModel::rowsRemoved, this, changed));
+    m_sourceConnections.append(connect(m_selectedSource.data(), &QAbstractItemModel::rowsMoved, this, changed));
+    m_sourceConnections.append(connect(m_selectedSource.data(), &QAbstractItemModel::modelReset, this, changed));
+    m_sourceConnections.append(connect(m_selectedSource.data(), &QAbstractItemModel::layoutChanged, this, changed));
 }
 
 void WidgetsDualListSelector::beginBulk()
@@ -479,7 +489,8 @@ void WidgetsDualListSelector::setChecked(const QVector<QPersistentModelIndex>& i
     beginBulk();
     for(const auto& index : copy) {
         if(index.isValid() && index.data(Qt::CheckStateRole).toInt() != state) {
-            m_source->setData(index, static_cast<qint32>(state), Qt::CheckStateRole);
+            // The index is of the tree or of the Selected list: each one is changed through its own model
+            const_cast<QAbstractItemModel*>(index.model())->setData(index, static_cast<qint32>(state), Qt::CheckStateRole);
         }
     }
     endBulk();
@@ -500,12 +511,12 @@ QString WidgetsDualListSelector::selectedText(const QModelIndex& sourceIndex) co
 void WidgetsDualListSelector::rebuildSelection()
 {
     m_selected.clear();
-    if(!m_source.isNull()) {
-        // All checked leaves of the source, the search does not hide them
+    if(!m_selectedSource.isNull()) {
+        // All checked leaves, the search and the filters of the tree do not hide them
         std::function<void (const QModelIndex&)> collect = [this, &collect](const QModelIndex& parent) {
-            for(qint32 row = 0; row < m_source->rowCount(parent); ++row) {
-                const auto child = m_source->index(row, 0, parent);
-                if(m_source->hasChildren(child)) {
+            for(qint32 row = 0; row < m_selectedSource->rowCount(parent); ++row) {
+                const auto child = m_selectedSource->index(row, 0, parent);
+                if(m_selectedSource->hasChildren(child)) {
                     collect(child);
                 } else if(child.data(Qt::CheckStateRole).toInt() == Qt::Checked) {
                     m_selected.append(child);

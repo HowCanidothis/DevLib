@@ -584,8 +584,19 @@ WidgetsColumnLayoutResult WidgetsColumnLayout::ComputeWidths(const QVector<Widge
                 texts.append(i);
             }
         }
-        if(remaining <= 0 || texts.isEmpty()) {
-            return; // no text column: the rest stays empty at the right (a filler; the last column is never stretched)
+        if(remaining <= 0) {
+            return;
+        }
+        if(texts.isEmpty()) {
+            // No text column to take the rest (EOU Report): the last column is stretched, so the table fills its card
+            for(qint32 k = count - 1; k >= 0; --k) {
+                const auto& column = columns.at(visualOrder.at(k));
+                if(!column.Fixed && column.Kind != WidgetsColumnKind::Control) {
+                    widths[visualOrder.at(k)] += qint32(remaining);
+                    break;
+                }
+            }
+            return;
         }
         // c) Still free width and text columns: the Max of a text column is a soft cap - the rest goes to them in equal shares,
         // so the table keeps filling its card (UT5-05: after Autosize of one text column the other one stopped at 600 px and
@@ -908,13 +919,20 @@ QStringList WidgetsColumnLayout::SelfTest()
         const auto r = ComputeWidths(columns, 272, 0, true);
         check(r.Widths.at(0) == 32 && r.Widths.at(1) == 130 && r.Widths.at(2) == 110, "5: even spread");
     }
-    // 6. No text column: the numbers grow at most min(Want / 2, 96), the rest stays empty
+    // 6. No text column: the numbers grow at most min(Want / 2, 96), the rest goes to the last column
     {
         QVector<WidgetsColumnLayoutInput> columns{ number(0, 80, 60, 80), number(1, 300, 60, 80) };
         const auto r = ComputeWidths(columns, 1000, 0, false);
-        check(r.Widths.at(0) == 120 && r.Widths.at(1) == 396, QString("6: number growth %1 %2").arg(r.Widths.at(0)).arg(r.Widths.at(1)));
+        check(r.Widths.at(0) == 120 && r.Widths.at(1) == 880, QString("6: number growth %1 %2").arg(r.Widths.at(0)).arg(r.Widths.at(1)));
         const auto fill = ComputeWidths(columns, 1000, 0, false, WidgetsColumnLayoutMode::Fill);
         check(fill.Widths.at(0) == 390 && fill.Widths.at(1) == 610, QString("6: fill %1 %2").arg(fill.Widths.at(0)).arg(fill.Widths.at(1)));
+    }
+    // 6b. No text column, a control or a user width at the end: the last free column takes the rest
+    {
+        QVector<WidgetsColumnLayoutInput> columns{ number(0, 80, 60, 80), number(1, 100, 60, 80), number(2, 90, 60, 80), control(3, 34) };
+        columns[2].Fixed = true;
+        const auto r = ComputeWidths(columns, 1000, 0, false);
+        check(r.Widths.at(0) == 120 && r.Widths.at(2) == 90 && r.Widths.at(3) == 34 && sum(r.Widths) == 1000, QString("6b: last free column %1").arg(r.Widths.at(1)));
     }
     // 7. Text growth stops at Max, the rest goes to the numbers
     {

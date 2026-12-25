@@ -442,7 +442,7 @@ inline bool IsInBounds(const T& value, const T& left, const T& right)
 }
 
 template <typename FHandler, typename T, typename ... Args>
-void Combine(const FHandler& handler, T& first, Args&... rest) {
+void Combine(const FHandler& handler, T&& first, Args&&... rest) { // temporaries too: pointers to members, numbers
     handler(first);
 
     if constexpr (sizeof...(rest) > 0) {
