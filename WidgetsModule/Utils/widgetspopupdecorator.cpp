@@ -175,6 +175,7 @@ void WidgetsPopupDecorator::SetButtonRole(QAbstractButton* button, Role role)
     switch(role) {
     case Role::Primary: value = QStringLiteral("primary"); break;
     case Role::Danger: value = QStringLiteral("danger"); break;
+    case Role::Secondary: value = QStringLiteral("secondary"); break;
     case Role::Cancel: value = QStringLiteral("cancel"); break;
     case Role::None: break;
     }
@@ -197,6 +198,9 @@ WidgetsPopupDecorator::Role WidgetsPopupDecorator::GetButtonRole(const QAbstract
     }
     if(value == QStringLiteral("danger")) {
         return Role::Danger;
+    }
+    if(value == QStringLiteral("secondary")) {
+        return Role::Secondary;
     }
     if(value == QStringLiteral("cancel")) {
         return Role::Cancel;

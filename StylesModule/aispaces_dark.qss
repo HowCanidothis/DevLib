@@ -207,6 +207,9 @@
 @cDialogBtn.cancelHover: @cTheme.transparentBg8; /* white 8% */
 @cDialogBtn.cancelPressed: @cTheme.transparentBg16; /* Cloud: white 14% (nearest ink step) */
 @cDialogBtn.cancelRing: @cTheme.transparentBg54; /* the text color at about 50% */
+@cDialogBtn.secondary: @cTheme.transparentBg8;
+@cDialogBtn.secondaryHover: @cTheme.transparentBg12;
+@cDialogBtn.secondaryPressed: @cTheme.transparentBg16;
 @import url("style/style.qss");
 @import url("style/palette.qss");
 @import url("style/widgets.qss");

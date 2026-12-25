@@ -158,7 +158,7 @@ QAbstractButton* WidgetsDialog::AddButton(const WidgetsDialogsManagerButtonStruc
 void WidgetsDialog::applyButtonRoles(const QVector<QAbstractButton*>& sortedButtons)
 {
     // Pop-up button row (styles: aispaces/dialogs.qss): Accept / Yes / Apply - the blue action, only the last
-    // (rightmost) one, other positive buttons take the Cancel style (one action per dialog); Destructive - the same button in
+    // (rightmost) one, other positive buttons (Download XLS next to Download PDF) are Secondary; Destructive - the same button in
     // red; Reject / No / Reset - text only. Action buttons (left edge, icon and text) keep their look.
     using Role = WidgetsPopupDecorator::Role;
     QAbstractButton* primary = nullptr;
@@ -175,7 +175,7 @@ void WidgetsDialog::applyButtonRoles(const QVector<QAbstractButton*>& sortedButt
     for(auto* button : sortedButtons) {
         auto role = WidgetsPopupDecorator::RoleFromDialogButtonRole(m_roles.value(button, QDialogButtonBox::AcceptRole));
         if(role == Role::Primary && button != primary) {
-            role = Role::Cancel;
+            role = Role::Secondary;
         }
         if(role != Role::None) {
             WidgetsPopupDecorator::SetButtonRole(button, role);

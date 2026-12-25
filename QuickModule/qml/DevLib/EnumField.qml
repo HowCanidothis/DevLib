@@ -8,6 +8,7 @@ import DevLib 1.0
 // field: object of QmlProperties::BindEnum / BindIndex (props.<name>: index, names); undefined until the name is
 // bound, the combo box is empty then. The index is written when the user picks an item.
 // The list opens in a top-level window (PopupWindow): it is not clipped by a low QQuickWidget form.
+// picked(index): the user picked an item, after the write (a change from the model does not emit it).
 // disabledIndices: items that cannot be picked (shown dimmed), as WidgetComboboxWrapper::DisableStandardItems.
 // objectName of the field: the name of the former WidgetsComboBoxLayout; the combo box inside is "combobox" as in that
 // layout (autotests: FindComponent(name).FindComboBox("combobox"), FindComboBox(name) finds it too).
@@ -37,6 +38,8 @@ ColumnLayout {
     readonly property bool hasError: errorText !== "" || (mandatory && combo.currentIndex < 0)
     property bool filled: Theme.inFilledForm(root)
 
+    signal picked(int index)
+
     Layout.fillWidth: true
     Layout.preferredWidth: Theme.fieldWidth
     spacing: Theme.labelSpacing
@@ -45,13 +48,23 @@ ColumnLayout {
         return disabledIndices.indexOf(index) !== -1
     }
 
-    // A pick in the list: as a pick in the combo box (a disabled item keeps the index)
+    // A pick in the list: as a pick in the combo box
     function choose(index) {
         dropDown.close()
+        pick(index)
+    }
+
+    function pick(index) {
         if(!bound || index < 0 || !editable) {
             return
         }
-        field.index = isDisabled(index) ? field.index : index
+        if(isDisabled(index)) {
+            // Write the current index back: the bridge notifies and the binding shows it again
+            field.index = field.index
+            return
+        }
+        field.index = index
+        picked(index)
     }
 
     Text {
@@ -119,13 +132,7 @@ ColumnLayout {
 
         // A new model (names retranslated) resets currentIndex inside ComboBox: take the bound index again
         onModelChanged: currentIndex = Qt.binding(function() { return root.bound ? root.field.index : -1 })
-        onActivated: function(index) {
-            if(!root.bound || !root.editable) {
-                return
-            }
-            // A disabled item: write the current index back, the bridge notifies and the binding shows it again
-            root.field.index = root.isDisabled(index) ? root.field.index : index
-        }
+        onActivated: function(index) { root.pick(index) }
 
         contentItem: Text {
             readonly property bool showPlaceholder: combo.currentIndex < 0 && root.placeholderText !== ""
