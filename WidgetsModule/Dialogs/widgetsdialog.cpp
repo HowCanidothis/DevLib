@@ -63,6 +63,7 @@ void WidgetsDialog::Initialize(const std::function<bool (qint32)>& onDone, const
     m_onDone = onDone;
     if(dontShowHandler != nullptr) {
         auto* checkBox = new QCheckBox(tr("Do not show this message again"));
+        checkBox->setObjectName(QStringLiteral("DialogDontShowAgain"));
         WidgetCheckBoxWrapper(checkBox).WidgetChecked().Connect(CDL, dontShowHandler);
         if(m_content == nullptr) {
             ui->verticalLayout->insertWidget(1, checkBox);
@@ -71,6 +72,30 @@ void WidgetsDialog::Initialize(const std::function<bool (qint32)>& onDone, const
         }
     }
     m_roles.clear();
+    if(IsMessage()) {
+        setupMessage();
+    }
+}
+
+bool WidgetsDialog::IsMessage() const
+{
+    return m_content == nullptr || m_content->property("DialogMessage").toBool();
+}
+
+void WidgetsDialog::setupMessage()
+{
+    // An empty title bar, the bold question, the text under it, the buttons on the right: 24px from the edges (styles:
+    // aispaces/dialogs.qss, a_message). The buttons have a transparent 2px focus ring band around them.
+    const qint32 edge = 24;
+    const qint32 ring = 2;
+    setProperty("a_message", true);
+    ui->label->setWordWrap(true);
+    ui->label->setMinimumWidth(MessageWidth);
+    ui->horizontalSpacer_2->changeSize(0, 0, QSizePolicy::Expanding, QSizePolicy::Minimum); // its 276px widened the window
+    ui->horizontalLayout_2->setContentsMargins(0, 20, 0, 0);
+    ui->horizontalLayout_4->setContentsMargins(0, 0, 0, 0);
+    ui->horizontalLayout->setContentsMargins(0, edge - ring, -ring, 0);
+    ui->verticalLayout->setContentsMargins(edge, 0, edge, edge - ring);
 }
 
 void WidgetsDialog::SetHeaderText(const FTranslationHandler& text)
@@ -84,6 +109,19 @@ void WidgetsDialog::MoveHeaderTo(QLabel* titleBarLabel)
     // A content with a title row of its own (a child named DialogHeader: "Select AC Offsets" with its info mark) moves it there too.
     // The labels do not take the mouse: a drag on the title still moves the window (MenuBarMovePane).
     if(titleBarLabel == nullptr || titleBarLabel->parentWidget() == nullptr) {
+        return;
+    }
+    if(IsMessage()) {
+        // The title bar label stays as the stretch of the bar; the window title is for the taskbar only
+        WidgetLabelWrapper(titleBarLabel).WidgetText()->SetTranslationHandler(TR(QString()));
+        titleBarLabel->parentWidget()->setProperty("a_message", true);
+        // The height of the wrapped texts for their width: a layout size hint takes the width a label prefers
+        for(auto* text : findChildren<QLabel*>()) {
+            if(text->wordWrap() && text->minimumWidth() > 0) {
+                text->ensurePolished();
+                text->setMinimumHeight(text->heightForWidth(text->minimumWidth()));
+            }
+        }
         return;
     }
     auto* barLayout = qobject_cast<QBoxLayout*>(titleBarLabel->parentWidget()->layout());

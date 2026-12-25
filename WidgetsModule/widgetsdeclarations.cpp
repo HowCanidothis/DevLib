@@ -2,6 +2,8 @@
 
 #include <QLabel>
 
+#include "WidgetsModule/Dialogs/widgetsdialog.h"
+
 namespace WidgetProperties {
 IMPLEMENT_GLOBAL_CHAR_1(ExtraFieldsCount);
 IMPLEMENT_GLOBAL_CHAR(InnerSplitter, inner);
@@ -91,7 +93,12 @@ WidgetsDialogsManagerButtonStruct WidgetsDialogsManagerDefaultButtons::ActionRol
 DescCustomDialogParams& DescCustomDialogParams::FillWithText(const QString& text)
 {
     Q_ASSERT(View == nullptr);
-    View = new QLabel(text);
-    View->setContentsMargins(0,0,9,0);
+    auto* label = new QLabel(text);
+    label->setWordWrap(true);
+    label->setMinimumWidth(WidgetsDialog::MessageWidth);
+    label->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    label->setProperty("a_dialogText", true); // aispaces/dialogs.qss
+    label->setProperty("DialogMessage", true); // WidgetsDialog::IsMessage
+    View = label;
     return *this;
 }

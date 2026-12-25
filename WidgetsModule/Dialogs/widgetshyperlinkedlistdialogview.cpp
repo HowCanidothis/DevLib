@@ -12,6 +12,8 @@ WidgetsHyperlinkedListDialogView::WidgetsHyperlinkedListDialogView(QWidget *pare
     ui->lbList->setOpenExternalLinks(false);
 
     setWindowTitle(QString());
+    setProperty("DialogMessage", true); // WidgetsDialog::IsMessage
+    ui->lbText->setProperty("a_dialogText", true);
 
     WidgetLabelWrapper(ui->lbList).OnLinkActivated().Connect(CONNECTION_DEBUG_LOCATION, [](const Name& link){
         (*(FAction*)link.AsString().toLongLong())();

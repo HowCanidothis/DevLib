@@ -160,3 +160,26 @@ QPushButton[role="cancel"]:disabled {
 QDialogButtonBox {
     button-layout: 5;
 }
+
+/* ---------------- Messages and questions ----------------
+   WidgetsDialog::IsMessage (a text or only a title, no form): an empty title bar with the close button, the bold question in the
+   body, the text under it in the secondary color. A form dialog keeps its title in the title bar. */
+MenuBarMovePane[a_message=true] {
+    min-height: 32px;
+    max-height: 32px;
+}
+
+WidgetsDialog[a_message=true] QLabel[DialogTitle] {
+    font-size: 20px;
+    font-weight: 600;
+    max-height: 16777215px; /* a long question wraps */
+}
+
+QLabel[a_dialogText=true] {
+    font-size: 15px;
+    color: @cTheme.textSecondary;
+}
+
+QCheckBox#DialogDontShowAgain {
+    margin-top: 14px;
+}
