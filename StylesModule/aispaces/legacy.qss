@@ -61,25 +61,6 @@ BHAHeaderView {
     padding-right: @cControl.padding;
 }
 
-/* Wall Plot rulers: the app font (the base QWidget rule) instead of the old Arial 12px bold, 11px as the Cloud chart labels;
-   ticks and labels in the secondary text color (the ruler paints with the widget palette). */
-WallPlotRulerView {
-    font-size: 11px;
-    font-weight: normal;
-    color: @cTheme.textSecondary;
-}
-
-/* Clear Selection of the dual list (Select AC Offsets): the primary text button as Select All - the warning orange on the light
-   card was 2.0:1 (DR3-10). More specific than the web.qss rule (loaded later): the toolbar frame is in the selector. */
-QWidget[a_dualList=true] QFrame#DualListToolbar QPushButton#BtnClearSelection {
-    color: @cTheme.accent;
-}
-
-/* Wall Plot / Template Editor toolbar: disabled Undo / Redo are flat icons as B / I (not the grey tile of QPushButton:disabled). */
-WallPlotView QPushButton[a_control="1"]:disabled {
-    background: transparent;
-}
-
 /* TEMP (backup aispaces/style.qss) */
 WPSProjectBackSelector,
 WPSProjectionSelector,
@@ -113,13 +94,6 @@ TopControlBar QFrame#lbRefColor {
     max-width: 10px;
     min-height: 1px;
     max-height: 1px;
-}
-
-/* Thread Targets lists inside their cards (TTView TargetsCard / SelectedCard, web.qss): the web body px-2; the gap between
-   the columns is the margin of the cards. */
-TTView QTableView#AvailableTargets,
-TTView QTableView#SelectedTargets {
-    margin: 0px 8px 8px 8px;
 }
 
 /* TEMP (backup aispaces/style.qss) */
@@ -207,30 +181,4 @@ TopControlBar WidgetsUserProfile#BtnUser {
     min-height: 32px;
     max-height: 32px;
     padding: 0px;
-}
-
-/* "+ Add Widgets" and "Customize" of the Dashboard bar: Cloud flat header text buttons - the same font, no box (hover only),
-   16px from the window edge after the last one. */
-WPSCDashboardBar QPushButton#BtnAddWidgets,
-WPSCDashboardBar QPushButton#BtnCustomize,
-WPSCOpenChainBar QPushButton#BtnCustomize {
-    padding: 0px @cControl.padding;
-    border: none;
-    border-radius: @cRadius.1;
-    background: transparent;
-    font-size: @cFont.text;
-    font-weight: normal;
-}
-
-WPSCDashboardBar QPushButton#BtnAddWidgets:hover,
-WPSCDashboardBar QPushButton#BtnCustomize:hover,
-WPSCOpenChainBar QPushButton#BtnCustomize:hover,
-WPSCDashboardBar QPushButton#BtnAddWidgets:open,
-WPSCDashboardBar QPushButton#BtnCustomize:open,
-WPSCOpenChainBar QPushButton#BtnCustomize:open {
-    background: @cTheme.hoverBg;
-}
-
-WPSCDashboardBar QPushButton#BtnCustomize {
-    margin-right: 16px;
 }

@@ -45,6 +45,9 @@ public:
     LocalProperty<QPersistentModelIndex> CurrentIndex;
 
 private:
+    // The template of the pictures (m_ghostTemplate): the same creator, a pane never shown and never over a view, no template of its own
+    WidgetsAbstractViewRowAttachment(const std::function<QWidget* (WidgetsAbstractViewRowAttachment*)>& widgetCreator, Side side, WidgetsAbstractViewRowAttachment* ghostTemplate);
+
     void showOn(QAbstractItemView* v, const QModelIndex& index);
     // The pane over the row under the cursor (after rows moved under a still mouse).
     void refresh(QAbstractItemView* v);
@@ -53,7 +56,8 @@ private:
     QSize paneSize() const;
     static qint32 edgeMargin(const QAbstractItemView* v);
     bool hasVisibleChild() const;
-    // "Table actions: Always": the pane as it is for the row of index (null - no visible children there); the pane keeps its state
+    // "Table actions: Always": the picture of the pane for the row of index (null - no visible children there). Rendered from
+    // m_ghostTemplate: the pane, its CurrentIndex and their listeners are not touched (R1-59)
     QPixmap ghostPixmap(const QModelIndex& index, const QAbstractItemView* view);
     // The pane shows a button for the row on view (a read-only table hides the buttons of the actions that change it)
     bool hasActionsFor(const QAbstractItemView* v) const;
@@ -73,6 +77,7 @@ private:
     QVector<QPointer<QWidget>> m_ghosts; // WidgetsAbstractViewRowAttachmentGhosts of the tables, die with their viewports
     QVector<QPointer<QAbstractItemView>> m_views; // tables with this pane at the right (updateReservedWidth)
     QVector<QPointer<QWidget>> m_readOnlyHidden;  // edit buttons hidden for the row of a read-only table (hideEditButtons)
+    WidgetsAbstractViewRowAttachment* m_ghostTemplate; // the pictures of "Table actions: Always" are rendered from its pane; null in the template
     SharedPointer<bool> m_alive;         // for the filters of the pane children (the pane may outlive the attachment)
 };
 
