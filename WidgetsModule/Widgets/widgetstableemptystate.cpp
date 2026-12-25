@@ -14,6 +14,7 @@
 
 #include <WidgetsModule/internal.hpp>
 #include <WidgetsModule/TableViews/widgetsadjustabletableview.h>
+#include <PropertiesModule/Ui/styleutils.h>
 
 namespace {
 const qint32 ImageSize = 96; // the web skeleton picture (max-height 96)
@@ -56,12 +57,18 @@ WidgetsEmptyStateContent& WidgetsEmptyStateContent::SetButton(const FTranslation
     return *this;
 }
 
+// A read-only view leaves its buttons enabled and marks them (ForceDisabled of the connectors)
+static bool isButtonEnabled(const QAbstractButton* button)
+{
+    return button->isEnabled() && !button->property(WidgetProperties::ForceDisabled).toBool();
+}
+
 WidgetsEmptyStateContent& WidgetsEmptyStateContent::SetAddButton(const FTranslationHandler& text, QAbstractButton* headerButton)
 {
     Q_ASSERT(headerButton != nullptr);
     QPointer<QAbstractButton> guarded(headerButton);
     SetButton(text, [guarded]{
-        if(guarded.isNull() || !guarded->isEnabled()) {
+        if(guarded.isNull() || !isButtonEnabled(guarded.data())) {
             return; // a disabled header button does nothing
         }
         // A drop-down header button (setMenu: Well Design "+ Add Section") opens its own menu under the HEADER button, as a
@@ -218,7 +225,7 @@ void WidgetsEmptyStateParts::setEnabledFrom(QAbstractButton* button)
         }
         m_enabledFrom = button;
         if(button != nullptr) {
-            button->installEventFilter(m_frame); // EnabledChange: UpdateButtonEnabled
+            button->installEventFilter(m_frame); // EnabledChange, ForceDisabled: UpdateButtonEnabled
         }
     }
     UpdateButtonEnabled();
@@ -227,7 +234,7 @@ void WidgetsEmptyStateParts::setEnabledFrom(QAbstractButton* button)
 void WidgetsEmptyStateParts::UpdateButtonEnabled()
 {
     // A header button that is gone (its view replaced) no longer limits the button
-    m_button->setEnabled(m_enabledFrom.isNull() || m_enabledFrom->isEnabled());
+    m_button->setEnabled(m_enabledFrom.isNull() || isButtonEnabled(m_enabledFrom.data()));
 }
 
 void WidgetsEmptyStateParts::RunAction() const
@@ -550,7 +557,7 @@ bool WidgetsTableEmptyState::eventFilter(QObject* watched, QEvent* event)
         return Super::eventFilter(watched, event);
     }
     if(watched == m_parts.EnabledFrom()) {
-        if(event->type() == QEvent::EnabledChange) {
+        if(event->type() == QEvent::EnabledChange || event->type() == QEvent::DynamicPropertyChange) {
             m_parts.UpdateButtonEnabled(); // the header Add button the empty-state button repeats
         }
         return Super::eventFilter(watched, event);
@@ -954,7 +961,7 @@ bool WidgetsEmptyState::eventFilter(QObject* watched, QEvent* event)
                 m_parts.UpdateActionText();
             }, Qt::QueuedConnection);
         }
-    } else if(watched == m_parts.EnabledFrom() && event->type() == QEvent::EnabledChange) {
+    } else if(watched == m_parts.EnabledFrom() && (event->type() == QEvent::EnabledChange || event->type() == QEvent::DynamicPropertyChange)) {
         m_parts.UpdateButtonEnabled();
     }
     return Super::eventFilter(watched, event);

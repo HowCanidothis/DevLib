@@ -13,7 +13,7 @@ WidgetsHeaderLayout::WidgetsHeaderLayout(QWidget *parent)
     ui->setupUi(this);
     WidgetLineEditWrapper prefixWrapper(ui->prefix);
     WidgetLineEditWrapper valueWrapper(ui->value);
-    prefixWrapper.SetDynamicSizeAdjusting().WidgetReadOnly() = true;
+    prefixWrapper.WidgetReadOnly() = true; // its width: WidgetsHeaderPath
     valueWrapper.SetDynamicSizeAdjusting();
     setFocusProxy(ui->value);
     prefixWrapper.WidgetVisibility() = true;
