@@ -67,6 +67,7 @@
 #include <QtMath>
 
 #include <qpa/qwindowsysteminterface.h>
+#include <private/qhighdpiscaling_p.h>
 
 #ifdef QT_QUICKWIDGETS_LIB
 #include <QQuickItem>
@@ -1640,12 +1641,17 @@ private:
         return modifiers;
     }
 
+    // QWindowSystemInterface takes native pixels: with a scale of the screen or of the application (150%) a point of the window
+    // was divided by it and the click hit another control.
+    static QPointF nativeLocal(const QPoint& local, const QWindow* handle) { return QHighDpi::toNativeLocalPosition(QPointF(local), handle); }
+    static QPointF nativeGlobal(const QPoint& global, const QWindow* handle) { return QHighDpi::toNativePixels(QPointF(global), handle); }
+
     // The modifiers are explicit: QGuiApplication::keyboardModifiers() follows the last input event, so taking it here would
     // repeat the Ctrl of an earlier modified request.
     static void mouse(QWindow* handle, const QPoint& local, const QPoint& global, Qt::MouseButtons state, Qt::MouseButton button, QEvent::Type type,
                       Qt::KeyboardModifiers modifiers)
     {
-        QWindowSystemInterface::handleMouseEvent<QWindowSystemInterface::SynchronousDelivery>(handle, QPointF(local), QPointF(global), state, button, type, modifiers);
+        QWindowSystemInterface::handleMouseEvent<QWindowSystemInterface::SynchronousDelivery>(handle, nativeLocal(local, handle), nativeGlobal(global, handle), state, button, type, modifiers);
     }
 
     // Input is queued and delivered after the answer is written: a click may open a modal dialog (QDialog::exec), whose
@@ -1680,7 +1686,7 @@ private:
             // last keeps its hover look in later screenshots.
             leavePointerWindow(handle);
             m_pointerWindow = handle;
-            QWindowSystemInterface::handleEnterEvent<QWindowSystemInterface::SynchronousDelivery>(handle, QPointF(point), QPointF(global));
+            QWindowSystemInterface::handleEnterEvent<QWindowSystemInterface::SynchronousDelivery>(handle, nativeLocal(point, handle), nativeGlobal(global, handle));
             mouse(handle, point, global, Qt::NoButton, Qt::NoButton, QEvent::MouseMove, modifiers);
             if(action == QLatin1String("click")) {
                 for(int i = 0; i < clicks && !handle.isNull(); ++i) {
@@ -1691,7 +1697,7 @@ private:
                     mouse(handle, point, global, Qt::NoButton, button, QEvent::MouseButtonRelease, modifiers);
                 }
             } else if(action == QLatin1String("scroll")) {
-                QWindowSystemInterface::handleWheelEvent(handle, QPointF(point), QPointF(global), QPoint(), QPoint(dx, dy), modifiers);
+                QWindowSystemInterface::handleWheelEvent(handle, nativeLocal(point, handle), nativeGlobal(global, handle), QPoint(), QPoint(dx, dy), modifiers);
                 QWindowSystemInterface::flushWindowSystemEvents();
             }
             if(modifiers != Qt::NoModifier && !handle.isNull()) {
@@ -1761,7 +1767,7 @@ private:
             leavePointerWindow(state->Handle);
             m_pointerWindow = state->Handle;
             const QPoint point = state->Path.constFirst();
-            QWindowSystemInterface::handleEnterEvent<QWindowSystemInterface::SynchronousDelivery>(state->Handle, QPointF(point), QPointF(state->Origin + point));
+            QWindowSystemInterface::handleEnterEvent<QWindowSystemInterface::SynchronousDelivery>(state->Handle, nativeLocal(point, state->Handle), nativeGlobal(state->Origin + point, state->Handle));
             mouse(state->Handle, point, state->Origin + point, Qt::NoButton, Qt::NoButton, QEvent::MouseMove, state->Modifiers);
             if(state->Handle.isNull()) {
                 return;

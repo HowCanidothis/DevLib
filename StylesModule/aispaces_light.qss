@@ -207,6 +207,9 @@
 @cDialogBtn.cancelHover: @cTheme.transparentBg6; /* black 6% */
 @cDialogBtn.cancelPressed: @cTheme.transparentBg12; /* black 12% */
 @cDialogBtn.cancelRing: @cTheme.transparentBg54; /* the text color at about 50% */
+@cDialogBtn.secondary: @cTheme.transparentBg6;
+@cDialogBtn.secondaryHover: @cTheme.transparentBg12;
+@cDialogBtn.secondaryPressed: @cTheme.transparentBg16;
 @import url("style/style.qss");
 @import url("style/palette.qss");
 @import url("style/widgets.qss");

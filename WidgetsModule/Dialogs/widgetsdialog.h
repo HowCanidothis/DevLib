@@ -19,6 +19,8 @@ public:
     explicit WidgetsDialog(QWidget *parent = nullptr);
     ~WidgetsDialog();
 
+    static constexpr qint32 MessageWidth = 392; // the text of a message: a 440px window
+
     template<class T>
     T* GetView() const { return reinterpret_cast<T*>(m_content); }
     QAbstractButton* GetButton(qint32 i) const { return m_buttons.at(i); }
@@ -26,11 +28,15 @@ public:
     void Initialize(const std::function<bool (qint32)>& onDone = nullptr, const std::function<void (const QVector<QAbstractButton*>&)>& handler = nullptr, const std::function<void (bool)>& dontShowHandler = nullptr);
     void SetHeaderText(const FTranslationHandler& text);
     // Frameless dialog (WidgetsDialogsManager::MakeFrameless): the header row goes into the title bar, next to titleBarLabel.
+    // A message keeps its title over the text: its title bar is empty, only the close button.
     void MoveHeaderTo(class QLabel* titleBarLabel);
+    // A question or a message: a text (the DialogMessage property of the content) or only a title, not a form.
+    bool IsMessage() const;
     void SetContent(QWidget* view);
     QAbstractButton* AddButton(const WidgetsDialogsManagerButtonStruct& b);
 
 private:
+    void setupMessage();
     void applyButtonRoles(const QVector<QAbstractButton*>& sortedButtons);
     void paintEvent(QPaintEvent*) override;
     void keyPressEvent(QKeyEvent* e) override;

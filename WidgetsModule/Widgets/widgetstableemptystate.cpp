@@ -2,6 +2,7 @@
 
 #include <QAbstractItemView>
 #include <QTableView>
+#include <QHeaderView>
 #include <QBoxLayout>
 #include <QEvent>
 #include <QLabel>
@@ -12,6 +13,8 @@
 #include <QMouseEvent>
 
 #include <WidgetsModule/internal.hpp>
+#include <WidgetsModule/TableViews/widgetsadjustabletableview.h>
+#include <PropertiesModule/Ui/styleutils.h>
 
 namespace {
 const qint32 ImageSize = 96; // the web skeleton picture (max-height 96)
@@ -20,6 +23,7 @@ const qint32 Spacing = 8;    // the web picture - text gap and the body padding 
 const qint32 ContentGap = 8; // WPS-3710 (Cloud empty state): the picture - title and the description - button gaps are 16px
 const char* SuppressedProperty = "w_tableEmptyStateSuppressed";
 const char* HideAppendRowProperty = "w_tableEmptyStateHidesAppendRow";
+const char* AlwaysHideAppendRowProperty = "w_tableEmptyStateNoAppendRow";
 
 // The action line of an empty state (rich text): a part marked <a>...</a> is the link - the color of the line (QSS: accent) -
 // inside a sentence in the color of the text label (secondary); without the mark the whole line is the link.
@@ -53,12 +57,18 @@ WidgetsEmptyStateContent& WidgetsEmptyStateContent::SetButton(const FTranslation
     return *this;
 }
 
+// A read-only view leaves its buttons enabled and marks them (ForceDisabled of the connectors)
+static bool isButtonEnabled(const QAbstractButton* button)
+{
+    return button->isEnabled() && !button->property(WidgetProperties::ForceDisabled).toBool();
+}
+
 WidgetsEmptyStateContent& WidgetsEmptyStateContent::SetAddButton(const FTranslationHandler& text, QAbstractButton* headerButton)
 {
     Q_ASSERT(headerButton != nullptr);
     QPointer<QAbstractButton> guarded(headerButton);
     SetButton(text, [guarded]{
-        if(guarded.isNull() || !guarded->isEnabled()) {
+        if(guarded.isNull() || !isButtonEnabled(guarded.data())) {
             return; // a disabled header button does nothing
         }
         // A drop-down header button (setMenu: Well Design "+ Add Section") opens its own menu under the HEADER button, as a
@@ -215,7 +225,7 @@ void WidgetsEmptyStateParts::setEnabledFrom(QAbstractButton* button)
         }
         m_enabledFrom = button;
         if(button != nullptr) {
-            button->installEventFilter(m_frame); // EnabledChange: UpdateButtonEnabled
+            button->installEventFilter(m_frame); // EnabledChange, ForceDisabled: UpdateButtonEnabled
         }
     }
     UpdateButtonEnabled();
@@ -224,7 +234,7 @@ void WidgetsEmptyStateParts::setEnabledFrom(QAbstractButton* button)
 void WidgetsEmptyStateParts::UpdateButtonEnabled()
 {
     // A header button that is gone (its view replaced) no longer limits the button
-    m_button->setEnabled(m_enabledFrom.isNull() || m_enabledFrom->isEnabled());
+    m_button->setEnabled(m_enabledFrom.isNull() || isButtonEnabled(m_enabledFrom.data()));
 }
 
 void WidgetsEmptyStateParts::RunAction() const
@@ -235,19 +245,30 @@ void WidgetsEmptyStateParts::RunAction() const
     }
 }
 
-void WidgetsEmptyStateParts::Fit(qint32 height)
+qint32 WidgetsEmptyStateParts::HeightHint() const
 {
-    // The texts and the button under the picture; the picture is full, smaller (the QSS image scales to the label) or none
-    qint32 textHeight = 0;
+    return ImageSize + textHeight() + 4 * Spacing;
+}
+
+// The texts and the button under the picture
+qint32 WidgetsEmptyStateParts::textHeight() const
+{
+    qint32 result = 0;
     qint32 parts = 0;
     for(QWidget* widget : { static_cast<QWidget*>(m_title), static_cast<QWidget*>(m_description), static_cast<QWidget*>(m_text),
                             static_cast<QWidget*>(m_action), m_buttonRow }) {
         if(widget->isVisibleTo(m_frame)) {
-            textHeight += widget->sizeHint().height();
+            result += widget->sizeHint().height();
             ++parts;
         }
     }
-    textHeight += qMax(0, parts - 1) * Spacing;
+    return result + qMax(0, parts - 1) * Spacing;
+}
+
+void WidgetsEmptyStateParts::Fit(qint32 height)
+{
+    // The picture is full, smaller (the QSS image scales to the label) or none
+    const qint32 textHeight = this->textHeight();
     qint32 imageSize = 0;
     if(height >= ImageSize + textHeight + 4 * Spacing) {
         imageSize = ImageSize;
@@ -281,7 +302,7 @@ void WidgetsTableEmptyState::Attach(QAbstractItemView* view, const FTranslationH
     new WidgetsTableEmptyState(view, text);
 }
 
-WidgetsTableEmptyState* WidgetsTableEmptyState::find(QAbstractItemView* view)
+WidgetsTableEmptyState* WidgetsTableEmptyState::find(const QAbstractItemView* view)
 {
     auto* frame = view->viewport()->findChild<QFrame*>(QStringLiteral("TableEmptyState"), Qt::FindDirectChildrenOnly);
     return static_cast<WidgetsTableEmptyState*>(frame);
@@ -305,6 +326,93 @@ void WidgetsTableEmptyState::SetHideAppendRowWhenEmpty(QAbstractItemView* view, 
     }
     view->setProperty(HideAppendRowProperty, hide);
     refresh(view);
+}
+
+void WidgetsTableEmptyState::SetHideAppendRow(QAbstractItemView* view, bool hide)
+{
+    Q_ASSERT(view != nullptr);
+    Attach(view);
+    if(view->property(AlwaysHideAppendRowProperty).toBool() == hide) {
+        return;
+    }
+    view->setProperty(AlwaysHideAppendRowProperty, hide);
+    if(!hide) {
+        auto* table = qobject_cast<QTableView*>(view);
+        const qint32 row = appendRowOf(view);
+        if(table != nullptr && row >= 0) {
+            table->setRowHidden(row, false);
+        }
+    }
+    refresh(view);
+}
+
+qint32 WidgetsTableEmptyState::appendRowOf(const QAbstractItemView* view)
+{
+    const QAbstractItemModel* model = view->model();
+    if(model == nullptr) {
+        return -1;
+    }
+    const auto root = view->rootIndex();
+    for(const qint32 row : { model->rowCount(root) - 1, 0 }) {
+        if(row >= 0 && model->index(row, 0, root).data(LastEditRowRole).toBool()) {
+            return row;
+        }
+    }
+    return -1;
+}
+
+bool WidgetsTableEmptyState::AddRecord(QAbstractItemView* view, qint32 column, const QVariant& value, qint32 editColumn)
+{
+    Q_ASSERT(view != nullptr);
+    const qint32 appendRow = appendRowOf(view);
+    if(appendRow < 0) {
+        return false;
+    }
+    QAbstractItemModel* model = view->model();
+    const auto root = view->rootIndex();
+    const qint32 rows = model->rowCount(root);
+    model->setData(model->index(appendRow, column, root), value);
+    if(model->rowCount(root) <= rows) {
+        return false; // refused, or the model adds it later (a calculated list)
+    }
+    if(editColumn >= 0) {
+        // The new record is the one before the append row
+        const qint32 newAppendRow = appendRowOf(view);
+        const qint32 record = newAppendRow > 0 ? newAppendRow - 1 : model->rowCount(root) - 1;
+        const QModelIndex index = model->index(record, editColumn, root);
+        view->setFocus();
+        view->scrollTo(index);
+        view->setCurrentIndex(index);
+        view->edit(index);
+    }
+    return true;
+}
+
+QModelIndex WidgetsTableEmptyState::HiddenAppendCell(const QAbstractItemView* view)
+{
+    Q_ASSERT(view != nullptr);
+    const qint32 row = view->property(AlwaysHideAppendRowProperty).toBool() ? appendRowOf(view) : -1;
+    if(row < 0) {
+        return QModelIndex();
+    }
+    const auto* table = qobject_cast<const QTableView*>(view);
+    const auto root = view->rootIndex();
+    for(qint32 column = 0; column < view->model()->columnCount(root); ++column) {
+        const QModelIndex index = view->model()->index(row, column, root);
+        if((table == nullptr || !table->isColumnHidden(column)) && index.flags().testFlag(Qt::ItemIsEditable)) {
+            return index;
+        }
+    }
+    return QModelIndex();
+}
+
+qint32 WidgetsTableEmptyState::HeightHint(const QAbstractItemView* view)
+{
+    const auto* state = find(view);
+    if(state == nullptr || state->isHidden() || !(state->m_hasMessage ? state->m_messageIsContent : state->m_emptyIsContent)) {
+        return 0;
+    }
+    return state->m_parts.HeightHint();
 }
 
 void WidgetsTableEmptyState::SetMessage(QAbstractItemView* view, const FTranslationHandler& text, const FTranslationHandler& actionText,
@@ -350,7 +458,7 @@ bool WidgetsTableEmptyState::EditAppendRow(QAbstractItemView* view)
     }
     if(auto* state = find(view)) {
         // An empty list hides its append row: shown and edited as by a double-click on the empty list
-        if(state->m_wantAppendRowHidden && !state->m_hasMessage && !state->m_model.isNull() && state->appendRowInputColumns() > 0) {
+        if(!view->property(AlwaysHideAppendRowProperty).toBool() && state->m_wantAppendRowHidden && !state->m_hasMessage && !state->m_model.isNull() && state->appendRowInputColumns() > 0) {
             state->revealAppendRow(QPoint(-1, -1)); // no column under the mouse: the first editable one
             return true;
         }
@@ -449,7 +557,7 @@ bool WidgetsTableEmptyState::eventFilter(QObject* watched, QEvent* event)
         return Super::eventFilter(watched, event);
     }
     if(watched == m_parts.EnabledFrom()) {
-        if(event->type() == QEvent::EnabledChange) {
+        if(event->type() == QEvent::EnabledChange || event->type() == QEvent::DynamicPropertyChange) {
             m_parts.UpdateButtonEnabled(); // the header Add button the empty-state button repeats
         }
         return Super::eventFilter(watched, event);
@@ -477,7 +585,7 @@ bool WidgetsTableEmptyState::eventFilter(QObject* watched, QEvent* event)
             break;
         case QEvent::MouseButtonDblClick:
             // An empty list: the double-click brings its append row back to type the first record into
-            if(isVisible() && m_wantAppendRowHidden && !m_hasMessage && !m_model.isNull() && appendRowInputColumns() > 0) {
+            if(isVisible() && m_wantAppendRowHidden && !m_view->property(AlwaysHideAppendRowProperty).toBool() && !m_hasMessage && !m_model.isNull() && appendRowInputColumns() > 0) {
                 revealAppendRow(static_cast<QMouseEvent*>(event)->pos());
                 return true;
             }
@@ -542,6 +650,7 @@ void WidgetsTableEmptyState::setModel(QAbstractItemModel* model)
         auto update = [this]{ updateState(); };
         m_modelConnections.append(connect(model, &QAbstractItemModel::rowsInserted, this, update));
         m_modelConnections.append(connect(model, &QAbstractItemModel::rowsRemoved, this, update));
+        m_modelConnections.append(connect(model, &QAbstractItemModel::rowsMoved, this, update));
         m_modelConnections.append(connect(model, &QAbstractItemModel::modelReset, this, update));
         m_modelConnections.append(connect(model, &QAbstractItemModel::layoutChanged, this, update));
     }
@@ -574,6 +683,10 @@ void WidgetsTableEmptyState::applyAppendRowHidden()
     if(table == nullptr || m_model.isNull()) {
         return;
     }
+    if(m_view->property(AlwaysHideAppendRowProperty).toBool()) {
+        syncAppendRowAlwaysHidden();
+        return;
+    }
     const auto root = m_view->rootIndex();
     const qint32 rows = m_model->rowCount(root);
     if(m_wantAppendRowHidden) {
@@ -599,6 +712,30 @@ void WidgetsTableEmptyState::applyAppendRowHidden()
     }
 }
 
+void WidgetsTableEmptyState::syncAppendRowAlwaysHidden()
+{
+    auto* table = qobject_cast<QTableView*>(m_view);
+    if(table == nullptr || m_view->model() != m_model.data()) {
+        return;
+    }
+    const qint32 rows = m_model->rowCount(m_view->rootIndex());
+    if(table->verticalHeader()->count() != rows) {
+        return; // the header has not handled the change yet: the deferred call follows
+    }
+    const qint32 appendRow = appendRowOf(m_view);
+    if(appendRow >= 0 && !table->isRowHidden(appendRow)) {
+        table->setRowHidden(appendRow, true);
+    }
+    // A section hidden for the append row that holds a record now (a reset keeps the hidden sections by their numbers)
+    if(table->verticalHeader()->hiddenSectionCount() > (appendRow >= 0 ? 1 : 0)) {
+        for(qint32 row = 0; row < rows; ++row) {
+            if(row != appendRow && table->isRowHidden(row)) {
+                table->setRowHidden(row, false);
+            }
+        }
+    }
+}
+
 void WidgetsTableEmptyState::updateState()
 {
     bool empty = true;
@@ -618,7 +755,8 @@ void WidgetsTableEmptyState::updateState()
         if(!appendRowOnly) {
             m_revealed = false;
         }
-        const bool inputGrid = appendRowOnly && !m_view->property(HideAppendRowProperty).toBool() && appendRowInputColumns() >= 2;
+        const bool inputGrid = appendRowOnly && !m_view->property(HideAppendRowProperty).toBool()
+                               && !m_view->property(AlwaysHideAppendRowProperty).toBool() && appendRowInputColumns() >= 2;
         m_wantAppendRowHidden = appendRowOnly && !inputGrid && !m_revealed;
         empty = rows == 0 || m_wantAppendRowHidden;
     }
@@ -637,9 +775,14 @@ void WidgetsTableEmptyState::updateState()
     if(m_view->property(SuppressedProperty).toBool() || hasVisibleNotifier()) {
         empty = false;
     }
+    const bool shown = !isHidden();
     setVisible(empty);
     if(empty) {
         raise();
+    }
+    if(shown != empty && dynamic_cast<WidgetsAdjustableTableView*>(m_view) != nullptr) {
+        // The table is as high as its rows: the room for the content of the state (HeightHint) comes and goes with it
+        QMetaObject::invokeMethod(this, [this]{ m_view->doItemsLayout(); }, Qt::QueuedConnection);
     }
 }
 
@@ -818,7 +961,7 @@ bool WidgetsEmptyState::eventFilter(QObject* watched, QEvent* event)
                 m_parts.UpdateActionText();
             }, Qt::QueuedConnection);
         }
-    } else if(watched == m_parts.EnabledFrom() && event->type() == QEvent::EnabledChange) {
+    } else if(watched == m_parts.EnabledFrom() && (event->type() == QEvent::EnabledChange || event->type() == QEvent::DynamicPropertyChange)) {
         m_parts.UpdateButtonEnabled();
     }
     return Super::eventFilter(watched, event);

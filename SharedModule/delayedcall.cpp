@@ -27,15 +27,17 @@ DelayedCall::DelayedCall(const FAction& action, QMutex* mutex, DelayedCallObject
     , m_mutex(mutex)
 {
     m_connection = object->OnDeleted.Connect(CONNECTION_DEBUG_LOCATION, [this]{
+        FAction replaced; // destroyed without the mutex: see SetAction
         QMutexLocker locker(m_mutex);
-        m_action = []{};
+        replaced = SetAction([]{});
     }).MakeSafe();
 }
 
-void DelayedCall::SetAction(const FAction &action)
+FAction DelayedCall::SetAction(const FAction& action)
 {
-    // QMutexLocker locker(m_mutex);
-    m_action = action;
+    FAction result = action;
+    std::swap(result, m_action);
+    return result;
 }
 
 void DelayedCall::SetResult(const AsyncResult& result)
@@ -133,6 +135,7 @@ AsyncResult DelayedCallManager::CallDelayed(const char* connectionInfo, DelayedC
     if(locked || TERMINATED) {
         return AsyncError();
     }
+    FAction replaced; // destroyed after the mutex is released: see SetAction
     QMutexLocker locker(mutex());
     guards::LambdaGuard guard([]{ locked = false; }, []{ locked = true; });
     auto foundIt = cachedCalls().find(object->GetId());
@@ -148,13 +151,14 @@ AsyncResult DelayedCallManager::CallDelayed(const char* connectionInfo, DelayedC
             if(locked || TERMINATED) {
                 return;
             }
+            DelayedCallPtr finished; // destroyed without the mutex: see SetAction
             QMutexLocker locker(mutex());
-            cachedCalls().remove(id);
+            finished = cachedCalls().take(id);
         });
         delayedCall->SetResult(result);
         return delayedCall->GetResult();
     } else {
-        foundIt.value()->SetAction(action);
+        replaced = foundIt.value()->SetAction(action);
         if(object->m_params.DelayMsecs != 0) {
             auto delayedCall = foundIt.value();
             locker.unlock(); // dead lock preventing

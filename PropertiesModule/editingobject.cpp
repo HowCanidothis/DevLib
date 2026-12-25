@@ -18,7 +18,9 @@ void EditingObject::SetParent(EditingObject* parent)
     }).MakeSafe(m_parentConnections);
 
     parent->OnAboutToBeSaved.Connect(CONNECTION_DEBUG_LOCATION, [this]{
-        Save();
+        if(ErrorsModel.IsEmpty()) { // as the Save button: an object with critical errors stays modified
+            Save();
+        }
     }).MakeSafe(m_parentConnections);
 
     parent->OnAboutToBeDiscarded.Connect(CONNECTION_DEBUG_LOCATION, [this]{

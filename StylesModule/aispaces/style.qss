@@ -139,7 +139,7 @@ WPSCEmptyState#MainEmptyState {
 /* Path above the Dashboard work area: elements separated by a slash, the last one is the current window. */
 WPSCOpenChainBar {
     background: transparent;
-    padding: @cControl.paddingV @cContainer.padding;
+    padding: 4px @cContainer.padding; /* 40 high as the Dashboard template bar: the cards start on the line of the left menu rows */
 }
 
 /* Cloud breadcrumbs (v-breadcrumbs): the ancestors in the secondary color, the last (current) crumb in the default one. */

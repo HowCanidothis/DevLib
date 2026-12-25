@@ -25,8 +25,9 @@
 // the row pane on every row of a table. One pane widget serves all the rows, so the other rows get its picture, rendered for
 // each row (a row may show other buttons) and kept until the model or the pane children change; the row under the mouse gets
 // the pane itself over the picture. Lies over the viewport below its children, transparent for the mouse: a click lands on
-// the row, and the hover brings the real pane under the cursor first. The pictures are never rendered in paintEvent (CR-04:
-// a picture sets CurrentIndex and lays the pane out): a paint notes the rows without one and a deferred pass renders them.
+// the row, and the hover brings the real pane under the cursor first. The pictures are never rendered in paintEvent (CR-04):
+// a paint notes the rows without one and a deferred pass renders them. They are rendered from a copy of the pane made by the
+// same creator and never shown (R1-59, ghostPixmap): the pane over its row, its CurrentIndex and their listeners stay as they are.
 class WidgetsAbstractViewRowAttachmentGhosts : public QWidget
 {
     using Super = QWidget;
@@ -255,11 +256,20 @@ void WidgetsAbstractViewRowAttachment::ConnectButton(const Latin1Name& action, c
     });
 }
 
+// The template of the pictures is created first (the argument is evaluated before the delegated constructor): a creator that
+// keeps its widgets in captured variables (WidgetsProjectsTreeView, WPSCTemplateControls: the delegate takes the buttons for
+// ChildRect) ends with the widgets of the live pane. The creator is still called only inside this constructor.
 WidgetsAbstractViewRowAttachment::WidgetsAbstractViewRowAttachment(const std::function<QWidget* (WidgetsAbstractViewRowAttachment*)>& widgetCreator, Side side)
+    : WidgetsAbstractViewRowAttachment(widgetCreator, side, new WidgetsAbstractViewRowAttachment(widgetCreator, side, nullptr))
+{
+}
+
+WidgetsAbstractViewRowAttachment::WidgetsAbstractViewRowAttachment(const std::function<QWidget* (WidgetsAbstractViewRowAttachment*)>& widgetCreator, Side side, WidgetsAbstractViewRowAttachment* ghostTemplate)
     : m_target(nullptr)
     , m_side(side)
     , m_laidOut(false)
     , m_renderingGhost(false)
+    , m_ghostTemplate(ghostTemplate)
     , m_alive(::make_shared<bool>(true))
 {
     m_pane = widgetCreator(this);
@@ -301,6 +311,10 @@ WidgetsAbstractViewRowAttachment::WidgetsAbstractViewRowAttachment(const std::fu
     // "Table actions" On hover / Always: the strip reserved for the pane follows the mode (user decision 19.12, UT4-07)
     WidgetsThemeManager::GetInstance().TableActions.OnChanged.Connect(CDL, [this, alive]{
         if(*alive) {
+            OnSideChanged();
+            if(m_laidOut) {
+                m_pane->adjustSize(); // without the arrow or with it again
+            }
             updateReservedWidth();
         }
     });
@@ -312,6 +326,7 @@ WidgetsAbstractViewRowAttachment::~WidgetsAbstractViewRowAttachment()
     for(const auto& ghosts : m_ghosts) {
         delete ghosts.data(); // they paint this attachment's pane
     }
+    delete m_ghostTemplate; // never over a view: its pane has no parent and goes with it
     // A pane over a viewport is deleted with it; a hidden pane has no parent.
     if(m_pane->parent() == nullptr) {
         delete m_pane;
@@ -449,10 +464,29 @@ void WidgetsAbstractViewRowAttachment::hidePane(QAbstractItemView* v)
     m_target = nullptr;
 }
 
+WidgetsAbstractViewRowAttachment::Side WidgetsAbstractViewRowAttachment::CurrentSide() const
+{
+    if(!m_moved || WidgetsThemeManager::GetInstance().TableActions == WidgetsControlsVisibility::Always) {
+        return m_side;
+    }
+    return m_side == Side::Right ? Side::Left : Side::Right;
+}
+
+void WidgetsAbstractViewRowAttachment::MoveToOtherSide()
+{
+    m_moved = !m_moved;
+    OnSideChanged(); // the pane swaps its arrow
+    const QModelIndex index = CurrentIndex.Native();
+    if(m_target != nullptr && m_pane->parentWidget() == m_target->viewport() && index.isValid()) {
+        m_pane->adjustSize();
+        m_pane->move(panePos(m_target, m_target->visualRect(index), m_pane->size()));
+    }
+}
+
 bool WidgetsAbstractViewRowAttachment::hasVisibleChild() const
 {
     for(auto* child : m_pane->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) {
-        if(!child->isHidden()) {
+        if(!child->isHidden() && !child->property(ToolProperty).toBool()) {
             return true;
         }
     }
@@ -490,7 +524,7 @@ bool WidgetsAbstractViewRowAttachment::hasActionsFor(const QAbstractItemView* v)
     // A read-only table (a locked form): its buttons that change the table do not count, a pane of only those is not shown
     const bool readOnly = WidgetsGlobalTableActionsScope::IsTableReadOnly(qobject_cast<const QTableView*>(v));
     for(auto* child : m_pane->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) {
-        if(!child->isHidden() && !(readOnly && child->property("w_rowEditAction").toBool())) {
+        if(!child->isHidden() && !child->property(ToolProperty).toBool() && !(readOnly && child->property("w_rowEditAction").toBool())) {
             return true;
         }
     }
@@ -547,37 +581,45 @@ void WidgetsAbstractViewRowAttachment::invalidateGhosts()
 
 QPixmap WidgetsAbstractViewRowAttachment::ghostPixmap(const QModelIndex& index, const QAbstractItemView* view)
 {
-    // The children take their visibility for the row from CurrentIndex: it is set for the picture and put back. The pane over
-    // another row is repainted later (posted), so it is never seen in the state of this row. Called outside paint events only
-    // (WidgetsAbstractViewRowAttachmentGhosts::renderPending).
-    QPixmap result;
-    m_renderingGhost = true;
-    const QPersistentModelIndex current = CurrentIndex.Native();
-    restoreEditButtons();
-    CurrentIndex = QPersistentModelIndex(index);
-    hideEditButtons(view);
-    if(hasActionsFor(view)) {
-        m_pane->ensurePolished();
-        m_pane->adjustSize();
-        if(m_pane->layout() != nullptr) {
-            m_pane->layout()->activate();
+    // The children take their visibility for the row from CurrentIndex: it is set on the template (the same creator, its own
+    // CurrentIndex), so the live pane keeps its row, children and geometry and the listeners of CurrentIndex do not see the
+    // rows being drawn (R1-59). Called outside paint events only (WidgetsAbstractViewRowAttachmentGhosts::renderPending):
+    // the listeners of the template's children may still change the model.
+    auto* source = m_ghostTemplate;
+    if(source == nullptr) {
+        return QPixmap();
+    }
+    QWidget* pane = source->m_pane;
+    if(!source->m_laidOut) {
+        // A never shown pane keeps its children hidden until it is shown (a child without its own visibility rule): shown as
+        // the show of the pane would do, without a window (a window shown while a menu with the view is open closes the menu)
+        pane->setAttribute(Qt::WA_DontShowOnScreen, true);
+        for(auto* child : pane->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) {
+            if(child->isHidden() && !child->testAttribute(Qt::WA_WState_ExplicitShowHide)) {
+                child->setVisible(true);
+            }
         }
-        const qreal ratio = m_pane->devicePixelRatioF();
-        result = QPixmap(m_pane->size() * ratio);
+        source->m_laidOut = true;
+    }
+    QPixmap result;
+    source->m_renderingGhost = true;
+    source->restoreEditButtons();
+    source->CurrentIndex = QPersistentModelIndex(index);
+    source->hideEditButtons(view);
+    if(source->hasActionsFor(view)) {
+        pane->ensurePolished();
+        pane->adjustSize();
+        if(pane->layout() != nullptr) {
+            pane->layout()->invalidate(); // placed by the size just set: the pane is hidden, no resize event lays it out
+            pane->layout()->activate();
+        }
+        const qreal ratio = view->devicePixelRatioF(); // the screen of the table (the template has no window of its own)
+        result = QPixmap(pane->size() * ratio);
         result.setDevicePixelRatio(ratio);
         result.fill(Qt::transparent);
-        m_pane->render(&result, QPoint(), QRegion(), QWidget::DrawWindowBackground | QWidget::DrawChildren);
+        pane->render(&result, QPoint(), QRegion(), QWidget::DrawWindowBackground | QWidget::DrawChildren);
     }
-    restoreEditButtons();
-    CurrentIndex = current;
-    if(m_target != nullptr && current.isValid()) {
-        hideEditButtons(m_target); // the live pane over its row as it was
-    }
-    m_pane->adjustSize();
-    if(m_pane->layout() != nullptr) {
-        m_pane->layout()->activate();
-    }
-    m_renderingGhost = false;
+    source->m_renderingGhost = false;
     return result;
 }
 
@@ -594,10 +636,12 @@ QPoint WidgetsAbstractViewRowAttachment::panePos(const QAbstractItemView* v, con
     const QVariant rowHeight = v->property("rowHeight");
     const qint32 height = rowHeight.isValid() && rowHeight.toInt() > 0 ? qMin(rowHeight.toInt(), rowRect.height()) : rowRect.height();
     const qint32 y = rowRect.top() + (height - paneSize.height()) / 2;
-    if(m_side == Side::Left) {
+    if(CurrentSide() == Side::Left) {
         // The row inset of a styled tree (WidgetsStyledTreeView rowInset), if the view has it.
         const QVariant rowInset = v->property("rowInset");
-        return QPoint(rowRect.left() + (rowInset.isValid() ? rowInset.toInt() : 0) + edgeMargin(v), y);
+        // rowRect of a table is the rectangle of the cell under the mouse: the pane stands at the left edge of the view
+        const qint32 left = qobject_cast<const QTableView*>(v) != nullptr ? 0 : rowRect.left();
+        return QPoint(left + (rowInset.isValid() ? rowInset.toInt() : 0) + edgeMargin(v), y);
     }
     return QPoint(v->viewport()->width() - paneSize.width() - edgeMargin(v), y);
 }

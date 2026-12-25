@@ -265,6 +265,8 @@ public:
 
     // Built-in style sheet of the mode (":/aispaces_dark.qss" / ":/aispaces_light.qss")
     static QString QSSFile(WidgetsThemeMode mode);
+    // appearance.ini in the user documents folder (AISPACES_DATA_DIR aware): the look and the theme lists of the application
+    static QString SettingsFile();
 
     // Loads the state (appearance.ini in the user documents folder: AISPACES_DATA_DIR aware, Appearance/... keys),
     // binds Mode to SharedSettings StyleSettings.StylesQSSFile. Once, after PathSettings are initialized.

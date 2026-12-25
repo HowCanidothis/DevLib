@@ -24,6 +24,7 @@ const QString QmlWidget::PropsName = QStringLiteral("props");
 QmlWidget::QmlWidget(const QUrl& source, QObject* props, QWidget* parent)
     : Super(QmlEngine::acquire(), parent)
     , m_source(source)
+    , m_frameScale(devicePixelRatioF())
 {
     THREAD_ASSERT_IS_MAIN();
     Q_ASSERT(!source.isEmpty());
@@ -114,6 +115,21 @@ void QmlWidget::showEvent(QShowEvent* event)
     }
     // Deferred: the window gets its final geometry and scale after the first show
     QTimer::singleShot(0, this, [this]{ refreshScreen(); });
+}
+
+void QmlWidget::resizeEvent(QResizeEvent* event)
+{
+    Super::resizeEvent(event); // creates the frame buffer for the current scale
+    m_frameScale = devicePixelRatioF();
+}
+
+void QmlWidget::paintEvent(QPaintEvent* event)
+{
+    Super::paintEvent(event);
+    if(!qFuzzyCompare(m_frameScale, devicePixelRatioF())) {
+        m_frameScale = devicePixelRatioF(); // one refresh per change of the scale
+        QTimer::singleShot(0, this, [this]{ refreshScreen(); });
+    }
 }
 
 void QmlWidget::refreshScreen()

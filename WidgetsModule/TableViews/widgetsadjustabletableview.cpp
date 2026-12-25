@@ -6,6 +6,7 @@
 #include <QTimerEvent>
 
 #include "WidgetsModule/Utils/widgethelpers.h"
+#include "WidgetsModule/Widgets/widgetstableemptystate.h"
 
 WidgetsAdjustableTableView::WidgetsAdjustableTableView(QWidget* parent)
     : Super(parent)
@@ -73,6 +74,7 @@ void WidgetsAdjustableTableView::updateSizeHintCache() const
             } else if(rowCount == 0){
                 m_contentsHeight += headerHeight;
             }
+            m_contentsHeight += WidgetsTableEmptyState::HeightHint(this); // no rows: the title, the hint and the Add button
             m_contentsHeight += contentsMargins().top() + contentsMargins().bottom();
         }
         m_isDirty = false;

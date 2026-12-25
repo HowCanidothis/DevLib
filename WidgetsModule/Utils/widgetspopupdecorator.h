@@ -16,7 +16,7 @@ class QWindow;
 //   windows, windows with WA_TranslucentBackground (they paint their own rounded shape: the styled menus, QML popups),
 //   overlay hints (WindowTransparentForInput) and windows with the property a_noNativeRounding=true.
 // - Dialog button roles: the style property role = "primary" (the blue action), "danger" (the same button in red:
-//   delete, remove, discard) or "cancel" (text only). QDialogButtonBox / QMessageBox buttons get it from their button role
+//   delete, remove, discard), "secondary" (one more action next to the blue one: a light fill) or "cancel" (text only). QDialogButtonBox / QMessageBox buttons get it from their button role
 //   when the box is shown; WidgetsDialog and the custom dialogs set it with SetButtonRole. A button with a role gets the
 //   Cloud letter spacing (QSS has none) and takes the focus from the keyboard only (Tab): the QSS focus ring shows for the
 //   keyboard focus, not after a click.
@@ -30,6 +30,7 @@ public:
         None,
         Primary,
         Danger,
+        Secondary,
         Cancel
     };
 

@@ -27,7 +27,7 @@ DockWidget {
 }
 
 /* The header row of a view on top of its card: the web toolbar (density compact) is 48px high, its items centered. */
-DockWidget WidgetsHeaderLayout, DockWidget WPSCPageSectionHeader {
+DockWidget WidgetsHeaderLayout, DockWidget WPSCPageSectionHeader, DockWidget QFrame#FormTitleRow {
     min-height: 48px;
 }
 

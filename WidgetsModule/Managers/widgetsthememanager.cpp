@@ -321,6 +321,11 @@ QString WidgetsThemeManager::QSSFile(WidgetsThemeMode mode)
     return mode == WidgetsThemeMode::Light ? QStringLiteral(":/aispaces_light.qss") : QStringLiteral(":/aispaces_dark.qss");
 }
 
+QString WidgetsThemeManager::SettingsFile()
+{
+    return SharedSettings::GetInstance().PathSettings.UserDocumentsDir.filePath(AppearanceSettingsFile);
+}
+
 void WidgetsThemeManager::Initialize()
 {
     if(m_initialized) {
@@ -329,7 +334,7 @@ void WidgetsThemeManager::Initialize()
 
     {
         guards::LambdaGuard guard([this]{ m_loading = false; }, [this]{ m_loading = true; });
-        QSettings settings(SharedSettings::GetInstance().PathSettings.UserDocumentsDir.filePath(AppearanceSettingsFile), QSettings::IniFormat);
+        QSettings settings(SettingsFile(), QSettings::IniFormat);
         settings.beginGroup(QStringLiteral("Appearance"));
         ThemeId = Name(settings.value(QStringLiteral("ThemeId"), AidBlackThemeId.AsString()).toString());
         Mode = settings.value(QStringLiteral("Mode"), qint32(WidgetsThemeMode::Dark)).toInt();
@@ -384,12 +389,17 @@ void WidgetsThemeManager::InstallStyle()
 
 const WidgetsThemeDefinition& WidgetsThemeManager::GetCurrentTheme() const
 {
+    // An unknown theme (a company theme that is not loaded yet or was removed): the desktop default
+    const WidgetsThemeDefinition* fallback = &m_themes.first();
     for(const auto& theme : m_themes) {
         if(theme.Id == ThemeId.Native()) {
             return theme;
         }
+        if(theme.Id == AidBlackThemeId) {
+            fallback = &theme;
+        }
     }
-    return m_themes.first();
+    return *fallback;
 }
 
 void WidgetsThemeManager::SetCompanyThemes(const QVector<WidgetsThemeDefinition>& themes)
@@ -793,7 +803,7 @@ void WidgetsThemeManager::save() const
     if(!m_initialized || m_loading) {
         return;
     }
-    QSettings settings(SharedSettings::GetInstance().PathSettings.UserDocumentsDir.filePath(AppearanceSettingsFile), QSettings::IniFormat);
+    QSettings settings(SettingsFile(), QSettings::IniFormat);
     settings.beginGroup(QStringLiteral("Appearance"));
     settings.setValue(QStringLiteral("ThemeId"), ThemeId.Native().AsString());
     settings.setValue(QStringLiteral("Mode"), Mode.Value());

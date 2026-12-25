@@ -501,7 +501,9 @@ void WidgetsDialogsManager::MakeFrameless(QWidget* widget, bool attachMovePane, 
         mainLayout->setSizeConstraint(QLayout::SetFixedSize);
     }
     widget->setLayout(mainLayout);
-    widget->setMinimumSize(size + QSize(20,20));
+    auto* messageDialog = qobject_cast<WidgetsDialog*>(widget);
+    const bool message = messageDialog != nullptr && messageDialog->IsMessage();
+    widget->setMinimumSize(message ? size : size + QSize(20,20)); // a message has no room to spread: its texts stay together
 
     widget->window()->layout()->setMargin(0);
 

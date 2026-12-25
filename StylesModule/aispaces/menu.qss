@@ -97,6 +97,11 @@ QFrame#TreeBarRail WPSCSpaceStyleTreeView {
     qproperty-bookmarkContentShift: 6;
 }
 
+/* The scroll bar starts with the plate of the first row (half of highlightSpacing) */
+TreeBar[a_cloudMenu=true] WPSCDDSpaceView QScrollBar:vertical {
+    margin: 2px 0px 0px 0px;
+}
+
 QFrame#TreeBarRail {
     min-width: 56px;
     max-width: 56px;

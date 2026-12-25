@@ -22,7 +22,7 @@ QComboBoxPrivateContainer[a_nativeRounded=true] QAbstractItemView {
 
 /* ---------------- Dialog button roles ----------------
    The dynamic property role (WidgetsPopupDecorator::SetButtonRole; QDialogButtonBox / QMessageBox buttons by their button
-   role): primary - the blue action, danger - the same button in red (delete, remove, discard), cancel - text only, a light
+   role): primary - the blue action, danger - the same button in red (delete, remove, discard), secondary - a light fill, cancel - text only, a light
    fill under the mouse. Cloud (Settings mockup .save / .cancel): 40px high, padding 0 24px, radius 10px, 15px semi-bold
    (CSS 600 = QSS 500), no border; the letter spacing 0.5px is set in code (QSS has no letter-spacing).
    Keyboard focus ring: 2px in the button color at 50%, around the fill. The ring band is a 2px margin (no focus) that turns
@@ -32,6 +32,7 @@ QComboBoxPrivateContainer[a_nativeRounded=true] QAbstractItemView {
    for the keyboard only (a_keyFocus, set by WidgetsPopupDecorator on Tab / Shift+Tab focus). */
 QPushButton[role="primary"],
 QPushButton[role="danger"],
+QPushButton[role="secondary"],
 QPushButton[role="cancel"] {
     min-height: @cDialogBtn.height;
     max-height: @cDialogBtn.height;
@@ -45,6 +46,7 @@ QPushButton[role="cancel"] {
 
 QPushButton[role="primary"][a_keyFocus="true"]:focus,
 QPushButton[role="danger"][a_keyFocus="true"]:focus,
+QPushButton[role="secondary"][a_keyFocus="true"]:focus,
 QPushButton[role="cancel"][a_keyFocus="true"]:focus {
     margin: 0px;
     border-width: @cDialogBtn.ring;
@@ -103,6 +105,31 @@ QPushButton[role="danger"]:disabled {
     background: @cDialogBtn.dangerDisabled;
 }
 
+/* Secondary: one more action next to the blue one (Download XLS / Download PDF): a light fill, so it reads as a button. */
+QPushButton[role="secondary"] {
+    color: @cTheme.textDefault;
+    background: @cDialogBtn.secondary;
+}
+
+QPushButton[role="secondary"]:hover {
+    color: @cTheme.textDefault;
+    background: @cDialogBtn.secondaryHover;
+}
+
+QPushButton[role="secondary"]:pressed {
+    color: @cTheme.textDefault;
+    background: @cDialogBtn.secondaryPressed;
+}
+
+QPushButton[role="secondary"][a_keyFocus="true"]:focus {
+    border-color: @cDialogBtn.cancelRing;
+}
+
+QPushButton[role="secondary"]:disabled {
+    color: @cTheme.textDisabled;
+    background: @cDialogBtn.secondary;
+}
+
 /* Cancel: no fill; white text in the dark modes, near-black in the light one. */
 QPushButton[role="cancel"] {
     color: @cTheme.textDefault;
@@ -132,4 +159,27 @@ QPushButton[role="cancel"]:disabled {
    5 = QDialogButtonBox::AndroidLayout: help / reset / apply / action, stretch, then reject, no, destructive, accept, yes. */
 QDialogButtonBox {
     button-layout: 5;
+}
+
+/* ---------------- Messages and questions ----------------
+   WidgetsDialog::IsMessage (a text or only a title, no form): an empty title bar with the close button, the bold question in the
+   body, the text under it in the secondary color. A form dialog keeps its title in the title bar. */
+MenuBarMovePane[a_message=true] {
+    min-height: 32px;
+    max-height: 32px;
+}
+
+WidgetsDialog[a_message=true] QLabel[DialogTitle] {
+    font-size: 20px;
+    font-weight: 600;
+    max-height: 16777215px; /* a long question wraps */
+}
+
+QLabel[a_dialogText=true] {
+    font-size: 15px;
+    color: @cTheme.textSecondary;
+}
+
+QCheckBox#DialogDontShowAgain {
+    margin-top: 14px;
 }

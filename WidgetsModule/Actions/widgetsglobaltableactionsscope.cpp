@@ -8,6 +8,7 @@
 
 #include "WidgetsModule/Attachments/widgetsactivetableattachment.h"
 #include "WidgetsModule/Utils/widgethelpers.h"
+#include "WidgetsModule/Widgets/widgetstableemptystate.h"
 
 struct WidgetsGlobalTableActionsScopeHandlerData
 {
@@ -210,7 +211,15 @@ FAction WidgetsGlobalTableActionsScope::CreateDefaultPasteHandler(QTableView* ta
                 }
                 tableView->selectionModel()->select(selection, QItemSelectionModel::Clear | QItemSelectionModel::Select);
             };
-            setModelData(table, WidgetTableViewWrapper(table)->currentIndex(), clipboardData());
+            // The table without its "new" row (SetHideAppendRow) takes new records when no row is selected (a click under the rows)
+            QModelIndex target = table->currentIndex();
+            if(!target.isValid() || !table->selectionModel()->hasSelection()) {
+                const auto appendCell = WidgetsTableEmptyState::HiddenAppendCell(table);
+                if(appendCell.isValid()) {
+                    target = appendCell;
+                }
+            }
+            setModelData(table, target, clipboardData());
         };
 }
 

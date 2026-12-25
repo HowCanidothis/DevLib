@@ -238,7 +238,7 @@ QString QtQSSReader::ReadAll()
         }
         // The match offsets are in characters of the decoded text: the text is cut as QString, not as UTF-8 bytes
         // (cut as bytes, every non-ASCII character shifted the rest of the file and broke the style sheet after it).
-        auto applyConstants = [&colors](QByteArray& result, const QByteArray& fileContentUtf8, bool opaque = false) {
+        auto applyConstants = [&colors](QByteArray& result, const QByteArray& fileContentUtf8, const QString& fileName, bool opaque = false) {
             const QString fileContent = QString::fromUtf8(fileContentUtf8);
             QString text;
             text.reserve(fileContent.size());
@@ -251,7 +251,9 @@ QString QtQSSReader::ReadAll()
                 if(foundColorsIt != colors.constEnd()) {
                     text += foundColorsIt.value();
                 } else {
-                    qDebug() << QString("Can't find %1 color").arg(match.captured(1));
+                    // StylesModule/check_tokens.py finds these in all the files and both modes without the application
+                    qCWarning(LC_SYSTEM) << "Style sheet: no token" << match.captured(1) << "in" << fileName;
+                    Q_ASSERT_X(false, "QtQSSReader", qPrintable(QStringLiteral("no token %1 in %2").arg(match.captured(1), fileName)));
                     text += QStringLiteral("red");
                 }
                 prev = match.capturedEnd();
@@ -266,7 +268,7 @@ QString QtQSSReader::ReadAll()
         for(const auto& resourceTemplate : resourceTemplates) {
             const QString& s = resourceTemplate.FileName;
             QByteArray newFileContent;
-            applyConstants(newFileContent, resourceTemplate.Content, s.endsWith(QStringLiteral(".svg"), Qt::CaseInsensitive));
+            applyConstants(newFileContent, resourceTemplate.Content, s, s.endsWith(QStringLiteral(".svg"), Qt::CaseInsensitive));
             // The style folder for the style sheet, the temp folder itself for the code that loads them by name
             // (IconsManager "CloseIcon", the about dialog logo, the pin texture)
             for(const QString& newFileName : { QDir(resourcesDir).absoluteFilePath(s), tempDir.absoluteFilePath(s) }) {
@@ -287,7 +289,7 @@ QString QtQSSReader::ReadAll()
                     });
                 }
                 auto fileContent = qssFile.readAll();
-                applyConstants(result, fileContent);
+                applyConstants(result, fileContent, qssFileName);
             } else {
                 qCWarning(LC_SYSTEM) << "No such file" << qssFileName;
             }
