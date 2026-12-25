@@ -46,7 +46,9 @@ public:
 
     virtual void Call();
     virtual AsyncResult Invoke(const ThreadHandlerNoThreadCheck& threadHandler, const FAction& delayedCall, qint32 delay);
-    void SetAction(const FAction& action);
+    // Returns the previous action: the caller destroys it after the mutex is released. It may hold the last reference to an
+    // unresolved result, whose continuations run on its destruction and may make a delayed call (a deadlock).
+    FAction SetAction(const FAction& action);
     void SetResult(const AsyncResult& result);
 
     const AsyncResult& GetResult() const { return m_result; }

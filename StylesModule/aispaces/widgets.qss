@@ -36,14 +36,24 @@ WidgetsStyledTreeView#TemplatePopupView {
 
 /* ---------------- Empty state (WPSCEmptyState) ---------------- */
 WPSCEmptyState QLabel#EmptyStateTitle {
-    font-size: 16px;
-    font-weight: bold;
+    font-size: 17px;
+    font-weight: 500; /* Qt 5: the TitilliumWeb-SemiBold face */
     color: @cTheme.textDefault;
 }
 
 WPSCEmptyState QLabel#EmptyStateHint {
-    font-size: 13px;
+    font-size: 14px;
     color: @cTheme.textSecondary;
+}
+
+/* The actions of the empty Dashboard ("Select Template", "Create Template"): large filled buttons; the fill comes from the role */
+WPSCEmptyState#DashboardEmptyState QPushButton {
+    min-height: 36px;
+    max-height: 36px;
+    padding: 0px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
 }
 
 /* ---------------- Window open path (WPSCOpenChainBar) ---------------- */
