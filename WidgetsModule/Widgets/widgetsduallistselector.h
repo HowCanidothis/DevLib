@@ -36,13 +36,15 @@ public:
     ~WidgetsDualListSelector() override;
 
     // treeModel lives longer than the selector or is removed before it (the selector follows its resets).
-    void SetSourceModel(QAbstractItemModel* treeModel);
+    // selectedModel - the "Selected" list is taken from it, when treeModel hides a part of the checked leaves (its own filters): the same
+    // tree and check states without these filters. nullptr - treeModel.
+    void SetSourceModel(QAbstractItemModel* treeModel, QAbstractItemModel* selectedModel = nullptr);
     void SetLeftTitle(const FTranslationHandler& title);
     void SetRightTitle(const FTranslationHandler& title);
     // The text of a selected row (the source index of the leaf); by default the path "Parent / ... / Leaf" of column 0.
     void SetSelectedTextHandler(const std::function<QString (const QModelIndex& sourceIndex)>& handler);
 
-    // The checked leaves (indexes of the source model) in the tree order.
+    // The checked leaves (indexes of selectedModel, see SetSourceModel) in the tree order.
     QList<QModelIndex> SelectedIndexes() const;
     LocalPropertyInt SelectedCount;
 
@@ -66,6 +68,7 @@ private:
     friend class WidgetsDualListProxyModel;
     class WidgetsDualListProxyModel* m_proxy;
     QPointer<QAbstractItemModel> m_source;
+    QPointer<QAbstractItemModel> m_selectedSource; // of the Selected list; m_source, if it has no own one
     QVector<QMetaObject::Connection> m_sourceConnections;
     QStandardItemModel* m_selectedModel;
     QVector<QPersistentModelIndex> m_selected;
