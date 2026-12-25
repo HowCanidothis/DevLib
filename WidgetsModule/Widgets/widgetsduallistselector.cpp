@@ -55,6 +55,12 @@ public:
         return itemFlags.testFlag(Qt::ItemIsUserCheckable) && itemFlags.testFlag(Qt::ItemIsEnabled);
     }
 
+    void SetLeafFilter(const std::function<bool (const QModelIndex&)>& filter)
+    {
+        m_leafFilter = filter;
+        invalidateFilter();
+    }
+
     // The shown leaves under parent: all / checked
     void CountLeaves(const QModelIndex& parent, qint32& total, qint32& checked) const
     {
@@ -134,6 +140,12 @@ public:
 protected:
     bool filterAcceptsRow(qint32 sourceRow, const QModelIndex& sourceParent) const override
     {
+        if(m_leafFilter != nullptr) {
+            const auto source = sourceModel()->index(sourceRow, 0, sourceParent);
+            if(!sourceModel()->hasChildren(source) && !m_leafFilter(source)) {
+                return false;
+            }
+        }
         if(Super::filterAcceptsRow(sourceRow, sourceParent)) {
             return true;
         }
@@ -148,6 +160,7 @@ protected:
 
 private:
     WidgetsDualListSelector* m_selector;
+    std::function<bool (const QModelIndex&)> m_leafFilter;
 };
 
 namespace {
@@ -377,6 +390,31 @@ void WidgetsDualListSelector::SetSelectedTextHandler(const std::function<QString
 {
     m_selectedText = handler;
     rebuildSelection();
+}
+
+void WidgetsDualListSelector::SetLeafFilter(const std::function<bool (const QModelIndex&)>& filter)
+{
+    m_proxy->SetLeafFilter(filter);
+    updateLeafCount();
+}
+
+void WidgetsDualListSelector::HideSelectAll()
+{
+    m_selectAll->hide();
+}
+
+void WidgetsDualListSelector::AddFilterCard(const FTranslationHandler& title, QWidget* view)
+{
+    QVBoxLayout* card = nullptr;
+    QHBoxLayout* toolbar = nullptr;
+    QVBoxLayout* body = nullptr;
+    static_cast<QHBoxLayout*>(layout())->insertWidget(0, createCard(card, toolbar, body), 1);
+    auto* titleLabel = new QLabel();
+    titleLabel->setObjectName(QStringLiteral("DualListTitle"));
+    WidgetLabelWrapper(titleLabel).SetText(title);
+    toolbar->addWidget(titleLabel);
+    toolbar->addStretch(1);
+    body->addWidget(view);
 }
 
 void WidgetsDualListSelector::SetSourceModel(QAbstractItemModel* treeModel)

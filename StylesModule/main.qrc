@@ -122,6 +122,7 @@
         <file>aispaces/res/view_left.svg</file>
         <file>aispaces/res/view_top.svg</file>
         <file>style/res/link.svg</file>
+        <file>style/res/link_plus.svg</file>
         <file>style/res/lock.svg</file>
         <file>style/res/lock_open.svg</file>
         <file>style/res/lock_disabled.svg</file>

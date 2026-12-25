@@ -41,6 +41,11 @@ public:
     void SetRightTitle(const FTranslationHandler& title);
     // The text of a selected row (the source index of the leaf); by default the path "Parent / ... / Leaf" of column 0.
     void SetSelectedTextHandler(const std::function<QString (const QModelIndex& sourceIndex)>& handler);
+    // The leaves shown on the left (with the search); the selection keeps the leaves it hides. nullptr - all.
+    void SetLeafFilter(const std::function<bool (const QModelIndex& sourceIndex)>& filter);
+    void HideSelectAll();
+    // A third card on the left of the two, for what narrows the list (the project tree of Assign Targets).
+    void AddFilterCard(const FTranslationHandler& title, QWidget* view);
 
     // The checked leaves (indexes of the source model) in the tree order.
     QList<QModelIndex> SelectedIndexes() const;
