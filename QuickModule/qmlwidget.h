@@ -40,6 +40,8 @@ protected:
     bool focusNextPrevChild(bool next) override;
     void focusInEvent(QFocusEvent* event) override;
     void showEvent(QShowEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
+    void paintEvent(QPaintEvent* event) override;
 
 private:
     // The first (last) item of the QML focus chain; no item takes the focus - nullptr
@@ -54,7 +56,8 @@ private:
     // Qt 5: a QQuickWidget rendered before its top-level reached its screen and final scale (QT_SCALE_FACTOR, fractional
     // DPI) keeps the old scale - zoomed and clipped content - until a resize; children get no ScreenChangeNotify.
     // Re-syncs the screen and the frame buffer (QQuickWidget handles QEvent::ScreenChangeInternal) after the widget is shown and
-    // when its window moves to another screen.
+    // when its window moves to another screen, and when it is painted with another scale than its frame buffer has (the window
+    // gets its scale later than the first show, and a widget of a fixed size gets no resize).
     void refreshScreen();
     void releaseContent();
     QSize implicitSize() const;
@@ -66,6 +69,7 @@ private:
     QMetaObject::Connection m_loadingConnection;
     QMetaObject::Connection m_screenConnection;
     QPointer<QWindow> m_screenWindow;
+    qreal m_frameScale; // the device pixel ratio the frame buffer was created with
     QVector<QMetaObject::Connection> m_rootConnections;
     DispatcherConnectionsSafe m_connections;
 };
