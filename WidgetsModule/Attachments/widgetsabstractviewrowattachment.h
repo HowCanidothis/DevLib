@@ -34,6 +34,14 @@ public:
     void ConnectButton(const Latin1Name& action, const WidgetAbstractButtonWrapper& button, const FTranslationHandler& dialogText = nullptr, const WidgetsDialogsManagerButtonStruct& confirmButton = WidgetsDialogsManagerDefaultButtons::DiscardButton());
 
     Side GetSide() const { return m_side; }
+    // The user moves the pane to the other edge of the row (an arrow button of the pane), over the cells it does not cover then.
+    // Kept while the attachment lives, for all its views. Not in "Table actions: Always": there the cells leave the pane its
+    // strip and it stays on its own side.
+    void MoveToOtherSide();
+    Side CurrentSide() const;
+    Dispatcher OnSideChanged; // CurrentSide, or the pane may (not) be moved any more: "Table actions" changed
+    // A pane child that is not an action of the row (bool property, the arrow): a pane of only such children is not shown.
+    static constexpr const char* ToolProperty = "w_rowPaneTool";
     // Where the pane child (a button) is placed over the row with rectangle rowRect (viewport coordinates of view).
     // Positions do not depend on the row if the children keep their size when hidden (QSizePolicy::setRetainSizeWhenHidden).
     QRect ChildRect(const QWidget* child, const QAbstractItemView* view, const QRect& rowRect) const;
@@ -70,7 +78,8 @@ private:
 
     QAbstractItemView* m_target;
     QWidget* m_pane;
-    Side m_side;
+    Side m_side;                         // the side of the creator
+    bool m_moved = false;                // MoveToOtherSide
     mutable bool m_laidOut;
     bool m_renderingGhost;
     bool m_switchingRow = false;         // showOn / hidePane set CurrentIndex: children toggled for the row, not by their own rule

@@ -311,6 +311,10 @@ WidgetsAbstractViewRowAttachment::WidgetsAbstractViewRowAttachment(const std::fu
     // "Table actions" On hover / Always: the strip reserved for the pane follows the mode (user decision 19.12, UT4-07)
     WidgetsThemeManager::GetInstance().TableActions.OnChanged.Connect(CDL, [this, alive]{
         if(*alive) {
+            OnSideChanged();
+            if(m_laidOut) {
+                m_pane->adjustSize(); // without the arrow or with it again
+            }
             updateReservedWidth();
         }
     });
@@ -460,10 +464,29 @@ void WidgetsAbstractViewRowAttachment::hidePane(QAbstractItemView* v)
     m_target = nullptr;
 }
 
+WidgetsAbstractViewRowAttachment::Side WidgetsAbstractViewRowAttachment::CurrentSide() const
+{
+    if(!m_moved || WidgetsThemeManager::GetInstance().TableActions == WidgetsControlsVisibility::Always) {
+        return m_side;
+    }
+    return m_side == Side::Right ? Side::Left : Side::Right;
+}
+
+void WidgetsAbstractViewRowAttachment::MoveToOtherSide()
+{
+    m_moved = !m_moved;
+    OnSideChanged(); // the pane swaps its arrow
+    const QModelIndex index = CurrentIndex.Native();
+    if(m_target != nullptr && m_pane->parentWidget() == m_target->viewport() && index.isValid()) {
+        m_pane->adjustSize();
+        m_pane->move(panePos(m_target, m_target->visualRect(index), m_pane->size()));
+    }
+}
+
 bool WidgetsAbstractViewRowAttachment::hasVisibleChild() const
 {
     for(auto* child : m_pane->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) {
-        if(!child->isHidden()) {
+        if(!child->isHidden() && !child->property(ToolProperty).toBool()) {
             return true;
         }
     }
@@ -501,7 +524,7 @@ bool WidgetsAbstractViewRowAttachment::hasActionsFor(const QAbstractItemView* v)
     // A read-only table (a locked form): its buttons that change the table do not count, a pane of only those is not shown
     const bool readOnly = WidgetsGlobalTableActionsScope::IsTableReadOnly(qobject_cast<const QTableView*>(v));
     for(auto* child : m_pane->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) {
-        if(!child->isHidden() && !(readOnly && child->property("w_rowEditAction").toBool())) {
+        if(!child->isHidden() && !child->property(ToolProperty).toBool() && !(readOnly && child->property("w_rowEditAction").toBool())) {
             return true;
         }
     }
@@ -613,10 +636,12 @@ QPoint WidgetsAbstractViewRowAttachment::panePos(const QAbstractItemView* v, con
     const QVariant rowHeight = v->property("rowHeight");
     const qint32 height = rowHeight.isValid() && rowHeight.toInt() > 0 ? qMin(rowHeight.toInt(), rowRect.height()) : rowRect.height();
     const qint32 y = rowRect.top() + (height - paneSize.height()) / 2;
-    if(m_side == Side::Left) {
+    if(CurrentSide() == Side::Left) {
         // The row inset of a styled tree (WidgetsStyledTreeView rowInset), if the view has it.
         const QVariant rowInset = v->property("rowInset");
-        return QPoint(rowRect.left() + (rowInset.isValid() ? rowInset.toInt() : 0) + edgeMargin(v), y);
+        // rowRect of a table is the rectangle of the cell under the mouse: the pane stands at the left edge of the view
+        const qint32 left = qobject_cast<const QTableView*>(v) != nullptr ? 0 : rowRect.left();
+        return QPoint(left + (rowInset.isValid() ? rowInset.toInt() : 0) + edgeMargin(v), y);
     }
     return QPoint(v->viewport()->width() - paneSize.width() - edgeMargin(v), y);
 }
