@@ -374,7 +374,7 @@ struct DescTableViewParams
     DescTableViewParams& SetColumnsResettable(bool resettable) { ColumnsResettable = resettable; return *this; }
 
     // The vertical header only (InitializeVertical: a transposed table, one row per field). The horizontal header of a
-    // WidgetsTableViewBase never stretches its last section: the column layout owns the widths (B_columns.md 3.2).
+    // WidgetsTableViewBase does not use it: the column layout owns the widths (B_columns.md 3.2) and fills the table itself.
     bool StretchLastSection = true;
     bool SectionsMovable = true;
     bool SectionsClickable = true;
