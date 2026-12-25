@@ -2,6 +2,7 @@
 #define WIDGETHELPERS_H
 
 #include <QCompleter>
+#include <QPointer>
 #include <PropertiesModule/internal.hpp>
 
 #include "WidgetsModule/widgetsdeclarations.h"
@@ -182,27 +183,32 @@ public:
     void RegisterDialogView(const DescCustomDialogParams& params);
 
     EventFilterObject* AddDragAndDrop(const std::function<bool (const QMimeData*)>& dropableHandler, const std::function<void (const QMimeData*)>& onDrop);
+    // The other widgets may be destroyed before this one: one in focus gets FocusOut while its window is being destroyed
     template<typename ... Args>
     EventFilterObject* ConnectFocus(Args... other) const
     {
         auto* widget = GetWidget();
-        return AddEventFilter([=](QObject*, QEvent* e) {
+        const QVector<QPointer<QWidget>> widgets{ other... };
+        const auto applyFocus = [widgets](bool focused) {
+            for(QWidget* w : widgets) {
+                if(w != nullptr) {
+                    WidgetWrapper(w).ApplyStyleProperty("a_focus", focused);
+                }
+            }
+        };
+        return AddEventFilter([widget, applyFocus](QObject*, QEvent* e) {
             switch(e->type()) {
             case QEvent::FocusIn:
                 if(!WidgetWrapper(widget).WidgetEnablity()) {
                     return false;
                 }
-                adapters::Combine([](auto* w) {
-                    WidgetWrapper(w).ApplyStyleProperty("a_focus", true);
-                }, other...);
+                applyFocus(true);
             break;
             case QEvent::FocusOut:
                 if(!WidgetWrapper(widget).WidgetEnablity()) {
                     return false;
                 }
-                adapters::Combine([](auto* w) {
-                    WidgetWrapper(w).ApplyStyleProperty("a_focus", false);
-                }, other...);
+                applyFocus(false);
             break;
             default: break;
             }
