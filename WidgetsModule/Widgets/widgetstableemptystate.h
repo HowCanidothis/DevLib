@@ -54,6 +54,8 @@ public:
     // The legacy look: the text and an optional link line (actionText: <a>...</a> marks a link inside a sentence)
     void SetText(const FTranslationHandler& text, const FTranslationHandler& actionText, const FAction& action);
     void SetContent(const WidgetsEmptyStateContent& content);
+    // The height of the content with the full picture
+    qint32 HeightHint() const;
     // The picture by the height of the frame: full, smaller or none (a low area shows the texts and the button only)
     void Fit(qint32 height);
     // The link line again: its plain part has the color of the text label (a theme change)
@@ -71,6 +73,7 @@ public:
 
 private:
     void setEnabledFrom(QAbstractButton* button);
+    qint32 textHeight() const;
 
     QFrame* m_frame;
     QLabel* m_image;
@@ -109,6 +112,19 @@ public:
     static void SetSuppressed(QAbstractItemView* view, bool suppressed);
     // The view has its own Add button: its append row is hidden while the table is empty and the picture is shown instead.
     static void SetHideAppendRowWhenEmpty(QAbstractItemView* view, bool hide);
+    // The records of the view are added by its Add button only: the append row is hidden all the time, with records too, and no
+    // double-click brings it back. The row stays in the model (the Add button creates a record from it: AddRecord; so do the
+    // import, the paste and the autotests). Attaches the state when the view has none.
+    static void SetHideAppendRow(QAbstractItemView* view, bool hide = true);
+    // A new record from the append row (shown or hidden), as value typed in its column; then the record is made current and
+    // edited in editColumn (-1 - not edited). false - no append row (read-only) or no record came.
+    static bool AddRecord(QAbstractItemView* view, qint32 column, const QVariant& value, qint32 editColumn = -1);
+    // The first input cell of the append row hidden by SetHideAppendRow: a paste without a selected row adds the records there.
+    // Invalid - the row is shown or there is none.
+    static QModelIndex HiddenAppendCell(const QAbstractItemView* view);
+    // The height the shown title / description / button need under the header (0 - no such state is shown): the size hint of a
+    // table as high as its rows (WidgetsAdjustableTableView)
+    static qint32 HeightHint(const QAbstractItemView* view);
     // The view's own message instead of "No data available" (e.g. "No boundaries are selected"), with an optional link-styled
     // action under it (a click on it runs action); shown over the view while the message is set. text nullptr: no message
     // (also clears SetMessageContent). actionText: the whole line is the link; a part marked <a>...</a> is the link inside a
@@ -134,7 +150,9 @@ public:
 private:
     WidgetsTableEmptyState(QAbstractItemView* view, const FTranslationHandler& text);
 
-    static WidgetsTableEmptyState* find(QAbstractItemView* view);
+    static WidgetsTableEmptyState* find(const QAbstractItemView* view);
+    // The row with LastEditRowRole: the last one or the first one of a reversed sort; -1 - none
+    static qint32 appendRowOf(const QAbstractItemView* view);
     bool eventFilter(QObject* watched, QEvent* event) override;
     void fitViewport();
     void setModel(QAbstractItemModel* model);
@@ -144,6 +162,8 @@ private:
     qint32 appendRowInputColumns() const;
     // Hides / shows the append row as updateState decided; again after the view handled the model change (deferred)
     void applyAppendRowHidden();
+    // SetHideAppendRow: only the append row is hidden, wherever the inserts and the sort moved the hidden section
+    void syncAppendRowAlwaysHidden();
     // Double-click on an empty list: the append row is shown and edited in the column under the mouse
     void revealAppendRow(const QPoint& viewportPos);
     void checkRevealedRow();
