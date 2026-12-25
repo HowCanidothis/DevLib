@@ -744,6 +744,26 @@ WPSCViewHeader QLabel#ViewHeaderInfo {
     qproperty-alignment: AlignCenter;
 }
 
+/* The same mark after a section caption (WPSCPageSectionHeader::AddDescription): 16px text, the baseline 1px higher */
+WPSCPageSectionHeader QLabel#PageSectionInfo {
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 16px;
+    max-height: 16px;
+    padding: 10px 0px 10px 0px;
+    qproperty-alignment: AlignCenter;
+}
+
+WPSCPageSectionHeader QFrame#PageSectionDivider {
+    border: none;
+    min-width: 1px;
+    max-width: 1px;
+    min-height: 36px;
+    max-height: 36px;
+    margin: 0px 6px;
+    background: @cTheme.border;
+}
+
 WPSCViewHeader QFrame#ViewHeaderReferenceRow {
     padding: 0px 8px 8px 8px;
 }
@@ -772,7 +792,7 @@ WPSCViewHeader QAbstractButton[a_control="5"],
 WPSCViewHeader QAbstractButton[a_control="8"] {
     min-height: 34px;
     max-height: 34px;
-    font-size: 12px;
+    font-size: @cFont.text; /* one text size of every header button ("+ Add Projection" was 12px next to 14px "Create Survey") */
 }
 
 WPSCViewHeader QFrame[VSeparator=true] {
@@ -1020,9 +1040,74 @@ QLabel#PageSectionTitle {
 QLabel[Title=true],
 [Footer=true] QLabel[Title=true],
 WPSCPageSectionHeader QLabel#PageSectionTitle[a_cardTitle=true],
+WPSCSelectEditSubObject QLabel#PageSectionTitle[a_cardTitle=true],
 WPSCDynamicToStaticWidgetView WPSCPageSectionHeader QLabel#PageSectionTitle[a_pageTitle=true] {
     font-size: @cCardHeader.titleSize;
     font-weight: @cCardHeader.titleWeight;
+}
+
+/* The title of a form without a header widget (WPSCViewHeader::UseFormTitleRow: Targets, Boundaries, Tool Catalog) as the other card
+   titles: the text 16px from the card edge; a page tab keeps the padding of the section captions. */
+QFrame#FormTitleRow QLabel[Title=true] {
+    padding-left: 4px;
+}
+
+QFrame#FormTitleRow QLabel#PageSectionTitle[a_cardTitle=false] {
+    padding-left: @cControl.padding;
+}
+
+/* The parts of a page one under another, each with its title (Daily Report; the Cloud base-wrapper cards of Daily Reports) */
+QFrame[a_pageBlock=true] {
+    background: transparent;
+    border: 1px solid @cTheme.border;
+    border-radius: @cAppearance.radius;
+}
+
+/* The date of Daily Report (Cloud DatePickerForDailyReports): the arrows and the date in one pill, 32px */
+QFrame#DateNavigator {
+    background: transparent;
+    border: none;
+}
+
+QFrame#DateNavigator QPushButton {
+    min-height: 32px;
+    max-height: 32px;
+    border: none;
+    background: @cTheme.transparentBg8;
+    color: @cTheme.textDefault;
+    font-size: @cFont.text;
+}
+
+QFrame#DateNavigator QPushButton:hover {
+    background: @cTheme.transparentBg16;
+}
+
+QFrame#DateNavigator QPushButton#BtnPreviousDay {
+    min-width: 32px;
+    max-width: 32px;
+    padding: 0px;
+    border-top-left-radius: 16px;
+    border-bottom-left-radius: 16px;
+    border-top-right-radius: 0px;
+    border-bottom-right-radius: 0px;
+    qproperty-icon: url("@cPath/chevron-left.svg");
+}
+
+QFrame#DateNavigator QPushButton#BtnNextDay {
+    min-width: 32px;
+    max-width: 32px;
+    padding: 0px;
+    border-top-left-radius: 0px;
+    border-bottom-left-radius: 0px;
+    border-top-right-radius: 16px;
+    border-bottom-right-radius: 16px;
+    qproperty-icon: url("@cPath/chevron-right.svg");
+}
+
+QFrame#DateNavigator QPushButton#BtnDate {
+    min-width: 150px;
+    padding: 0px 16px;
+    border-radius: 0px;
 }
 
 /* The page title in a DD card after the page lock (AddPageLockButton leaves no hasLockButton: in Well Planning the lock goes to
