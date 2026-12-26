@@ -449,11 +449,12 @@ public:
                 endResetModel();
                 return;
             }
-            auto rows = Super::rowCount();
             auto changed = IsEnabled() != m_isEditable;
             if(!changed) {
                 return;
             }
+            // The append row is the last one of rowCount, a model can count its rows not by the data (WPSWellplanModel)
+            const qint32 rows = m_isEditable ? rowCount() - 1 : rowCount();
             if(IsEnabled()) {
                 beginInsertRows(QModelIndex(), rows, rows);
                 m_isEditable = true;
