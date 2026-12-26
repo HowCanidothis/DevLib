@@ -2206,7 +2206,11 @@ EventFilterObject* ObjectWrapper::AddEventFilter(const std::function<bool (QObje
 const WidgetWrapper& WidgetWrapper::AddToFocusManager(const QVector<QWidget*>& additionalWidgets) const
 {
     const auto& w = *this;
-    auto eventFilter = [w](QObject* watched, QEvent* event){
+    // The filter lives with the child widget, and the child may be moved out of the window and outlive it
+    auto eventFilter = [guard = QPointer<QWidget>(GetWidget())](QObject*, QEvent* event){
+        if(guard.isNull()) {
+            return false;
+        }
         switch (event->type()) {
         case QEvent::MouseButtonPress: {
 //            auto toBlock = qobject_cast<QCheckBox*>(watched) || qobject_cast<QComboBox*>(watched);
@@ -2215,7 +2219,7 @@ const WidgetWrapper& WidgetWrapper::AddToFocusManager(const QVector<QWidget*>& a
 //                auto& fm = FocusManager::GetInstance();
 //                interupt = fm.FocusedWidget() != w;
 //            }
-            FocusManager::GetInstance().SetFocusWidget(w);
+            FocusManager::GetInstance().SetFocusWidget(guard.data());
             return interupt;
         }
         default: break;
