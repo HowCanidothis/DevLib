@@ -160,3 +160,18 @@ WPSCDashboardBar QPushButton[a_dashboardPill="true"]:checked {
     color: @cTheme.textDefault;
     background: @cTheme.accentA24;
 }
+
+/* ---------------- 6. Sections of the Wellbore Schematic (WPSCDesignSectionView) ----------------
+   Cloud Casing Design: a section is a card one step lighter than the page, its Open Hole / Casing / Cementing blocks are
+   cards of the page color inside it. */
+QFrame#DesignSectionCard {
+    background: @cTheme.surfaceRaised;
+    border: 1px solid @cTheme.cardBorder;
+    border-radius: @cRadius.1;
+}
+
+QFrame#DesignSectionCard QFrame[a_detailsCard=true] {
+    background: @cTheme.surface;
+    border: 1px solid @cTheme.cardBorder;
+    border-radius: @cRadius.1;
+}
