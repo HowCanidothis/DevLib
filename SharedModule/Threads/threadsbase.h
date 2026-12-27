@@ -48,6 +48,7 @@ public:
     static void Terminate();
     static void AsyncSemaphore(const SharedPointer<FutureResult>& result, const FAction& task);
     static void ProcessMainEvents();
+    static void ProcessMainEventsWithoutUserInput(); // the user input is kept in the queue
 };
 
 #endif // THREADSBASE_H

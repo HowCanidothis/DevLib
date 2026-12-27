@@ -194,7 +194,7 @@ void ThreadsBase::ProcessUiOnly()
 #endif
 }
 
-void ThreadsBase::ProcessMainEvents()
+static void processMainEvents(QEventLoop::ProcessEventsFlags flags)
 {
     if(qApp == nullptr) {
         return;
@@ -202,12 +202,22 @@ void ThreadsBase::ProcessMainEvents()
 #ifdef ENABLE
     if(QThread::currentThread() == qApp->thread()) {
         auto blockCounter = tasks.SuspendBlock();
-        qApp->processEvents();
+        qApp->processEvents(flags);
         tasks.ResumeBlock(blockCounter);
         return;
     }
 #endif
-    qApp->processEvents();
+    qApp->processEvents(flags);
+}
+
+void ThreadsBase::ProcessMainEvents()
+{
+    processMainEvents(QEventLoop::AllEvents);
+}
+
+void ThreadsBase::ProcessMainEventsWithoutUserInput()
+{
+    processMainEvents(QEventLoop::ExcludeUserInputEvents);
 }
 
 AsyncResult ThreadsBase::DoMainWithResult(const char* location, const FAction& task, Qt::EventPriority priority)

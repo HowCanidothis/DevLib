@@ -18,6 +18,10 @@ public:
 
     void SetParent(EditingObject* parent);
     bool SetActive(bool active, const QVector<DirtyMode>& disableModes = QVector<DirtyMode>());
+    // IsDirty and the absence of errors of the current input: wait for its calculation (WaitCalculated).
+    // For the code that leaves the object or decides to save it or not
+    bool HasChanges() const;
+    bool CanSave() const;
     void Save();
     void Discard();
 
@@ -29,6 +33,9 @@ public:
     LocalPropertyBool ForceDirty;
 
     LocalPropertyErrorsModel ErrorsModel; // Prevent Saving Enablity (currently only in Ui);
+    // Set if ErrorsModel is updated by a background calculation: waits for it (without the user input), false - not finished.
+    // Such an object is not saved with errors: OnSaveRejected
+    std::function<bool ()> WaitCalculated;
 
     Dispatcher DiffRequest;
     Dispatcher OnEnteredEditingMode;
@@ -36,6 +43,7 @@ public:
     CommonDispatcher<DirtyMode*, const QVector<DirtyMode>&> OnLeavingDirtyEditingMode;
 
     Dispatcher OnAboutToBeSaved;
+    Dispatcher OnSaveRejected;
     Dispatcher OnAboutToBeDiscarded;
     Dispatcher OnDiscarded;
 

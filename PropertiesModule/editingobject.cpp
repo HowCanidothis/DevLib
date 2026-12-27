@@ -18,7 +18,7 @@ void EditingObject::SetParent(EditingObject* parent)
     }).MakeSafe(m_parentConnections);
 
     parent->OnAboutToBeSaved.Connect(CONNECTION_DEBUG_LOCATION, [this]{
-        if(ErrorsModel.IsEmpty()) { // as the Save button: an object with critical errors stays modified
+        if(CanSave()) { // as the Save button: an object with critical errors stays modified
             Save();
         }
     }).MakeSafe(m_parentConnections);
@@ -53,8 +53,27 @@ bool EditingObject::SetActive(bool active, const QVector<DirtyMode>& disableMode
     return true;
 }
 
+bool EditingObject::HasChanges() const
+{
+    if(WaitCalculated != nullptr) {
+        WaitCalculated();
+    }
+    return IsDirty();
+}
+
+bool EditingObject::CanSave() const
+{
+    return (WaitCalculated == nullptr || WaitCalculated()) && ErrorsModel.IsEmpty();
+}
+
 void EditingObject::Save()
 {
+    if(WaitCalculated != nullptr && !CanSave()) {
+        if(m_isDirty) {
+            OnSaveRejected();
+        }
+        return;
+    }
     if(m_isDirty){
         OnAboutToBeSaved();
 
