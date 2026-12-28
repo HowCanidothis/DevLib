@@ -6,6 +6,7 @@
 
 #include "WidgetsModule/Utils/widgethelpers.h"
 #include "WidgetsModule/Widgets/Layouts/widgetsdoublespinboxlayout.h"
+#include "WidgetsModule/Widgets/Layouts/widgetsfilledform.h"
 #include "WidgetsModule/Widgets/Layouts/widgetslineeditlayout.h"
 #include "WidgetsModule/Widgets/Layouts/widgetsdatetimelayout.h"
 #include "WidgetsModule/Widgets/DateTime/widgetsmonthpicker.h"
@@ -15,6 +16,9 @@ WidgetsInputDialogView::WidgetsInputDialogView(QWidget *parent)
     , ui(new Ui::WidgetsInputDialogView)
 {
     ui->setupUi(this);
+    setProperty("DialogMessage", true); // WidgetsDialog::IsMessage: the title over the field, not in the title bar
+    setContentsMargins(0, 8, 0, 0);
+    WidgetsFilledForm::Set(this);
 }
 
 WidgetsInputDialogView::~WidgetsInputDialogView()
