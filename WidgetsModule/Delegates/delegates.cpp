@@ -101,6 +101,57 @@ void insetBeforeRowPane(QStyleOptionViewItem* option, const std::function<qint32
     }
     option->rect.setRight(limit);
 }
+
+// The same pixmap in every mode: a pixmap icon without a Selected pixmap gets the style tint (highlight 30%) over its color.
+QIcon everyModeIcon(const QPixmap& pixmap)
+{
+    QIcon result;
+    for(const auto state : { QIcon::Off, QIcon::On }) {
+        for(const auto mode : { QIcon::Normal, QIcon::Active, QIcon::Selected }) {
+            result.addPixmap(pixmap, mode, state);
+        }
+    }
+    return result;
+}
+
+bool hasOwnColor(const QPixmap& pixmap) // not monochrome (white, gray)
+{
+    const QImage image = pixmap.toImage().convertToFormat(QImage::Format_ARGB32);
+    static constexpr int MinChroma = 48; // the text colors of the themes are grays, some with a tint
+    for(int y = 0; y < image.height(); ++y) {
+        const auto* line = reinterpret_cast<const QRgb*>(image.constScanLine(y));
+        for(int x = 0; x < image.width(); ++x) {
+            const QRgb pixel = line[x];
+            if(qAlpha(pixel) > 128) {
+                const auto range = std::minmax({ qRed(pixel), qGreen(pixel), qBlue(pixel) });
+                if(range.second - range.first >= MinChroma) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// The icon of a selected row that is only tinted (dark themes): an icon with the color of its kind (wellbore, plan, survey) keeps
+// it, a monochrome one takes the color of the text.
+QIcon tintedRowIcon(const QIcon& icon, const QSize& size, const QColor& textColor)
+{
+    static QHash<QString, QIcon> cache; // as in ColoredIcon: for every paint of a selected item
+    const QString key = QStringLiteral("%1/%2x%3/%4").arg(icon.cacheKey()).arg(size.width()).arg(size.height()).arg(textColor.rgba());
+    const auto foundIt = cache.constFind(key);
+    if(foundIt != cache.constEnd()) {
+        return foundIt.value();
+    }
+    if(cache.size() > 512) {
+        cache.clear();
+    }
+    const QPixmap pixmap = icon.pixmap(size, QIcon::Normal, QIcon::Off);
+    const QIcon result = !pixmap.isNull() && hasOwnColor(pixmap) ? everyModeIcon(pixmap)
+                                                                 : QStyledItemDelegateBase::ColoredIcon(icon, size, textColor);
+    cache.insert(key, result);
+    return result;
+}
 }
 
 QIcon QStyledItemDelegateBase::ColoredIcon(const QIcon& icon, const QSize& size, const QColor& color, QIcon::State state)
@@ -133,14 +184,7 @@ QIcon QStyledItemDelegateBase::coloredIconUncached(const QIcon& icon, const QSiz
         painter.setCompositionMode(QPainter::CompositionMode_SourceIn); // the color where the icon is, its alpha kept
         painter.fillRect(pixmap.rect(), color);
     }
-    // Every mode: a pixmap icon without a Selected pixmap gets the style tint (highlight 30%) over the color.
-    QIcon result;
-    for(const auto iconState : { QIcon::Off, QIcon::On }) {
-        for(const auto mode : { QIcon::Normal, QIcon::Active, QIcon::Selected }) {
-            result.addPixmap(pixmap, mode, iconState);
-        }
-    }
-    return result;
+    return everyModeIcon(pixmap);
 }
 
 QColor QStyledItemDelegateBase::SelectionTextColor()
@@ -220,7 +264,13 @@ void QStyledItemDelegateBase::initStyleOption(QStyleOptionViewItem *option, cons
     if(m_selectionColoredIcons && (option->state & QStyle::State_Selected) && !option->icon.isNull()) {
         const QColor color = SelectionTextColor();
         if(color.isValid()) {
-            option->icon = ColoredIcon(option->icon, option->decorationSize, color);
+            // Dark themes tint the selected row, its text keeps the color. The solid accent of light mode has its own text color:
+            // an icon in the color of its kind would be lost on it.
+            static constexpr int SameTextLightness = 64;
+            const QColor text = WidgetsThemeManager::GetInstance().Token(QStringLiteral("textDefault"));
+            const bool tintedRow = text.isValid() && qAbs(text.lightness() - color.lightness()) < SameTextLightness;
+            option->icon = tintedRow ? tintedRowIcon(option->icon, option->decorationSize, color)
+                                     : ColoredIcon(option->icon, option->decorationSize, color);
         }
     }
     // Rich text is laid out from the markup: not elided here

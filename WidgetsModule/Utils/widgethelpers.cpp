@@ -3048,6 +3048,7 @@ QMenu* MenuWrapper::AddPreventedFromClosingMenu(const QString& title) const
 QMenu* MenuWrapper::AddMenu(const QString& label) const
 {
     auto* result = new QMenu(label, GetWidget());
+    GetWidget()->setProperty("a_submenus", true); // room for the submenu arrow (web.qss)
     GetWidget()->addAction(result->menuAction());
     return result;
 }

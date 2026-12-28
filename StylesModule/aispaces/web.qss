@@ -78,10 +78,11 @@ QMenu::item {
     border-radius: @cAppearance.radiusItem;
 }
 
-/* The main (burger) menu holds submenus (Reports, Catalogs): its items keep room for the submenu arrow, which Qt draws
-   inside the item padding without adding it to the menu width. No min-width: Qt widens the menu window but not its items, the
-   arrows stood in the middle with an empty band on the right. */
-QMenu#MainMenu::item {
+/* A menu with submenus (the main (burger) menu; a_submenus - MenuWrapper::AddMenu): its items keep room for the submenu arrow,
+   which Qt draws inside the item padding without adding it to the menu width. No min-width: Qt widens the menu window but not
+   its items, the arrows stood in the middle with an empty band on the right. */
+QMenu#MainMenu::item,
+QMenu[a_submenus=true]::item {
     padding-right: @cMenu.itemPaddingRightSubmenu;
 }
 
