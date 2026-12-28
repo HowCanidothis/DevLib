@@ -474,7 +474,8 @@ WPSCViewHeader QLabel#ViewHeaderFieldValue {
    about 28px empty before the dash (R1-10). The width is measured in code (updateSelectorWidth: label + arrow + padding),
    so the label always has its room - the round 2 'no text' chip came from the size hint, not from the alignment. */
 QPushButton#ReferenceSelector,
-QPushButton#ProjectionSelector {
+QPushButton#ProjectionSelector,
+QPushButton#DesignSelector {
     text-align: left;
 }
 
