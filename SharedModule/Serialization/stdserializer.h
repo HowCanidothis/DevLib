@@ -160,7 +160,7 @@ struct Serializer<SPNullable<T>>
     template<class Buffer>
     static void Read(Buffer& buffer, Type& type)
     {
-        bool hasValue;
+        bool hasValue = false; // JSON without the attribute keeps it
         buffer << buffer.Attr("has_value", hasValue);
         if(!hasValue) {
             type = nullptr;
