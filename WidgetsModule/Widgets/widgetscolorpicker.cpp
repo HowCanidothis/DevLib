@@ -26,6 +26,14 @@ void WidgetsColorPicker::paintEvent(QPaintEvent*)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
 
+    if(property("a_round").toBool()) { // Cloud: the round color button without a border
+        const qreal diameter = qMin(width(), height()) - 2.0;
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(Color.Native());
+        painter.drawEllipse(QRectF((width() - diameter) / 2.0, (height() - diameter) / 2.0, diameter, diameter));
+        return;
+    }
+
     auto currentSize = size();
     QStyleOption opt;
     auto sizeWithMargins = style()->sizeFromContents(QStyle::CT_PushButton, &opt, currentSize, this);

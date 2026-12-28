@@ -864,6 +864,15 @@ QLabel[a_chip=true] {
     background: @cTheme.fillNeutral; /* Cloud fill-neutral: chips */
 }
 
+/* The chip beside a dialog title (Target Settings, Boundary Settings) */
+QLabel[a_chip=true][a_large=true] {
+    min-height: 26px;
+    max-height: 26px;
+    padding: 0px 12px;
+    border-radius: 13px;
+    font-size: 13px;
+}
+
 QLabel[a_chip=true][a_success=true] {
     color: @c.white;
     background: @c.success;

@@ -140,15 +140,19 @@ void WidgetsDialog::MoveHeaderTo(QLabel* titleBarLabel)
     }, *WidgetLabelWrapper(ui->label).WidgetText());
     headerLayout->addWidget(ui->label);
     auto* contentHeader = m_content != nullptr ? m_content->findChild<QWidget*>(QStringLiteral("DialogHeader")) : nullptr;
+    // A header with controls on its right side (Expanding: "Boundary Settings" with "+ Add Point") takes the whole row
+    const bool fillsRow = contentHeader != nullptr && contentHeader->sizePolicy().horizontalPolicy() == QSizePolicy::Expanding;
     if(contentHeader != nullptr) {
-        headerLayout->addWidget(contentHeader);
+        headerLayout->addWidget(contentHeader, fillsRow ? 1 : 0);
     }
     // One title (CR2-04): the window title of the title bar only when the dialog has no header text and no content title row.
     const bool hasContentHeader = contentHeader != nullptr;
     WidgetWrapper(titleBarLabel).WidgetVisibility().ConnectFrom(CDL, [hasContentHeader](const QString& t) {
         return !hasContentHeader && t.isEmpty();
     }, *WidgetLabelWrapper(ui->label).WidgetText());
-    headerLayout->addStretch(1);
+    if(!fillsRow) {
+        headerLayout->addStretch(1);
+    }
     barLayout->insertWidget(index + 1, header, 1);
 }
 

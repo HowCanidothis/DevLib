@@ -594,7 +594,7 @@ WidgetsFieldTileBase::TileStates WidgetsFieldTileBase::tileState() const
             // never empty, whatever the inner line edit holds while the value is set
             bool empty = spinBox->text().trimmed().isEmpty();
             if(auto* customDouble = qobject_cast<const WidgetsDoubleSpinBoxWithCustomDisplay*>(source)) {
-                empty = !customDouble->IsValid();
+                empty = !customDouble->IsValid() || customDouble->property("a_blank").toBool(); // a_blank: shown empty by its owner
             } else if(auto* customInt = qobject_cast<const WidgetsSpinBoxWithCustomDisplay*>(source)) {
                 empty = !customInt->IsValid();
             }

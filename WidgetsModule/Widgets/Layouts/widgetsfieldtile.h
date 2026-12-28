@@ -112,6 +112,9 @@ public:
     Presentation resolvedPresentation() const;
     TileStates tileState() const;
 
+    // The state again (Empty) after a text the editor got without a signal (another text handler of a spin box)
+    void RefreshEditorState() { onEditorValueChanged(); }
+
     QWidget* editor() const { return m_editor; }
     QLabel* caption() const { return m_caption; }
     // The calendar button: in a Filled tile it lies on the tile (center x 24, vertically centered) and the caption and the value
