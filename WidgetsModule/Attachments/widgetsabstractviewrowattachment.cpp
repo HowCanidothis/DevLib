@@ -441,6 +441,9 @@ void WidgetsAbstractViewRowAttachment::showOn(QAbstractItemView* v, const QModel
         return;
     }
     m_pane->setParent(v->viewport());
+    // Qt marks a window created with an empty size (the pane without visible children, the show off screen in Attach) and never
+    // clears the mark once it is a child: move() and show() then do not repaint, copies of the buttons stay on the passed rows
+    m_pane->setAttribute(Qt::WA_OutsideWSRange, false);
     m_pane->show();
     // The pane may already be visible (e.g. moving from a folder row to a leaf row), then show() is a no-op
     // and the size adjuster resizes the pane only later (deferred). Bring the size up to date now,
