@@ -1219,6 +1219,9 @@ void collectWidget(QWidget* widget, QWidget* top, int depth, int maxDepth, QList
     if(widget->hasFocus()) {
         flags.append(QStringLiteral("focus"));
     }
+    if(qobject_cast<QAbstractButton*>(widget) != nullptr && widget->testAttribute(Qt::WA_UnderMouse)) {
+        flags.append(QStringLiteral("hover"));
+    }
     addWidgetExtras(widget, node, flags);
     node.Flags = flags.join(QLatin1Char(' '));
     nodes.append(node);
