@@ -49,6 +49,7 @@ public:
         auto foundIt = m_taggedDialog.find(tag);
         if(foundIt != m_taggedDialog.end()) {
             Q_ASSERT(qobject_cast<T*>(foundIt.value()));
+            followParentScreen(foundIt.value());
             return reinterpret_cast<T*>(foundIt.value());
         }
         auto* result = dialogCreator();
@@ -88,6 +89,8 @@ public:
 
 private:
     WidgetsDialog* createDialog(const DescCustomDialogParams& params) const;
+    // A hidden dialog about to be shown again: the window it belongs to may be on a monitor of another scale now
+    void followParentScreen(QDialog* dialog) const;
 
 private:
     QHash<Name, QDialog*> m_taggedDialog;

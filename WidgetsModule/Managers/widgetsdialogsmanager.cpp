@@ -12,6 +12,7 @@
 #include <QSettings>
 #include <QInputDialog>
 #include <QColorDialog>
+#include <QWindow>
 
 #include <PropertiesModule/internal.hpp>
 
@@ -303,6 +304,29 @@ std::optional<QColor> WidgetsDialogsManager::GetColor(const QColor& color, bool 
     ShowDialog(dialog);
 
     return result;
+}
+
+namespace {
+struct NativeWindowAccess : public QWidget // QWidget::destroy is protected
+{
+    static void Destroy(QWidget* widget) { (widget->*(&NativeWindowAccess::destroy))(true, true); }
+};
+}
+
+void WidgetsDialogsManager::followParentScreen(QDialog* dialog) const
+{
+    // A tagged dialog is created once and then only hidden; its hidden native window stays on the monitor it was shown on. When it is
+    // shown again on a monitor of another scale, its size is scaled twice: by Qt (QDialog::adjustPosition gives the window the new
+    // screen) and by Windows (WM_DPICHANGED). The dialog was cut off or larger than both monitors, more with every move of the main
+    // window between them. Without the native window it is created again on the monitor of its parent, as a new dialog.
+    if(dialog->isVisible() || dialog->windowHandle() == nullptr) {
+        return;
+    }
+    const QWidget* parent = dialog->parentWidget() != nullptr ? dialog->parentWidget()->window() : GetParentWindow();
+    const QWindow* parentWindow = parent != nullptr ? parent->windowHandle() : nullptr;
+    if(parentWindow != nullptr && dialog->windowHandle()->screen() != parentWindow->screen()) {
+        NativeWindowAccess::Destroy(dialog);
+    }
 }
 
 WidgetsDialog* WidgetsDialogsManager::GetOrCreateDialog(const Name& tag, const std::function<DescCustomDialogParams ()>& paramsCreator)
