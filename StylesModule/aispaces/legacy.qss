@@ -133,6 +133,11 @@ QLabel#uploadIcon {
     image: url("@cPath/cloud-upload-filled.svg");
 }
 
+/* The files of a drawer (BHA, Casing, Shipment): the icon of the kind 20 px as on Cloud (FilesPane) */
+QTableView#uploadsList {
+    qproperty-iconSize: @cControl.imageSize @cControl.imageSize;
+}
+
 /* TEMP (backup aispaces/style.qss) */
 QToolButton#QTabBarBurger {
     min-width: 18px;

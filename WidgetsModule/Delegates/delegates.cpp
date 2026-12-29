@@ -11,7 +11,9 @@
 #include <QTableView>
 #include <QMenu>
 #include <QColorDialog>
+#include <QTextBlock>
 #include <QTextDocument>
+#include <QTextLayout>
 #include <QDesktopWidget>
 #include <QLineEdit>
 #include <QAbstractTextDocumentLayout>
@@ -308,6 +310,15 @@ void QStyledItemDelegateBase::paint(QPainter *painter, const QStyleOptionViewIte
 
         QStyle* style = option.widget? option.widget->style() : QApplication::style();
 
+        // The place of the text of a plain cell: the paddings of ::item (the style does not take them into its rect of a rich text),
+        // after the icon with the gap between an icon and its text. In the middle of the row, as the icon.
+        static constexpr qint32 CellLeftPadding = 12; // sectionPaddingLeft of the header: border 1 + padding 8 + text margin 3
+        static constexpr qint32 IconTextGap = 8;
+        QRect textRect = option.rect.adjusted(CellLeftPadding, 0, -WidgetsColumnKinds::CellRightPadding, 0);
+        if((option.features & QStyleOptionViewItem::HasDecoration) && !option.icon.isNull() && option.decorationPosition == QStyleOptionViewItem::Left) {
+            textRect.setLeft(textRect.left() + option.decorationSize.width() + IconTextGap);
+        }
+
         QTextOption textOption;
         textOption.setAlignment(option.displayAlignment);
         textOption.setWrapMode(QTextOption::NoWrap);
@@ -316,7 +327,8 @@ void QStyledItemDelegateBase::paint(QPainter *painter, const QStyleOptionViewIte
         option.font.setPixelSize(option.font.pixelSize() + 1);
         doc.setDefaultFont(option.font);
         doc.setDefaultTextOption(textOption);
-        doc.setTextWidth(option.rect.width());
+        doc.setDocumentMargin(0.0);
+        doc.setTextWidth(textRect.width());
         doc.setIndentWidth(0.0);
         doc.setHtml(option.text);
 
@@ -329,10 +341,20 @@ void QStyledItemDelegateBase::paint(QPainter *painter, const QStyleOptionViewIte
 
         ctx.palette = option.palette;
 
-        QRect textRect = style->subElementRect(QStyle::SE_ItemViewItemText, &option);
+        // The letters in the middle, not the line boxes: a small last line has less room under it than the first one above
+        const qreal docHeight = doc.size().height(); // lays the document out: the lines exist after it
+        const QTextLayout* firstLayout = doc.firstBlock().layout();
+        const QTextLayout* lastLayout = doc.lastBlock().layout();
+        qreal lettersShift = 0.0;
+        if(firstLayout->lineCount() > 0 && lastLayout->lineCount() > 0) {
+            const qreal above = firstLayout->lineAt(0).ascent() - QFontMetricsF(option.font).capHeight();
+            const qreal below = lastLayout->lineAt(lastLayout->lineCount() - 1).descent();
+            lettersShift = (above - below) / 2.0;
+        }
+        const qint32 textTop = qRound((textRect.height() - docHeight) / 2.0 - lettersShift);
         painter->save();
-        painter->translate(textRect.topLeft());
-        painter->setClipRect(textRect.translated(-textRect.topLeft()).adjusted(0,0, -rightPadding(),0));
+        painter->setClipRect(textRect.adjusted(0, 0, -rightPadding(), 0));
+        painter->translate(textRect.left(), textRect.top() + textTop);
         doc.documentLayout()->draw(painter, ctx);
         painter->restore();
     } else {
