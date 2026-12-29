@@ -8,10 +8,30 @@
 
 #include <QMouseEvent>
 #include <QGraphicsEffect>
+#include <QWindow>
 
 #include <WidgetsModule/internal.hpp>
 
 const char* MenuBarMovePane::DontHandleMoveEventPropertyName("DHMEPN");
+
+namespace {
+// The drag is given to the system: it moves the window in the pixels of the desktop and scales it once, when it comes to a monitor of
+// another scale. QWidget::move() works in logical pixels: near the border of such monitors both Qt and Windows (WM_DPICHANGED) scaled
+// the size with every mouse move, the minimum size kept the window from getting small again, so it grew until its picture could not be
+// created - a crash (29.12.2026).
+bool startSystemMove(QWidget* window)
+{
+#ifdef Q_OS_WIN
+    // The system follows the real mouse: not for a drag of a script (UI automation sends the events only)
+    const int button = ::GetSystemMetrics(SM_SWAPBUTTON) != 0 ? VK_RBUTTON : VK_LBUTTON;
+    if((::GetAsyncKeyState(button) & 0x8000) == 0) {
+        return false;
+    }
+#endif
+    QWindow* handle = window->windowHandle();
+    return handle != nullptr && handle->startSystemMove();
+}
+}
 
 MenuBarMovePane::MenuBarMovePane(QWidget* parent)
     : Super(parent)
@@ -128,6 +148,9 @@ void MenuBarMovePane::mouseMoveEvent(QMouseEvent* event)
             auto pos = cursor().pos();
             window()->move(pos.x() - size.width() / 2, pos.y() - 10);
             m_pressPoint = mapFromGlobal(pos);
+            m_ignoreMoveEvents = startSystemMove(window());
+        } else if(startSystemMove(window())) {
+            m_ignoreMoveEvents = true; // Qt sends the release after the system move
         } else {
             auto distance = event->pos() - m_pressPoint;
             window()->move(window()->pos() + distance);
