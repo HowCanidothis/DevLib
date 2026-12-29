@@ -499,6 +499,7 @@ void DelegatesCombobox::setEditorData(QWidget* editor, const QModelIndex& index)
     OnEditorAboutToBeShown(comboBox, index);
 
     comboBox->setCurrentText(data);
+    WidgetComboboxWrapper(comboBox).FitPopupToContents(); // a narrow column cut the items: "Strai...to CL", "Strai...to VS"
 }
 
 void DelegatesCombobox::setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const {
@@ -526,6 +527,12 @@ static const QIcon& comboArrowIcon()
     return expandIcon;
 }
 
+struct ComboArrowGuard
+{
+    ComboArrowGuard() { ComboArrowPainting = true; }
+    ~ComboArrowGuard() { ComboArrowPainting = false; }
+};
+
 void DelegatesCombobox::initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const
 {
     Super::initStyleOption(option, index);
@@ -546,7 +553,13 @@ QSize DelegatesCombobox::sizeHint(const QStyleOptionViewItem& option, const QMod
     // item beside it (SD-11: "Lease ..." was cut under the arrow)
     QSize result = Super::sizeHint(option, index);
     if(index.flags().testFlag(Qt::ItemIsEditable) && !index.data(LastEditRowRole).toBool()) {
-        result.rwidth() += rightPadding();
+        if(index.data(Qt::DecorationRole).isValid()) {
+            result.rwidth() += rightPadding();
+        } else {
+            // The layout of paint: the arrow is the decoration with its margins, rightPadding is some pixels less ("MWD ...")
+            ComboArrowGuard arrowGuard;
+            result.setWidth(Super::sizeHint(option, index).width());
+        }
     }
     return result;
 }
@@ -564,10 +577,7 @@ void DelegatesCombobox::paint(QPainter* painter, const QStyleOptionViewItem& inO
         return;
     }
     if(!index.data(Qt::DecorationRole).isValid()) {
-        struct ArrowGuard {
-            ArrowGuard() { ComboArrowPainting = true; }
-            ~ArrowGuard() { ComboArrowPainting = false; }
-        } arrowGuard;
+        ComboArrowGuard arrowGuard;
         Super::paint(painter, inOption, index);
         return;
     }

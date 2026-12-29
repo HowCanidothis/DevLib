@@ -18,6 +18,7 @@
 #include <QComboBox>
 #include <QCursor>
 #include <QKeyEvent>
+#include <QScreen>
 #include <QScrollBar>
 #include <QAction>
 #include <QGroupBox>
@@ -966,6 +967,21 @@ QSet<int> WidgetTableViewWrapper::SelectedColumnsSet() const
     return set;
 }
 
+const WidgetTableViewWrapper& WidgetTableViewWrapper::KeepScrolledToBottom() const
+{
+    auto* scrollBar = GetWidget()->verticalScrollBar();
+    auto atBottom = ::make_shared<bool>(true);
+    QObject::connect(scrollBar, &QScrollBar::valueChanged, scrollBar, [scrollBar, atBottom](int value){
+        *atBottom = value >= scrollBar->maximum();
+    });
+    QObject::connect(scrollBar, &QScrollBar::rangeChanged, scrollBar, [scrollBar, atBottom](int, int maximum){
+        if(*atBottom) {
+            scrollBar->setValue(maximum);
+        }
+    });
+    return *this;
+}
+
 void WidgetTableViewWrapper::SelectRowsAndScrollToFirst(const QSet<qint32>& rowIndices) const
 {
     auto* table = GetWidget();
@@ -1529,6 +1545,30 @@ const WidgetComboboxWrapper& WidgetComboboxWrapper::BindIntChoice(LocalPropertyI
     OnActivated().Connect(CDL, [combo, property](qint32 index) {
         *property = combo->itemData(index).toInt();
     }).MakeSafe(connections);
+    return *this;
+}
+
+const WidgetComboboxWrapper& WidgetComboboxWrapper::FitPopupToContents() const
+{
+    auto* combo = GetWidget();
+    combo->view()->setTextElideMode(Qt::ElideRight);
+    auto fit = [combo]{
+        QAbstractItemView* view = combo->view();
+        qint32 width = view->sizeHintForColumn(combo->modelColumn()) + 2 * view->frameWidth() + view->verticalScrollBar()->sizeHint().width();
+        if(QScreen* screen = combo->screen()) {
+            width = qMin(width, screen->availableGeometry().width());
+        }
+        if(view->minimumWidth() != width) {
+            view->setMinimumWidth(width); // the popup container is laid out to it (QComboBox::showPopup keeps the minimum)
+        }
+    };
+    fit();
+    QAbstractItemModel* model = combo->model();
+    QObject::connect(model, &QAbstractItemModel::modelReset, combo, fit);
+    QObject::connect(model, &QAbstractItemModel::rowsInserted, combo, fit);
+    QObject::connect(model, &QAbstractItemModel::rowsRemoved, combo, fit);
+    QObject::connect(model, &QAbstractItemModel::dataChanged, combo, fit);
+    QObject::connect(model, &QAbstractItemModel::layoutChanged, combo, fit);
     return *this;
 }
 

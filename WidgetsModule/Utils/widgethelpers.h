@@ -531,6 +531,9 @@ public:
     const WidgetComboboxWrapper& BindIntChoice(LocalPropertyInt* property, const QVector<qint32>& values, DispatcherConnectionsSafe& connections) const;
 
     CommonDispatcher<qint32>& OnActivated() const;
+    // The drop-down list is as wide as its longest item (not narrower than the combo, at most the screen); an item that still does
+    // not fit is cut at the end. The Qt list is as wide as the combo and cuts the items in the middle. Follows the current model.
+    const WidgetComboboxWrapper& FitPopupToContents() const;
 
 private:
     struct DisabledColumnComponentData& disabledColumnComponent() const;
@@ -630,6 +633,9 @@ public:
     QList<int> SelectedColumnsSorted() const;
     QSet<int> SelectedRowsSet() const;
     QSet<int> SelectedColumnsSet() const;
+    // The table shows its last row until the user scrolls it up: new rows and a smaller view (a widget, the horizontal scroll bar,
+    // the layout after the first show) keep it at the bottom. The web needToScrollOnBottom of the survey and plan tables.
+    const WidgetTableViewWrapper& KeepScrolledToBottom() const;
     void SelectRowsAndScrollToFirst(const QSet<qint32>& rows) const;
     void SelectColumnsAndScrollToFirst(const QSet<qint32>& columns) const;
     WidgetsGlobalTableActionsScopeHandlersPtr SetDefaultActionHandlers(bool readOnly) const;
