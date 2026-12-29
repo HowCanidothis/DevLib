@@ -179,6 +179,10 @@ FAction WidgetsGlobalTableActionsScope::CreateDefaultPasteHandler(QTableView* ta
                 const auto* header = tableView->horizontalHeader();
 
                 auto currentRow = currentIndex.row();
+                // Several rows are changed one by one: a model that checks a value by the next rows (the MD of a station) must know
+                // that they are not pasted yet. The text of a table ends with an empty row.
+                const auto rows = std::count_if(data.begin(), data.end(), [](const QStringList& row) { return !row.join(QString()).trimmed().isEmpty(); });
+                model->setProperty("a_pastingRows", rows > 1);
                 QVector<std::pair<qint32,qint32>> toSelect;
                 for(const auto& row : data) {
                     auto currentColumn = header->visualIndex(currentIndex.column());
@@ -205,6 +209,7 @@ FAction WidgetsGlobalTableActionsScope::CreateDefaultPasteHandler(QTableView* ta
                     }
                     currentRow++;
                 }
+                model->setProperty("a_pastingRows", false);
                 QItemSelection selection;
                 for(const auto& item : toSelect) {
                     selection.append(QItemSelectionRange(model->index(item.first, item.second)));
