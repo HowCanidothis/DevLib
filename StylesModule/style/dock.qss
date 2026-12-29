@@ -2,6 +2,7 @@ DockArea {
     qproperty-stripThickness: 0;
     qproperty-controlOffset: 4;
     qproperty-moveColor: @cTheme.accent;
+    qproperty-dragFrameColor: @cTheme.accent;
     qproperty-makeRoomColor: @c.warning;
     qproperty-insertLineColor: @c.warning;
     qproperty-mergeColor: @c.success;
