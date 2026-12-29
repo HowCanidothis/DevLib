@@ -36,9 +36,18 @@
 
 namespace {
 
-const WidgetsTileMetrics& tileMetrics()
+// a_roomyTile, set by the owner of the tile (WidgetsInputDialogView): a single field of a message dialog has RoomyExtra more between
+// the caption and the value, and is that much higher
+const qint32 RoomyExtra = 4;
+
+WidgetsTileMetrics tileMetrics(const QWidget* tile)
 {
-    return WidgetsThemeManager::GetInstance().TileMetrics();
+    WidgetsTileMetrics result = WidgetsThemeManager::GetInstance().TileMetrics();
+    if(tile->property("a_roomyTile").toBool()) {
+        result.Height += RoomyExtra;
+        result.ValueTop += RoomyExtra;
+    }
+    return result;
 }
 
 QColor tileToken(const char* name)
@@ -689,7 +698,7 @@ void WidgetsFieldTileBase::alignEditorTextLine(bool labelled)
     } else if(qobject_cast<QAbstractSpinBox*>(m_editor.data()) != nullptr) {
         edits = m_editor->findChildren<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly);
     }
-    const auto& metrics = tileMetrics();
+    const auto metrics = tileMetrics(this);
     for(QLineEdit* edit : qAsConst(edits)) {
         QMargins margins = edit->textMargins();
         margins.setTop(0);
@@ -799,7 +808,7 @@ void WidgetsFieldTileBase::refreshErrorMessage()
 
 qint32 WidgetsFieldTileBase::filledBoxHeight() const
 {
-    const auto& metrics = tileMetrics();
+    const auto metrics = tileMetrics(this);
     switch(resolvedPresentation()) {
     case Presentation::Compact: return metrics.CompactHeight;
     case Presentation::SwitchRow: return metrics.SwitchControl;
@@ -815,7 +824,7 @@ qint32 WidgetsFieldTileBase::filledBoxHeight() const
 
 QSize WidgetsFieldTileBase::filledSizeHint() const
 {
-    const auto& metrics = tileMetrics();
+    const auto metrics = tileMetrics(this);
     const auto presentation = resolvedPresentation();
     QLayoutItem* caption = captionItem();
     QLayoutItem* value = valueItem();
@@ -837,7 +846,7 @@ QSize WidgetsFieldTileBase::filledSizeHint() const
 
 QSize WidgetsFieldTileBase::filledMinimumSize() const
 {
-    const auto& metrics = tileMetrics();
+    const auto metrics = tileMetrics(this);
     switch(resolvedPresentation()) {
     case Presentation::Compact: return QSize(metrics.MinCompactWidth, metrics.CompactHeight + errorLineHeight());
     case Presentation::SwitchRow: return QSize(2 * metrics.MinCompactWidth, metrics.SwitchControl);
@@ -856,7 +865,7 @@ WidgetsFieldTileBase::Geometry WidgetsFieldTileBase::tileGeometry(const QRect& a
     if(!filledGeometry() || area.isEmpty()) {
         return result;
     }
-    const auto& metrics = tileMetrics();
+    const auto metrics = tileMetrics(this);
     auto presentation = resolvedPresentation();
     // The error message line lies under the box (spec A 2.2.5): the box is the area without it, a one-line box keeps its height
     // while the layout has not grown the tile yet
@@ -892,7 +901,7 @@ WidgetsFieldTileBase::Geometry WidgetsFieldTileBase::tileGeometry(const QRect& b
 {
     Geometry result;
     result.Box = box;
-    const auto& metrics = tileMetrics();
+    const auto metrics = tileMetrics(this);
     const qint32 boxRight = box.left() + box.width(); // exclusive
 
     const qint32 textLeft = box.left() + (prependOnTile() ? metrics.PrependTextLeft : metrics.TextLeft);
@@ -971,7 +980,7 @@ void WidgetsFieldTileBase::layoutFilled(const QRect& box)
             valueGeometry.adjust(-inset, 0, 0, 0);
         }
         value->setGeometry(valueGeometry);
-        alignEditorTextLine(presentation == Presentation::Labelled && rects.Value.height() == tileMetrics().ValueLine);
+        alignEditorTextLine(presentation == Presentation::Labelled && rects.Value.height() == tileMetrics(this).ValueLine);
     }
     if(prependOnTile() && m_prepend->geometry() != rects.Prepend) {
         m_prepend->setGeometry(rects.Prepend);
@@ -1495,7 +1504,7 @@ void WidgetsFieldTileBase::paintEvent(QPaintEvent* event)
     }
     // SwitchRow: the switch and its caption paint themselves, the tile paints the compact box on the right (as Compact)
     const auto presentation = resolvedPresentation();
-    const auto& metrics = tileMetrics();
+    const auto metrics = tileMetrics(this);
     const Geometry rects = tileGeometry(contentsRect());
     if(rects.Box.isEmpty()) {
         return;

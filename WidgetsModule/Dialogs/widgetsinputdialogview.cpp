@@ -11,6 +11,16 @@
 #include "WidgetsModule/Widgets/Layouts/widgetsdatetimelayout.h"
 #include "WidgetsModule/Widgets/DateTime/widgetsmonthpicker.h"
 
+namespace {
+
+// More room between the caption and the value than in the tiles of the forms (widgetsfieldtile.cpp)
+void setRoomyTile(QWidget* tile)
+{
+    tile->setProperty("a_roomyTile", true);
+}
+
+}
+
 WidgetsInputDialogView::WidgetsInputDialogView(QWidget *parent)
     : Super(parent)
     , ui(new Ui::WidgetsInputDialogView)
@@ -35,6 +45,7 @@ WidgetsDoubleSpinBoxLayout* WidgetsInputDialogView::AddMeasurement(const QString
         setFocusProxy(widget);
     }
     widget->label()->setText(text);
+    setRoomyTile(widget);
     ui->Layout->addWidget(widget, count, 0);
     m_connectors.AddConnector(measurement, property, widget);
     saveProperty(property);
@@ -50,6 +61,7 @@ WidgetsDoubleSpinBoxLayout* WidgetsInputDialogView::AddDouble(const QString& tex
         setFocusProxy(widget);
     }
     widget->label()->setText(text);
+    setRoomyTile(widget);
     ui->Layout->addWidget(widget, count, 0);
     m_connectors.AddConnector<LocalPropertiesDoubleSpinBoxConnector>(property, widget);
     saveProperty(property);
@@ -64,6 +76,7 @@ WidgetsSpinBoxLayout* WidgetsInputDialogView::AddInt(const QString& label, Local
         setFocusProxy(widget);
     }
     widget->label()->setText(label);
+    setRoomyTile(widget);
     ui->Layout->addWidget(widget, count, 0);
     m_connectors.AddConnector<LocalPropertiesSpinBoxConnector>(property, widget);
     saveProperty(property);
@@ -84,6 +97,7 @@ WidgetsLineEditLayout* WidgetsInputDialogView::AddLineText(const QString& text, 
     if(count == 1) {
         setFocusProxy(widget);
     }
+    setRoomyTile(widget);
     ui->Layout->addWidget(widget, count, 0);
     m_connectors.AddConnector<LocalPropertiesLineEditConnector>(property, widget, false);
     saveProperty(property);
@@ -99,6 +113,7 @@ WidgetsDateTimeLayout* WidgetsInputDialogView::AddDate(const QString& text, Loca
     }
     widget->setIsDateTime(false);
     widget->label()->setText(text);
+    setRoomyTile(widget);
     ui->Layout->addWidget(widget, count, 0);
     m_connectors.AddConnector<LocalPropertiesDateTimeConnector>(property, widget);
     saveProperty(property);
@@ -129,6 +144,7 @@ WidgetsDateTimeLayout* WidgetsInputDialogView::AddDateTime(const QString& label,
         setFocusProxy(widget);
     }
     widget->label()->setText(label);
+    setRoomyTile(widget);
     ui->Layout->addWidget(widget, count, 0);
     m_connectors.AddConnector<LocalPropertiesDateTimeConnector>(property, widget);
     saveProperty(property);
@@ -150,6 +166,8 @@ void WidgetsInputDialogView::AddDateRange(const QString& label, LocalPropertyDat
     toDtWidget->label()->setText(tr("To"));
     horizontal->addWidget(fromDtWidget);
     horizontal->addWidget(toDtWidget);
+    setRoomyTile(fromDtWidget);
+    setRoomyTile(toDtWidget);
     ui->Layout->addLayout(horizontal, count, 0);
     m_connectors.AddConnector<LocalPropertiesDateTimeConnector>(from, fromDtWidget);
     m_connectors.AddConnector<LocalPropertiesDateTimeConnector>(to, toDtWidget);
@@ -171,6 +189,8 @@ void WidgetsInputDialogView::AddDateTimeRange(const QString& label, LocalPropert
     toDtWidget->label()->setText(tr("To"));
     horizontal->addWidget(fromDtWidget);
     horizontal->addWidget(toDtWidget);
+    setRoomyTile(fromDtWidget);
+    setRoomyTile(toDtWidget);
     ui->Layout->addLayout(horizontal, count, 0);
     m_connectors.AddConnector<LocalPropertiesDateTimeConnector>(from, fromDtWidget);
     m_connectors.AddConnector<LocalPropertiesDateTimeConnector>(to, toDtWidget);
