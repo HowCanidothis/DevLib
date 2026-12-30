@@ -187,12 +187,10 @@ FAction WidgetsGlobalTableActionsScope::CreateDefaultPasteHandler(QTableView* ta
                 for(const auto& row : data) {
                     auto currentColumn = header->visualIndex(currentIndex.column());
                     for(const auto& value : row) {
-                        qint32 li;
-                        while(li != -1) {
+                        // The next visible column; -1 after the last one: the extra values of the row are skipped
+                        qint32 li = header->logicalIndex(currentColumn++);
+                        while(li != -1 && header->isSectionHidden(li)) {
                             li = header->logicalIndex(currentColumn++);
-                            if(!header->isSectionHidden(li)) {
-                                break;
-                            }
                         }
                         auto index = model->index(currentRow, li);
                         if(index.flags().testFlag(Qt::ItemIsEditable)) {
