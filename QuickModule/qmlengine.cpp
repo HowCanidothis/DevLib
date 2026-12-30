@@ -9,6 +9,7 @@
 #include <SharedModule/internal.hpp>
 
 #include "qmliconprovider.h"
+#include "qmlscreens.h"
 
 namespace {
 
@@ -55,6 +56,8 @@ QQmlEngine* QmlEngine::Get()
         auto* iconsRevision = new QmlIconsRevision(state.Engine);
         state.Engine->rootContext()->setContextProperty(QStringLiteral("IconsRevision"), iconsRevision);
         state.Engine->addImageProvider(QmlIconProvider::Id, new QmlIconProvider(iconsRevision));
+        // PopupWindow: the monitor of its field
+        state.Engine->rootContext()->setContextProperty(QStringLiteral("Screens"), new QmlScreens(state.Engine));
     }
     return state.Engine;
 }

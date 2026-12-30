@@ -31,12 +31,11 @@ Window {
         aboutToShow()
         var below = anchorItem.mapToGlobal(0, anchorItem.height + offset)
         var above = anchorItem.mapToGlobal(0, -offset)
-        var left = Screen.virtualX
-        var top = Screen.virtualY
-        var right = left + Screen.desktopAvailableWidth
-        var bottom = top + Screen.desktopAvailableHeight
-        x = Math.max(left, Math.min(below.x, right - width))
-        y = below.y + height <= bottom ? below.y : Math.max(top, above.y - height)
+        // The monitor of the field: the own Screen of this window is the monitor it was shown on before the application was moved
+        var center = anchorItem.mapToGlobal(anchorItem.width / 2, anchorItem.height / 2)
+        var area = Screens.enter(root, center.x, center.y)
+        x = Math.max(area.x, Math.min(below.x, area.x + area.width - width))
+        y = below.y + height <= area.y + area.height ? below.y : Math.max(area.y, above.y - height)
         show()
         requestActivate()
         keys.forceActiveFocus()
