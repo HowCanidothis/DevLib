@@ -62,7 +62,9 @@ WPSCViewHeader QFrame#ViewHeaderReferenceRow {
     padding-top: @cCardHeader.referenceTop;
 }
 
-WPSCViewHeader QLabel#ViewHeaderFieldLabel {
+/* The captions of the read-only fields and of the selectors stand in one line ("Plan: ... Design: ...") */
+WPSCViewHeader QLabel#ViewHeaderFieldLabel,
+WPSCViewHeader QFrame#ViewHeaderReferenceRow QLabel[a_label=true] {
     font-size: @cCardHeader.chipFont;
     color: @cCardHeader.caption;
 }
